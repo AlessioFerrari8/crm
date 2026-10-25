@@ -112,7 +112,7 @@ export class Topbar {
       });
   }
 
-  // ── cambio password self-service (modal) ───────────────────────────────────
+  // cambio password self-service (modal)
   protected readonly changePwOpen = signal(false);
   protected readonly cpCurrent = signal('');
   protected readonly cpNew = signal('');
@@ -134,7 +134,7 @@ export class Topbar {
   protected submitChangePassword(): void {
     if (!this.cpCurrent() || !this.cpNewOk() || this.cpSubmitting()) return;
     if (this.cpNew() !== this.cpConfirm()) {
-      this.cpError.set('Le nuove password non coincidono');
+      this.cpError.set(this.i18n.t('topbar.pwMismatch'));
       return;
     }
     this.cpSubmitting.set(true);
@@ -152,7 +152,7 @@ export class Topbar {
           this.cpSubmitting.set(false);
           // /api/auth/* e' escluso da errorToastInterceptor: traduzione per codice qui
           const key = errorKey(err);
-          this.cpError.set(key ? this.i18n.t(key) : (err?.error?.message ?? 'Cambio password non riuscito'));
+          this.cpError.set(key ? this.i18n.t(key) : (err?.error?.message ?? this.i18n.t('topbar.pwChangeFailed')));
         }
       });
   }

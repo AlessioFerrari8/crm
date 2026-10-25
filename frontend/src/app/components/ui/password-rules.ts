@@ -3,12 +3,12 @@ import { I18nService, TranslationKey } from '../../services/i18n';
 
 // Regole password, specchio esatto della PasswordPolicy backend (che resta la garanzia vera):
 // la checklist serve a non far scoprire i requisiti a colpi di 400.
-export const PASSWORD_RULES: { label: TranslationKey; test: (pw: string) => boolean }[] = [
-  { label: 'pw.min8', test: (p) => p.length >= 8 },
-  { label: 'pw.upper', test: (p) => /[A-Z]/.test(p) },
-  { label: 'pw.lower', test: (p) => /[a-z]/.test(p) },
-  { label: 'pw.digit', test: (p) => /\d/.test(p) },
-  { label: 'pw.special', test: (p) => /[^A-Za-z0-9]/.test(p) }
+export const PASSWORD_RULES: { labelKey: TranslationKey; test: (pw: string) => boolean }[] = [
+  { labelKey: 'pw.min8', test: (p) => p.length >= 8 },
+  { labelKey: 'pw.upper', test: (p) => /[A-Z]/.test(p) },
+  { labelKey: 'pw.lower', test: (p) => /[a-z]/.test(p) },
+  { labelKey: 'pw.digit', test: (p) => /\d/.test(p) },
+  { labelKey: 'pw.special', test: (p) => /[^A-Za-z0-9]/.test(p) }
 ];
 
 export function passwordValid(pw: string): boolean {
@@ -21,12 +21,12 @@ export function passwordValid(pw: string): boolean {
   standalone: true,
   template: `
     <ul class="mt-1.5 space-y-0.5 text-xs">
-      @for (r of rules; track r.label) {
+      @for (r of rules; track r.labelKey) {
         <li class="flex items-center gap-1.5 transition-colors"
             [class.text-success]="r.test(password())"
             [class.opacity-50]="!r.test(password())">
           <span class="w-3 inline-block">{{ r.test(password()) ? '✓' : '○' }}</span>
-          {{ i18n.t(r.label) }}
+          {{ i18n.t(r.labelKey) }}
         </li>
       }
     </ul>

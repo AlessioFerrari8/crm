@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, WritableSignal } from '@angular/core';
 
 import { AuthService } from '../../services/auth.service';
 import { ApiKeysTab } from './tabs/apikeys-tab';
@@ -11,6 +11,7 @@ import { WebhooksTab } from './tabs/webhooks-tab';
 import { WorkflowsTab } from './tabs/workflows-tab';
 import { PdfTemplatesTab } from './tabs/pdf-templates-tab';
 import { MailboxesTab } from './tabs/mailboxes-tab';
+import { I18nService } from '../../services/i18n';
 
 type Tab = 'objects' | 'users' | 'apikeys' | 'workflows' | 'webhooks' | 'audit' | 'roles' | 'company' | 'pdf' | 'mailboxes';
 
@@ -18,7 +19,7 @@ type Tab = 'objects' | 'users' | 'apikeys' | 'workflows' | 'webhooks' | 'audit' 
 // user/WRITE, ma ristretti agli admin "di organizzazione".
 const ORG_ADMIN_ROLES = ['owner', 'admin', 'manager'];
 
-// Settings a tab con stato locale (niente routing per-tab, stesso approccio dell'originale React).
+// Settings a tab con stato locale (niente routing per-tab, stesso approccio dell'originale React)
 @Component({
   selector: 'app-settings',
   standalone: true,
@@ -28,7 +29,9 @@ const ORG_ADMIN_ROLES = ['owner', 'admin', 'manager'];
 export class Settings {
   private readonly auth = inject(AuthService);
 
-  protected readonly tab = signal<Tab>('objects');
+  protected readonly tab: WritableSignal<Tab> = signal('objects');
+
+  protected readonly i18n = inject(I18nService);
 
   private readonly isOrgAdmin = computed(() =>
     (this.auth.user()?.roles ?? []).some((r) => ORG_ADMIN_ROLES.includes(r))
@@ -38,18 +41,18 @@ export class Settings {
   // sarebbe comunque negato dal backend)
   protected readonly tabs = computed<{ id: Tab; label: string }[]>(() => {
     const base: { id: Tab; label: string }[] = [
-      { id: 'objects', label: 'Oggetti' },
-      { id: 'users', label: 'Utenti' },
-      { id: 'apikeys', label: 'API Key' },
-      { id: 'workflows', label: 'Workflow' },
-      { id: 'webhooks', label: 'Webhooks' },
-      { id: 'audit', label: 'Audit' },
-      { id: 'roles', label: 'Ruoli' },
-      { id: 'pdf', label: 'Stampe' },
-      { id: 'mailboxes', label: 'Caselle email' }
+      { id: 'objects', label: this.i18n.t('settings.tab.objects') },
+      { id: 'users', label: this.i18n.t('settings.tab.users') },
+      { id: 'apikeys', label: this.i18n.t('settings.tab.apikeys') },
+      { id: 'workflows', label: this.i18n.t('settings.tab.workflows') },
+      { id: 'webhooks', label: this.i18n.t('settings.tab.webhooks') },
+      { id: 'audit', label: this.i18n.t('settings.tab.audit') },
+      { id: 'roles', label: this.i18n.t('settings.tab.roles') },
+      { id: 'pdf', label: 'Pdf' },
+      { id: 'mailboxes', label: this.i18n.t('settings.tab.mailboxes') }
     ];
     if (this.isOrgAdmin()) {
-      base.push({ id: 'company', label: 'Azienda' });
+      base.push({ id: 'company', label: this.i18n.t('settings.tab.company') });
     }
     return base;
   });

@@ -9,7 +9,7 @@
   <div class="flex-none">
     <div class="flex items-center gap-2 pl-4 h-[36px] w-80 max-w-md rounded-full border border-gray-500/30 overflow-hidden transition duration-300 ease-out hover:border-gray-550 hover:ring-1 hover:ring-gray-600 focus-within:border-gray-550 focus-within:ring-1 focus-within:ring-gray-600">
       <lucide-icon [img]="SearchIcon" [size]="17" class="shrink-0 text-gray-500" />
-      <input #topSearch type="text" placeholder="Cerca" class="w-full h-full outline-none text-gray-500 bg-transparent placeholder-gray-500 text-sm"
+      <input #topSearch type="text" [placeholder]="i18n.t('topbar.searchPlaceholder')" class="w-full h-full outline-none text-gray-500 bg-transparent placeholder-gray-500 text-sm"
              (keyup.enter)="goSearch(topSearch.value); topSearch.value = ''" />
       <kbd class="kbd kbd-xs mr-2 hidden sm:inline-flex whitespace-nowrap">Ctrl K</kbd>
     </div>
@@ -19,16 +19,16 @@
     <app-time-tracker />
     <app-quick-create />
 
-    <button class="group p-2 cursor-pointer" (click)="i18n.toggle()" aria-label="Lingua">
+    <button class="group p-2 cursor-pointer" (click)="i18n.toggle()" [attr.aria-label]="i18n.t('topbar.langAria')">
       <lucide-icon [img]="Languages" [size]="18" class="transition duration-200 group-hover:blur-[0.5px]"/>
     </button>
 
-    <button class="group p-2 cursor-pointer" (click)="toggleTheme()" [attr.aria-label]="isDark() ? 'Tema chiaro' : 'Tema scuro'">
+    <button class="group p-2 cursor-pointer" (click)="toggleTheme()" [attr.aria-label]="isDark() ? i18n.t('topbar.themeLight') : i18n.t('topbar.themeDark')">
       <lucide-icon [img]="isDark() ? SunIcon : MoonIcon" [size]="18" class="transition duration-200 group-hover:blur-[0.5px]" />
     </button>
 
     <div class="dropdown dropdown-end">
-      <button tabindex="0" class="group p-2 cursor-pointer relative" aria-label="Notifiche">
+      <button tabindex="0" class="group p-2 cursor-pointer relative" [attr.aria-label]="i18n.t('topbar.notificationsAria')">
         <lucide-icon [img]="BellIcon" [size]="18" class="transition duration-200 group-hover:blur-[0.5px]" />
         @if (unreadCount() > 0) {
           <span class="badge badge-error badge-xs absolute top-1 right-1">{{ unreadCount() }}</span>
@@ -69,8 +69,8 @@
       </button>
       <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-sm border border-base-300 z-30 w-48 p-1 shadow">
         <li><a routerLink="/settings"><lucide-icon [img]="SettingsIcon" [size]="16" /> {{ i18n.t('topbar.settings') }}</a></li>
-        <li><a routerLink="/preferences"><lucide-icon [img]="SlidersIcon" [size]="16" /> Le mie preferenze</a></li>
-        <li><button (click)="openChangePassword()"><lucide-icon [img]="KeyIcon" [size]="16" /> Cambia password</button></li>
+        <li><a routerLink="/preferences"><lucide-icon [img]="SlidersIcon" [size]="16" /> {{ i18n.t('topbar.myPreferences') }}</a></li>
+        <li><button (click)="openChangePassword()"><lucide-icon [img]="KeyIcon" [size]="16" /> {{ i18n.t('topbar.changePassword') }}</button></li>
         <li><button (click)="logout()"><lucide-icon [img]="LogOutIcon" [size]="16" /> {{ i18n.t('topbar.logout') }}</button></li>
       </ul>
     </div>
@@ -80,24 +80,24 @@
 @if (changePwOpen()) {
   <div class="fixed inset-0 z-[90] bg-black/40 flex items-start justify-center p-4 pt-24" (click)="changePwOpen.set(false)">
     <div class="w-full max-w-sm bg-base-100 border border-base-300 rounded-sm shadow-xl p-4" (click)="$event.stopPropagation()">
-      <h3 class="font-semibold mb-3">Cambia password</h3>
+      <h3 class="font-semibold mb-3">{{ i18n.t('topbar.changePassword') }}</h3>
       @if (cpDone()) {
-        <div class="alert alert-success rounded-sm py-2 text-sm">Password aggiornata ✓ Le altre sessioni sono state disconnesse.</div>
+        <div class="alert alert-success rounded-sm py-2 text-sm">{{ i18n.t('topbar.cp.done') }}</div>
       } @else {
         <div class="space-y-2">
           <div>
-            <label class="block text-xs mb-1">Password attuale</label>
+            <label class="block text-xs mb-1">{{ i18n.t('topbar.cp.current') }}</label>
             <input type="password" class="input input-sm rounded-sm w-full" autocomplete="current-password"
                    [value]="cpCurrent()" (input)="cpCurrent.set($any($event.target).value)" />
           </div>
           <div>
-            <label class="block text-xs mb-1">Nuova password</label>
+            <label class="block text-xs mb-1">{{ i18n.t('topbar.cp.new') }}</label>
             <input type="password" class="input input-sm rounded-sm w-full" autocomplete="new-password"
                    [value]="cpNew()" (input)="cpNew.set($any($event.target).value)" />
             <ui-password-rules [password]="cpNew()" />
           </div>
           <div>
-            <label class="block text-xs mb-1">Conferma nuova password</label>
+            <label class="block text-xs mb-1">{{ i18n.t('topbar.cp.confirm') }}</label>
             <input type="password" class="input input-sm rounded-sm w-full" autocomplete="new-password"
                    [value]="cpConfirm()" (input)="cpConfirm.set($any($event.target).value)"
                    (keyup.enter)="submitChangePassword()" />
@@ -106,10 +106,10 @@
             <div class="alert alert-error rounded-sm py-1.5 text-xs">{{ cpError() }}</div>
           }
           <div class="flex justify-end gap-2 pt-1">
-            <button class="btn btn-ghost btn-sm rounded-sm" (click)="changePwOpen.set(false)">Annulla</button>
+            <button class="btn btn-ghost btn-sm rounded-sm" (click)="changePwOpen.set(false)">{{ i18n.t('common.cancel') }}</button>
             <button class="btn btn-primary btn-sm rounded-sm"
                     [disabled]="!cpCurrent() || !cpNewOk() || cpSubmitting()"
-                    (click)="submitChangePassword()">Aggiorna</button>
+                    (click)="submitChangePassword()">{{ i18n.t('topbar.cp.submit') }}</button>
           </div>
         </div>
       }

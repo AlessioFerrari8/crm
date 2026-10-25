@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, WritableSignal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Subject, catchError, of, startWith, switchMap, tap } from 'rxjs';
@@ -10,6 +10,7 @@ import { ROLE_KEYS } from '../../../core/roles';
 import { ApiKeySummary } from '../../../models/admin';
 import { AdminService } from '../../../services/admin.service';
 import { ConfirmService } from '../../../services/confirm.service';
+import { I18nService } from '../../../services/i18n';
 
 @Component({
   selector: 'app-apikeys-tab',
@@ -22,12 +23,13 @@ export class ApiKeysTab {
   private readonly admin = inject(AdminService);
   private readonly confirmService = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly i18n = inject(I18nService);
 
   protected readonly roleKeys = ROLE_KEYS;
-  protected readonly loading = signal(true);
-  protected readonly submitting = signal(false);
+  protected readonly loading: WritableSignal<boolean> = signal(true);
+  protected readonly submitting: WritableSignal<boolean> = signal(false);
   // chiave in chiaro mostrata UNA sola volta dopo la creazione
-  protected readonly createdKey = signal<string | null>(null);
+  protected readonly createdKey: WritableSignal<string | null> = signal(null);
 
   private readonly reload$ = new Subject<void>();
 
@@ -68,7 +70,7 @@ export class ApiKeysTab {
   }
 
   protected revoke(key: ApiKeySummary): void {
-    this.confirmService.ask(`Revocare la chiave "${key.name}"?`).then((ok) => {
+    this.confirmService.ask(this.i18n.t('apikeys.confirmRevoke', { name: key.name })).then((ok) => {
       if (!ok) return;
       this.admin
         .revokeApiKey(key.id)

@@ -1,9 +1,10 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, WritableSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { UiButton } from '../../../components/ui/button';
 import { Workspace } from '../../../services/workspace';
+import { I18nService } from '../../../services/i18n';
 
 // Tab "Azienda" (solo admin): legge il profilo da /profile per il prefill e salva i campi brand
 // (nome, colore, logo) via PATCH. updateBrand aggiorna il signal brand condiviso -> la topbar si
@@ -18,10 +19,11 @@ export class CompanyTab {
   private readonly fb = inject(FormBuilder);
   private readonly workspaceService = inject(Workspace);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly i18n = inject(I18nService);
 
-  protected readonly submitting = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly saved = signal(false);
+  protected readonly submitting: WritableSignal<boolean> = signal(false);
+  protected readonly error: WritableSignal<string | null> = signal(null);
+  protected readonly saved: WritableSignal<boolean> = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
@@ -111,7 +113,7 @@ export class CompanyTab {
         },
         error: (err) => {
           this.submitting.set(false);
-          this.error.set(err?.error?.message ?? 'Errore nel salvataggio');
+          this.error.set(err?.error?.message ?? this.i18n.t('company.saveFailed'));
         }
       });
   }

@@ -10,6 +10,8 @@ import { FieldDef, FieldOption } from '../models/object-type';
 import { DEFAULT_PREFERENCE, UserPreference } from '../models/user-preference';
 import { currentLocale } from '../services/i18n';
 
+import { tr } from '../services/i18n';
+
 let currentPref: UserPreference = DEFAULT_PREFERENCE;
 
 export function setFormatPreference(pref: UserPreference): void {
@@ -39,7 +41,7 @@ export function formatFieldValue(field: FieldDef, raw: unknown): string {
   if (Array.isArray(raw)) {
     return raw.map((v) => optionFor(field, v)?.label ?? String(v)).join(', ') || '—';
   }
-  if (typeof raw === 'boolean') return raw ? 'Sì' : 'No';
+  if (typeof raw === 'boolean') return raw ? tr('common.yes') : tr('common.no');
   switch (field.type) {
     case 'SELECT':
     case 'STATUS':

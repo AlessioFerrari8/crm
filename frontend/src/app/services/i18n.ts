@@ -15,14 +15,24 @@ const DICT: Record<Lang, Record<TranslationKey, string>> = { it, en };
 let current: Lang = readInitialLang();
 document.documentElement.lang = current;
 
+// signal che vive fuori dalla classe, così tr() (funzioni fuori da DI) lo legge e i tempalte si aggiornano
+const langSignal: WritableSignal<Lang> = signal(current);
+
 // 'en-GB' e non 'en-US': giorno/mese in ordine europeo, come in italiano
 export function currentLocale(): string {
   return current === 'it' ? 'it-IT' : 'en-GB';
 }
 
+// t() per le funzioni che non stanno in un componente (es. core/field-format.ts); legge il signal, quindi è reattiva
+export function tr(key: TranslationKey, params?: Record<string, string | number>): string {
+  const text = DICT[langSignal()][key];
+  if (!params) return text;
+  return text.replace(/\{(\w+)\}/g, (m, k) => (k in params ? String(params[k]) : m));
+}
+
 @Service()
 export class I18nService {
-  readonly lang: WritableSignal<Lang> = signal<Lang>(current);
+  readonly lang: WritableSignal<Lang> = langSignal;
 
     use(lang: Lang): void {
       current = lang;
@@ -40,6 +50,14 @@ export class I18nService {
       const text = DICT[this.lang()][key];
       if (!params) return text;
       return text.replace(/\{(\w+)\}/g, (m, k) => (k in params ? String(params[k]) : m));
+    }
+
+    // etichetta di un valore tecnico (enum, codice): enumLabel(`fieldType`, `TEXT`) -> fieldType.TEXT; se la chiave manca, mostra semplicemente
+    // il valore grezzo
+    enumLabel(prefix: string, value: string | null | undefined): string {
+      if (value == null || value == '') return '';
+      const text = (DICT[this.lang()] as Record<string, string>)[`${prefix}.$}value`];
+      return text ?? String(value);
     }
 }
 

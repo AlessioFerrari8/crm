@@ -1,6 +1,7 @@
 import { Component, HostListener, inject } from '@angular/core';
 
 import { ConfirmService } from '../../services/confirm.service';
+import { I18nService } from '../../services/i18n';
 
 // Modal di conferma globale (montata una volta nel root), pilotata da ConfirmService.ask()
 @Component({
@@ -14,8 +15,8 @@ import { ConfirmService } from '../../services/confirm.service';
              (click)="$event.stopPropagation()">
           <p class="text-sm mb-4">{{ req.message }}</p>
           <div class="flex justify-end gap-2">
-            <button class="btn btn-ghost btn-sm rounded-sm" (click)="svc.answer(false)">Annulla</button>
-            <button class="btn btn-error btn-sm rounded-sm" (click)="svc.answer(true)" autofocus>Conferma</button>
+            <button class="btn btn-ghost btn-sm rounded-sm" (click)="svc.answer(false)">{{ i18n.t('common.cancel') }}</button>
+            <button class="btn btn-error btn-sm rounded-sm" (click)="svc.answer(true)" autofocus>{{ i18n.t('common.confirm') }}</button>
           </div>
         </div>
       </div>
@@ -24,6 +25,7 @@ import { ConfirmService } from '../../services/confirm.service';
 })
 export class UiConfirmDialog {
   protected readonly svc = inject(ConfirmService);
+  protected readonly i18n = inject(I18nService);
 
   @HostListener('document:keydown.escape')
   protected onEsc(): void {
