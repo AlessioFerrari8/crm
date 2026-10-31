@@ -2,40 +2,32 @@
 
 # CRM
 
-**An open-source CRM for Italian small businesses: contacts, quotes and invoices with VAT, tickets, reports, workflows, e-invoicing and a customer portal.**
+**Open-source, self-hosted CRM built for Italian small businesses. It manages contacts, quotes and invoices with VAT, SDI e-invoicing, tickets and includes a built-in MCP server for AI integrations**
 
 [Live demo](https://crm.alessio.hackclub.app) · [Screenshots](#screenshots) · [Installation](#installation) · [Tech Stack](#tech-stack)
-
-![Java 21](https://img.shields.io/badge/Java-21-orange)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1-6DB33F)
-![Angular](https://img.shields.io/badge/Angular-22-DD0031)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
-![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
 ![NorthLeap CRM dashboard](docs/screenshots/dashboard.png)
 
 </div>
 
-## Try it now
+## Live demo
 
-| | |
-|---|---|
-| **URL** | https://crm.alessio.hackclub.app |
-| **Email** | `viewer@northleap.it` or `demo@northleap.it`|
-| **Password** | `HackClub-Demo-2026!` |
+Test the deployment with sample data at crm.alessio.hackclub.app:
 
-The viewer account is **read-only** (`viewer` role) and comes with realistic fake data: companies, contacts, quotes, invoices, tickets, and campaigns. Outgoing email is disabled in the demo environment. Sample data is preloaded so you can explore without filling out dozens of fields first. To test editing and creation, use the demo account (`owner` role).
+| Credential | Role | Access level |
+|--- | --- | --- |
+|`viewer@northleap.it` | `viewer` | Read-only access to records, quotes, invoices and tickets |
+|`demo@northleap.it` | `owner` | Full write and admin access | 
+| Password | `HackClub-Demo-2026!` | Applies to both test accounts |
 
-You can also register with your own credentials, a link will be sent to your email address, for email verification.
+> Note: outgoing email is disabled in the demo env.
 
-> Note that there's only one workspace (the idea behind is that the CRM has to be self-hosted, so there's no need for more instances in the db, it would make no sense)
+## Core architecture and features
 
-## Key features
-
-- **Metadata-driven core** Object types and fields are rows in the database (`ObjectType`, `FieldDef`, stored as jsonb in          `Record`), so a new module require no migrations and no new code.
-- **Italian document cycle with e-invoicing** Quotes, orders, delivery notes and invoices, with line items and VAT, plus SDI electronic invoicing.
-- **Installable PWA** The CRM can be installed on a phone and works like a native app.
-- **MCP Server** AI assistants can read and work with CRM data through the MCP.
+- **Metadata-driven schemas**: Object types and fields are stored as JSONB metadata (`ObjectType`, `FieldDef`, `Record`). Custom entities or fields require no database schema migrations or backend code changes.
+- **Italian invoicing and VAT**: Native handling of quotes, orders, delivery notes (DDT), invoices, VAT rates, and XML generation for SDI / FatturaPA e-invoicing.
+- **MCP Server integration**: Built-in MCP endpoint for LLMs and AI agent integrations to query and manipulate CRM entities.
+- **Progressive Web app**: Fully installable PWA for desktop and mobile devices 
 
 ## Screenshots
 
@@ -48,61 +40,73 @@ You can also register with your own credentials, a link will be sent to your ema
 | ![Accepted](docs/screenshots/quote-accepted.png) | ![NPS](docs/screenshots/nps.png) |
 
 ## Tech stack
-- Angular 22
-- Java Spring
-- PostgreSql
-- Docker
+- Frontend: Angular 22
+- Backend: Java Spring
+- Db: PostgreSql
+- Architecture: Docker
 
 ## Installation
 
-You need Docker. A small VPS (1 vCPU, 2 GB RAM) is enough for a small team. For HTTPS, put it behind a reverse proxy (Caddy, 
-Traefik, nginx) and set `CORS_ALLOWED_ORIGINS` in `docker-compose.yml` to your public URL.
+A basic server is enough
 
 ```bash
 git clone https://github.com/AlessioFerrari8/crm.git
 cd crm
 cp backend/.env.example backend/.env
-# fill the secrets: openssl rand -base64 32 (a different one per line)
+# Generate secure random strings for secrets in backend/.env: openssl rand -base64 32 
 docker compose up -d --build
 ```
 
 | Service | URL |
 |---|---|
-| App | http://localhost:4200 |
-| API | http://localhost:8080 |
+| Web UI | http://localhost:4200 |
+| Rest API | http://localhost:8080 |
 | Swagger | http://localhost:8080/swagger-ui.html |
 
-The first time you open the app it shows **onboarding**: create your workspace and the first user, who becomes `owner`. The endpoint closes itself after first use.
+Navigating to the web UI on initial startup launches the onboarding wizard to configure the workspace and create the initial `owner` user. The wizard endpoint automatically locks after first execution.
 
-### Data, backup and updates
+When hosting behind a reverse proxy (Caddy, NGINX), configure `CORS_ALLOWED_ORIGINS` inside `docker-compose.yml`.
 
-Data lives in two Docker volumes: `postgres_data` (database) and `uploads_data` (uploaded files). Back up the database with:
+### Backups and schemas updates
+
+Persistent state is stored in Docker volumes `postgres_data` (DB records) and `uploads_data` (file attachments).
+
+Dump database state:
 
 ```bash
 docker compose exec postgres-db pg_dump -U user crm_db > backup.sql
 ```
 
-To update: `git pull && docker compose up -d --build`. The schema is managed by Hibernate (`ddl-auto=update`, no Flyway), so **take a backup before every update**.
-
-### Run in development
+Apply codebase updates:
 
 ```bash
-docker compose up -d postgres-db
-cd backend  && ./gradlew bootRun          # http://localhost:8080
-cd frontend && npm install && npm start   # http://localhost:4200
+git pull && docker compose up -d --build
 ```
 
-## Tests
+> Warning: Database DDL is updated via Hibernate (ddl-auto=update). Always export a database backup prior to pulling updates.
+
+
+### Development setup
 
 ```bash
-cd backend  && ./gradlew test      # needs Docker (Testcontainers)
+# Start local PostgreSQL container
+docker compose up -d postgres-db
+
+# Start Spring Boot API - Java 21
+cd backend  && ./gradlew bootRun  
+
+# Start Angular app 
+cd frontend && npm install && npm start  
+```
+
+## Testing
+
+```bash
+# Run backend unit and integration tests (requires Docker / Testcontainers)
+cd backend  && ./gradlew test     
+
+# Validate frontend build compilation
 cd frontend && npx ng build
 ```
-
-Most tests are plain Mockito. The integration tests start a throwaway `postgres:16-alpine` with Testcontainers.
-
-## Contributing and license
-
-Issues, feedback and pull requests are welcome. Released under the [MIT License](LICENSE).
 
 Hope you like this project :)
