@@ -54,7 +54,7 @@ public class NpsController {
     }
 
     // pubblici, sotto /api/public/: una riga di SecurityConfig è già fuori dal CSRF
-    @GetMapping("/api/publics/nps/{token}")
+    @GetMapping("/api/public/nps/{token}")
     public NpsService.PublicQuestion question(@PathVariable String token) { return npsService.question(token); }
 
     @PostMapping("/api/public/nps/{token}")
