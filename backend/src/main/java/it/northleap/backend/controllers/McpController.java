@@ -43,7 +43,7 @@ public class McpController {
     private List<String> allowedOrigins;
 
     @PostMapping
-    public ResponseEntity<Map<String, Object>> handle(@CurrentActor Actor actor, @RequestHeader(value = "Mcp-SessionId", required = false) String session,
+    public ResponseEntity<Map<String, Object>> handle(@CurrentActor Actor actor, @RequestHeader(value = "Mcp-Session-Id", required = false) String session,
                                                       @RequestHeader(value = "Origin", required = false) String origin,
                                                       @RequestBody Map<String, Object> msg) {
         // dns rebinding: un Origin presente e sconosciuto è una pagina web che prova a parlare col server
