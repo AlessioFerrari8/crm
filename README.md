@@ -2,17 +2,36 @@
 
 # CRM
 
-**Open-source, self-hosted CRM built for Italian small businesses. It manages contacts, quotes and invoices with VAT, SDI e-invoicing, tickets and includes a built-in MCP server for AI integrations**
-
-[Live demo](https://crm.alessio.hackclub.app) · [Screenshots](#screenshots) · [Installation](#installation) · [Tech Stack](#tech-stack)
+[About](#about) · [How it works](#how-it-works) · [How to use it](#how-to-use-it) · [Live demo](https://crm.alessio.hackclub.app) · [Installation](#installation) · [Tech Stack](#tech-stack)
 
 ![NorthLeap CRM dashboard](docs/screenshots/dashboard.png)
 
 </div>
 
-## Live demo
+## About
 
-Test the deployment with sample data at crm.alessio.hackclub.app:
+This project is made for small and medium-sized Italian businesses; the idea behind it is to be able to manage your business's clients, invoices, tickets, all in one place, with SDI e-invoicing, Italian VAT, without paying a SaaS, and while maintaining your data private on your server. 
+There's also a built-in MCP server for AI integrations.
+
+Unlike most Italian CRMs, this is metadata-driven; it lets you create types of data and fields without having to touch code. 
+
+## How it works
+
+Data isn't stored in fixed tables: every record is JSON, object types and fields are saved in the db too. You create them from the settings page, with no migrations and no restarts.
+
+### Features
+
+- *Records*: filters, saved views, full-text search, tags, notes, attachments, change history, duplicate merge
+- *Sales documents*: quote -> order -> delivery note -> invoice, line items with VAT, automatic numbering, PDF templates, online quote acceptance by the customer
+- *E-invoicing*: FatturaPA XML validated against the official schema, SDI numbering, receipt parsing (submission is manual)
+- *Communication*: SMTP email, IMAP mailboxes that turn emails into tickets, email campaigns with tracking, NPS surveys and public forms
+- *Automation*: workflows with conditions and scheduled actions (inspired by n8n), webhooks, reports, charts (you can create them based on your needs), dashboard (customizable too), Google Calendar sync, also via Cal.com
+- *Integrations*: built-in MCP server, API keys, Swagger docs and a customer portal
+- *Security*: MFA, roles and permissions, httpOnly cookie login with CSRF protection, rate limiting
+
+## How to use it
+
+If you want to try it, without having to install it locally, here are the credentials of a shared workspace (remember, 1 workspace per installation) at crm.alessio.hackclub.app:
 
 | Credential | Role | Access level |
 |--- | --- | --- |
@@ -20,34 +39,18 @@ Test the deployment with sample data at crm.alessio.hackclub.app:
 |`demo@northleap.it` | `owner` | Full write and admin access | 
 | Password | `HackClub-Demo-2026!` | Applies to both test accounts |
 
-> Note: outgoing email is disabled in the demo env.
-
-## Core architecture and features
-
-- **Metadata-driven schemas**: Object types and fields are stored as JSONB metadata (`ObjectType`, `FieldDef`, `Record`). Custom entities or fields require no database schema migrations or backend code changes.
-- **Italian invoicing and VAT**: Native handling of quotes, orders, delivery notes (DDT), invoices, VAT rates, and XML generation for SDI / FatturaPA e-invoicing.
-- **MCP Server integration**: Built-in MCP endpoint for LLMs and AI agent integrations to query and manipulate CRM entities.
-- **Progressive Web app**: Fully installable PWA for desktop and mobile devices 
-
-## Screenshots
-
-| Quote with VAT lines | Full-text search |
-|---|---|
-| ![Quote](docs/screenshots/quote.png) | ![Search](docs/screenshots/search.png) |
-
-| Customer accepts online | NPS survey |
-|---|---|
-| ![Accepted](docs/screenshots/quote-accepted.png) | ![NPS](docs/screenshots/nps.png) |
-
 ## Tech stack
 - Frontend: Angular 22
-- Backend: Java Spring
-- Db: PostgreSql
+- Backend: Java Spring 
+- Database: PostgreSQL
 - Architecture: Docker
 
-## Installation
+## Requirements
 
-A basic server is enough
+- Docker, Docker Compose. You need a small server, even a small VPS is okay.
+- For contributing, you need Java 21, Node (Angular version required is 22) and npm
+
+## Installation
 
 ```bash
 git clone https://github.com/AlessioFerrari8/crm.git
@@ -63,9 +66,9 @@ docker compose up -d --build
 | Rest API | http://localhost:8080 |
 | Swagger | http://localhost:8080/swagger-ui.html |
 
-Navigating to the web UI on initial startup launches the onboarding wizard to configure the workspace and create the initial `owner` user. The wizard endpoint automatically locks after first execution.
+On initial startup, the web UI launches the onboarding wizard to configure the workspace and create the `owner`. 
 
-When hosting behind a reverse proxy (Caddy, NGINX), configure `CORS_ALLOWED_ORIGINS` inside `docker-compose.yml`.
+If you want users to be able to register themselves, set `REGISTRATION_ENABLED=true`. If you host the application behind a reverse proxy (Caddy, NGINX), configure `CORS_ALLOWED_ORIGINS` inside `docker-compose.yml`.
 
 ### Backups and schemas updates
 
@@ -108,5 +111,3 @@ cd backend  && ./gradlew test
 # Validate frontend build compilation
 cd frontend && npx ng build
 ```
-
-Hope you like this project :)
