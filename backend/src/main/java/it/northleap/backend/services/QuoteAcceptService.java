@@ -36,10 +36,10 @@ public class QuoteAcceptService {
     private final AuditService auditService;
     private final ApplicationEventPublisher events;
 
-    @Value("${app.quote.accept-secret")
+    @Value("${app.quote.accept-secret}")
     private String secret;
 
-    @Value("${app.frontend.base-url")
+    @Value("${app.frontend.base-url}")
     private String frontendBaseUrl;
 
     public record PublicQuote(String number, String customer, String total, String validUntil, boolean accepted) { }
@@ -90,7 +90,7 @@ public class QuoteAcceptService {
         }
         Map<String, Object> before = q.getData();
         String beforeStatus = q.getStatus();
-        Map<String, Object> data = new LinkedHashMap<>();
+        Map<String, Object> data = new LinkedHashMap<>(before);
         data.put("acceptedAt", Instant.now().toString());
         data.put("acceptIp", ip);
         if (note != null && !note.isBlank()) data.put("acceptNote", note.strip().substring(0, Math.min(note.strip().length(), 1000)));

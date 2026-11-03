@@ -36,7 +36,7 @@ export class QuoteAccept {
   protected readonly note = signal('');
   protected readonly busy: WritableSignal<boolean> = signal(false);
   protected readonly error: WritableSignal<string | null> = signal(null);
-  protected readonly pdfUrl = `${this.base}/pdf?${this.params.toString}`
+  protected readonly pdfUrl = `${this.base}/pdf?${this.params.toString()}`
 
   // l'iframe mostra un blob: il bakend risponde con X-Frame-Options DENY, e un iframe puntato all'API resterebbe bianco
   protected readonly preview: WritableSignal<SafeResourceUrl | null> = signal(null);
