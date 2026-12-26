@@ -134,6 +134,10 @@ public class UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Utente non trovato"));
 
+        // i token emessi prima di una disattivazione o di un cambio di ruolo smettono di valere subito, non fra 15 minuti
+        if (dto.getRoleKeys() != null || Boolean.FALSE.equals(dto.getIsActive())) {
+            user.revokeTokens();
+        }
         if (dto.getRoleKeys() != null) {
             List<Role> roles = dto.getRoleKeys().stream()
                     .map(key -> roleRepository.findByKey(key)
@@ -155,6 +159,9 @@ public class UserService {
             user.setActive(dto.getIsActive());
         }
         userRepository.save(user);
+        if (!user.isActive()) {
+            revokeActiveSessions(id);
+        }
     }
 
     @Transactional
@@ -162,6 +169,7 @@ public class UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Utente non trovato"));
         user.setActive(false);
+        user.revokeTokens();
         userRepository.save(user);
 
         revokeActiveSessions(id);
@@ -176,6 +184,7 @@ public class UserService {
                 .orElseThrow(() -> new NotFoundException("Utente non trovato"));
         PasswordPolicy.assertValid(newPassword);
         user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.revokeTokens();
         userRepository.save(user);
 
         revokeActiveSessions(id);

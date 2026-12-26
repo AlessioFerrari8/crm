@@ -132,16 +132,16 @@ public class AuthController {
         return ResponseEntity.ok(authService.me(principal));
     }
 
-    // cambio password self-service (richiede la password attuale); la sessione corrente resta
-    // viva (individuata dal cookie refresh), le altre vengono revocate
+    // cambio password self-service (richiede la password attuale): tutte le sessioni si chiudono e questo browser riceve
+    // i cookie di quella nuova
     @PatchMapping("/password")
     public ResponseEntity<Void> changePassword(
             @AuthenticationPrincipal UserPrincipal principal,
-            @CookieValue(name = AuthCookieService.REFRESH_COOKIE_NAME, required = false) String refreshToken,
-            @Valid @RequestBody ChangePasswordDto dto
+            @Valid @RequestBody ChangePasswordDto dto,
+            HttpServletRequest httpRequest
     ) {
-        authService.changePassword(principal, dto.getCurrentPassword(), dto.getNewPassword(), refreshToken);
-        return ResponseEntity.noContent().build();
+        IssuedTokens tokens = authService.changePassword(principal, dto.getCurrentPassword(), dto.getNewPassword(), httpRequest);
+        return ResponseEntity.noContent().headers(cookieHeaders(tokens)).build();
     }
 
     private HttpHeaders cookieHeaders(IssuedTokens tokens) {

@@ -8,6 +8,7 @@ import it.northleap.backend.entities.UserRole;
 import it.northleap.backend.entities.UserRoleId;
 import it.northleap.backend.entities.Workspace;
 import it.northleap.backend.exceptions.*;
+import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.repositories.RoleRepository;
 import it.northleap.backend.repositories.SessionRepository;
 import it.northleap.backend.repositories.UserRepository;
@@ -21,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -245,7 +247,9 @@ public class AuthService {
             // scaduto, manomesso o di tipo sbagliato: un solo messaggio
             throw new BadRequestException("Invalid or expired MFA challenge");
         }
+        // fra i due passi del login l'utente può essere stato disattivato, aver cambiato password o spento il secondo fattore
         User user = userRepository.findById(userId)
+                .filter(u -> u.isActive() && u.isMfaEnabled() && u.getTokenVersion() == jwtService.extractVersion(dto.mfaToken()))
                 .orElseThrow(() -> new BadRequestException("Invalid or expired MFA challenge"));
 
         mfaService.assertSecondFactor(user, dto.code(), dto.recoveryCode());
@@ -276,6 +280,7 @@ public class AuthService {
         }
 
         User user = userRepository.findById(UUID.fromString(userId))
+                .filter(User::isActive)
                 .orElseThrow(InvalidRefreshTokenException::new);
 
         // rotation: il refresh consuma la sessione precedente, mitiga replay
@@ -301,31 +306,30 @@ public class AuthService {
         });
     }
 
-    // cambio password self-service: verifica la password attuale, applica la policy, revoca
-    // tutte le sessioni TRANNE quella corrente (individuata dal cookie refresh, che viaggia su
-    // questo path /api/auth) - eventuali sessioni rubate/altrui muoiono, l'utente resta loggato
+    // cambio password self-service: verifica la password attuale, applica la policy, chiude TUTTE le sessioni (anche
+    // quella corrente, che può essere stata copiata) e ne apre una nuova per questo browser: l'utente resta dentro
     @Transactional
-    public void changePassword(UserPrincipal principal, String currentPassword, String newPassword, String refreshToken) {
+    public IssuedTokens changePassword(UserPrincipal principal, String currentPassword, String newPassword, HttpServletRequest httpRequest) {
         if (principal == null) {
             throw new BadRequestException("Questo endpoint richiede un utente autenticato via JWT, non una API key");
         }
-        User user = principal.getUser();
+        // riletto qui: quello nel principal l'ha caricato il filtro, fuori da questa transazione
+        User user = userRepository.findById(principal.getUser().getId())
+                .orElseThrow(() -> new NotFoundException("Utente non trovato"));
         if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
             throw new BadRequestException("La password attuale non è corretta", ErrorCodes.CURRENT_PASSWORD_INVALID);
         }
         PasswordPolicy.assertValid(newPassword);
         user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.revokeTokens();
         userRepository.save(user);
 
-        String keepHash = refreshToken != null ? jwtService.hashToken(refreshToken) : null;
         Instant now = Instant.now();
         List<Session> sessions = sessionRepository.findByUser_IdAndRevokedAtIsNull(user.getId());
-        for (Session session : sessions) {
-            if (keepHash == null || !keepHash.equals(session.getRefreshHash())) {
-                session.setRevokedAt(now);
-            }
-        }
+        sessions.forEach(session -> session.setRevokedAt(now));
         sessionRepository.saveAll(sessions);
+
+        return issueTokens(user, httpRequest.getHeader("User-Agent"), httpRequest.getRemoteAddr());
     }
 
     public MeResponse me(UserPrincipal principal) {
@@ -363,8 +367,12 @@ public class AuthService {
         session.setExpiresAt(jwtService.extractRefreshExpiration(refreshToken).toInstant());
         sessionRepository.save(session);
 
-        user.setLastLoginAt(Instant.now());
-        userRepository.save(user);
+        // dopo aver scritto la sessione, non prima: chi disattiva l'utente o gli cambia la password in questo istante o vede
+        // già la sessione (e la revoca), o fa trovare zero righe a questo UPDATE
+        if (userRepository.confirmLogin(user.getId(), user.getTokenVersion(), Instant.now()) == 0) {
+            sessionRepository.delete(session);
+            throw new BadCredentialsException("L'utente è cambiato durante l'accesso");
+        }
 
         AuthResponse body = new AuthResponse(user.getId(), user.getEmail(), user.getName());
         return new IssuedTokens(accessToken, refreshToken, body);

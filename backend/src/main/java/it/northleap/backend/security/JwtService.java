@@ -23,6 +23,8 @@ import java.util.function.Function;
 @Service
 public class JwtService {
 
+    private static final String VERSION_CLAIM = "ver";
+
     @Value("${app.jwt.jwt_access_secret}")
     private String jwt_access_secret;
 
@@ -48,6 +50,7 @@ public class JwtService {
     public String generateAccessToken(UserDetails userDetails) {
         return Jwts.builder()
                 .subject(userDetails.getUsername())
+                .claim(VERSION_CLAIM, currentVersion(userDetails))
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expirationAccessMs))
                 .signWith(getAccessSigningKey(), Jwts.SIG.HS256)
@@ -71,6 +74,7 @@ public class JwtService {
         return Jwts.builder()
                 .subject(user.getId().toString())
                 .claim("typ", "mfa")
+                .claim(VERSION_CLAIM, user.getTokenVersion())
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + 120_000))
                 .signWith(getAccessSigningKey(), Jwts.SIG.HS256)
@@ -117,7 +121,18 @@ public class JwtService {
     // verifica che il metodo sia valido, identità e la parte di scadenza
     public boolean isTokenValid(String token, UserDetails userDetails) {
         final String email = extractEmail(token);
-        return email.equals(userDetails.getUsername()) && !isTokenExpired(token);
+        return email.equals(userDetails.getUsername()) && !isTokenExpired(token) && extractVersion(token) == currentVersion(userDetails);
+    }
+
+    // versione dell'utente quando il token (di accesso o di sfida MFA) è nato. Assente nei token emessi prima che esistesse:
+    // valgono 0, come la colonna
+    public int extractVersion(String token) {
+        Integer version = extractClaim(token, c -> c.get(VERSION_CLAIM, Integer.class), getAccessSigningKey());
+        return version == null ? 0 : version;
+    }
+
+    private static int currentVersion(UserDetails userDetails) {
+        return userDetails instanceof UserPrincipal principal ? principal.getUser().getTokenVersion() : 0;
     }
 
     // controlla se il metodo è ancora valido o scaduto
