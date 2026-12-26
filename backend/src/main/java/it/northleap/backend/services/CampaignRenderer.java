@@ -2,14 +2,17 @@ package it.northleap.backend.services;
 
 import it.northleap.backend.entities.Campaign;
 import it.northleap.backend.entities.Record;
+import it.northleap.backend.exceptions.BadRequestException;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.stereotype.Component;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
+import org.thymeleaf.exceptions.TemplateEngineException;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -38,9 +41,9 @@ public class CampaignRenderer {
 
     public Rendered render(Campaign c, Record record, String token) {
         Context ctx = new Context(Locale.ITALIAN);
-        ctx.setVariable("r", record.getData() == null ? Map.of() : record.getData());
-        String html = templateEngine.process(c.getBodyHtml(), ctx);
-        String text = templateEngine.process(c.getBodyText(), textContext(record));
+        ctx.setVariable("r", TemplateData.copyOf(record.getData()));
+        String html = process(c.getBodyHtml(), ctx);
+        String text = process(c.getBodyText(), ctx);
 
         String base = publicApiUrl + "/api/public/c/" + token;
         Document doc = Jsoup.parse(html);
@@ -83,10 +86,13 @@ public class CampaignRenderer {
         return false;
     }
 
-    private Context textContext(Record record) {
-        Context ctx = new Context(Locale.ITALIAN);
-        ctx.setVariable("r", record.getData() == null ? Map.of() : record.getData());
-        return ctx;
+    // un'espressione sbagliata è un errore di chi scrive la campagna: deve leggere quale, non "Errore interno"
+    private String process(String template, Context ctx) {
+        try {
+            return templateEngine.process(template, ctx);
+        } catch (TemplateEngineException e) {
+            throw new BadRequestException("Errore nel testo della campagna: " + NestedExceptionUtils.getMostSpecificCause(e).getMessage());
+        }
     }
 
 }

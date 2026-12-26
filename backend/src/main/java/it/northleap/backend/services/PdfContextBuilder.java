@@ -94,7 +94,7 @@ public class PdfContextBuilder {
                 addressBlock(customer),
                 str(data.get("notes")),
                 str(data.get("paymentTerms")),
-                data,
+                TemplateData.copyOf(data),
                 fields
         );
     }
