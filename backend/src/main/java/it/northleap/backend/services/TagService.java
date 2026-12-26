@@ -8,7 +8,7 @@ import it.northleap.backend.entities.RecordTag;
 import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.exceptions.RbacDeniedException;
-import it.northleap.backend.repositories.RecordRepository;
+import it.northleap.backend.repositories.ObjectTypeRepository;
 import it.northleap.backend.repositories.RecordTagRepository;
 import it.northleap.backend.repositories.TagRepository;
 import it.northleap.backend.security.Actor;
@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 @Service
@@ -27,8 +28,9 @@ public class TagService {
     // inject
     private final TagRepository tagRepository;
     private final RecordTagRepository recordTagRepository;
-    private final RecordRepository recordRepository;
+    private final ObjectTypeRepository objectTypeRepository;
     private final RbacService rbacService;
+    private final RecordAccessService recordAccess;
 
     public List<Tag> list(Actor actor) {
         return tagRepository.findVisible(actor.id());
@@ -36,6 +38,7 @@ public class TagService {
 
     @Transactional
     public Tag create(Actor actor, CreateTagDto dto) {
+        assertCanWriteRecords(actor);
         UUID ownerId = dto.isPrivate() ? actor.id() : null;
         // il trim va fatto PRIMA del controllo: cercando il nome grezzo, " lavoro" non
         // troverebbe "lavoro" e il duplicato lo intercetterebbe il vincolo UNIQUE, con un
@@ -66,7 +69,7 @@ public class TagService {
 
         // un tag privato lo cancella solo il proprietario; per i pubblici serve
         // il permesso di scrivere sui tipi -> lo tratto come impostazione di workspace
-        // e chiedo WRITE su "objectType"
+        // e chiedo WRITE su "page", la risorsa di tutta la configurazione
         if (tag.getOwnerId() != null && !tag.getOwnerId().equals(actor.id())) {
             throw new RbacDeniedException("Cannot delete a private tag or another user");
         }
@@ -83,7 +86,7 @@ public class TagService {
 
     @Transactional(readOnly = true)
     public List<Tag> ofRecord(Actor actor, UUID recordId) {
-        assertRecordPerm(actor, recordId, PermAction.READ);
+        recordAccess.assertReadable(actor, recordId);
         return recordTagRepository.findByRecordId(recordId).stream()
                 .map(RecordTag::getTag)
                 // i tag privati di altri utenti non devono comparire
@@ -93,7 +96,7 @@ public class TagService {
 
     @Transactional
     public void attach(Actor actor, UUID recordId, UUID tagId) {
-        Record record = assertRecordPerm(actor, recordId, PermAction.WRITE);
+        Record record = recordAccess.assertWritable(actor, recordId);
         Tag tag = tagRepository.findById(tagId)
                 .orElseThrow(() -> new NotFoundException("Tag not found"));
 
@@ -116,7 +119,7 @@ public class TagService {
 
     @Transactional
     public void detach(Actor actor, UUID recordId, UUID tagId) {
-        assertRecordPerm(actor, recordId, PermAction.WRITE);
+        recordAccess.assertWritable(actor, recordId);
         recordTagRepository.deleteByRecordIdAndTagId(recordId, tagId);
     }
 
@@ -125,28 +128,24 @@ public class TagService {
     @Transactional(readOnly = true)
     public List<Record> recordsWithTag(Actor actor, UUID tagId) {
         // il filtro RBAC per-modulo va applicato qui: un tag attraversa i moduli,
-        // e l'utente potrebbe vedere i ticket, ma non le opportunità
+        // e l'utente potrebbe vedere i ticket ma non le opportunità, oppure solo i propri
         return recordTagRepository.findRecordsByTagId(tagId).stream()
-                .filter(r -> rbacService.resolve(actor.roleIds(),
-                        r.getObjectType().getKey(), PermAction.READ).allowed())
+                .filter(recordAccess.readable(actor))
                 .toList();
     }
 
-    private Record assertRecordPerm(Actor actor, UUID recordId, PermAction action) {
-        Record record = recordRepository.findById(recordId)
-                .orElseThrow(() -> new NotFoundException("Record not found"));
-
-        RbacService.Resolution resolution =
-                rbacService.resolve(actor.roleIds(), record.getObjectType().getKey(), action);
-
-        if (!resolution.allowed()) {
-            throw new RbacDeniedException("Not allowed on " + record.getObjectType().getKey());
+    // un tag serve ad attaccarlo: chi non può scrivere nessun tipo di record non ne crea
+    private void assertCanWriteRecords(Actor actor) {
+        boolean canWrite = objectTypeRepository.findAll().stream()
+                .anyMatch(t -> rbacService.resolve(actor.roleIds(), t.getKey(), PermAction.WRITE).allowed());
+        if (!canWrite) {
+            throw new RbacDeniedException("Not allowed to create tags");
         }
-        return record;
     }
 
+    // era "objecttype", che nessuno ha mai seminato: un tag condiviso non lo poteva cancellare nemmeno l'owner
     private void assertWorkspaceAdmin(Actor actor) {
-        if (!rbacService.resolve(actor.roleIds(), "objecttype", PermAction.WRITE).allowed()) {
+        if (!rbacService.resolve(actor.roleIds(), "page", PermAction.WRITE).allowed()) {
             throw new RbacDeniedException("Not allowed to manage shared tags");
         }
     }
@@ -159,14 +158,11 @@ public class TagService {
             return Map.of();
         }
 
-        Map<String, Boolean> allowedByObject = new HashMap<>();
+        // il permesso si risolve una volta per modulo, lo scope record per record
+        Predicate<Record> readable = recordAccess.readable(actor);
 
         return recordTagRepository.findByRecordIdIn(recordIds).stream()
-                // RBAC per modulo, memorizzato: un tag attraversa i moduli e
-                // l'utente potrebbe vedere i ticket ma non le opportunità
-                .filter(rt -> allowedByObject.computeIfAbsent(
-                        rt.getRecord().getObjectType().getKey(),
-                        key -> rbacService.resolve(actor.roleIds(), key, PermAction.READ).allowed()))
+                .filter(rt -> readable.test(rt.getRecord()))
                 // i tag privati di altri utenti non devono comparire (come in ofRecord)
                 .filter(rt -> rt.getTag().getOwnerId() == null
                         || rt.getTag().getOwnerId().equals(actor.id()))
