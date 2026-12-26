@@ -1,23 +1,23 @@
 <div class="p-6 space-y-4">
-  <h1 class="text-xl font-semibold">Fatture elettroniche</h1>
+  <h1 class="text-xl font-semibold">{{ i18n.t('nav.einvoices') }}</h1>
 
-  <div class="join">
-    @for (f of filters; track f.label) {
-      <button class="btn btn-sm join-item" [class.btn-active]="status() === f.value" (click)="setFilter(f.value)">{{ f.label }}</button>
+  <div class="join flex-wrap">
+    @for (f of filters; track f.labelKey) {
+      <button class="btn btn-sm join-item" [class.btn-active]="status() === f.value" (click)="setFilter(f.value)">{{ i18n.t(f.labelKey) }}</button>
     }
   </div>
 
   @if (rows().length === 0) {
-    <p class="text-sm text-base-content/60">Nessuna fattura elettronica in questo stato.</p>
+    <p class="text-sm text-base-content/60">{{ i18n.t('einv.none') }}</p>
   } @else {
     <div class="overflow-x-auto">
       <table class="table table-sm">
         <thead>
           <tr>
-            <th>Fattura</th>
-            <th>File</th>
-            <th>Stato</th>
-            <th>Inviata</th>
+            <th>{{ i18n.t('einv.invoice') }}</th>
+            <th>{{ i18n.t('einv.file') }}</th>
+            <th>{{ i18n.t('common.status') }}</th>
+            <th>{{ i18n.t('einv.sent') }}</th>
             <th></th>
           </tr>
         </thead>
@@ -26,19 +26,19 @@
             <tr>
               <td><a class="link" [routerLink]="['/o', 'invoice', e.invoiceId]">{{ e.invoiceTitle }}</a></td>
               <td class="font-mono text-xs">{{ e.filename }}</td>
-              <td><span class="badge badge-sm {{ BADGE[e.status] }}">{{ LABEL[e.status] }}</span></td>
+              <td><span class="badge badge-sm {{ BADGE[e.status] }}">{{ i18n.t(LABEL[e.status]) }}</span></td>
               <td>{{ e.sentAt ? (e.sentAt | date: 'dd/MM/yyyy HH:mm') : '-' }}</td>
               <td class="flex gap-1 justify-end">
                 <ui-button variant="ghost" (click)="download(e)">XML</ui-button>
                 @if (e.status === 'DRAFT') {
-                  <ui-button variant="primary" [loading]="busy() === e.id" (click)="send(e)">Trasmetti</ui-button>
+                  <ui-button variant="primary" [loading]="busy() === e.id" (click)="send(e)">{{ i18n.t('einv.transmit') }}</ui-button>
                 }
                 @if (e.status === 'READY') {
-                  <ui-button variant="primary" [loading]="busy() === e.id" (click)="markSent(e)">Segna come inviata</ui-button>
+                  <ui-button variant="primary" [loading]="busy() === e.id" (click)="markSent(e)">{{ i18n.t('einv.markSent') }}</ui-button>
                 }
                 @if (e.status !== 'DRAFT') {
                   <label class="btn btn-ghost btn-sm rounded-sm">
-                    Carica ricevuta
+                    {{ i18n.t('einv.uploadReceipt') }}
                     <input #f type="file" accept=".xml" class="hidden" (change)="upload(e, f)" />
                   </label>
                 }

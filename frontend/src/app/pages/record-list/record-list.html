@@ -1,14 +1,14 @@
 <div>
-  <div class="flex items-center justify-between mb-4">
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
     <div>
       <h1 class="text-2xl font-semibold">{{ object()?.pluralLabel ?? objectKey() }}</h1>
-      <p class="text-sm text-base-content/50">{{ total() }} record</p>
+      <p class="text-sm text-base-content/50">{{ i18n.t('list.count', { n: total() }) }}</p>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <div class="dropdown">
         <button tabindex="0" class="btn btn-ghost btn-sm rounded-sm gap-1.5">
           <lucide-icon [img]="BookmarkIcon" [size]="14" />
-          Viste
+          {{ i18n.t('list.views') }}
           @if (savedViews().length > 0) { <span class="badge badge-ghost badge-xs">{{ savedViews().length }}</span> }
         </button>
         <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-sm border border-base-300 z-30 w-64 p-1 shadow">
@@ -22,55 +22,55 @@
               </button>
             </li>
           } @empty {
-            <li class="p-2 text-xs text-base-content/50">Nessuna vista salvata per questo tipo.</li>
+            <li class="p-2 text-xs text-base-content/50">{{ i18n.t('list.noViews') }}</li>
           }
           <li class="border-t border-base-300 mt-1 pt-1">
-            <button (click)="saveCurrentView()">+ Salva vista corrente</button>
+            <button (click)="saveCurrentView()">{{ i18n.t('list.saveView') }}</button>
           </li>
         </ul>
       </div>
       <button class="btn btn-ghost btn-sm rounded-sm" (click)="showFilters.set(!showFilters())">
-        Filtri @if (activeFilterCount() > 0) { <span class="badge badge-primary badge-xs">{{ activeFilterCount() }}</span> }
+        {{ i18n.t('list.filters') }} @if (activeFilterCount() > 0) { <span class="badge badge-primary badge-xs">{{ activeFilterCount() }}</span> }
       </button>
       <button class="btn btn-ghost btn-sm rounded-sm gap-1.5" [disabled]="records().length === 0"
-              title="Esporta la pagina corrente in CSV (filtri e ordinamento applicati)" (click)="exportCsv()">
-        <lucide-icon [img]="DownloadIcon" [size]="14" /> Esporta
+              [title]="i18n.t('list.exportTitle')" (click)="exportCsv()">
+        <lucide-icon [img]="DownloadIcon" [size]="14" /> {{ i18n.t('list.export') }}
       </button>
-      <button class="btn btn-ghost btn-sm rounded-sm gap-1.5" title="Importa record da un file CSV"
+      <button class="btn btn-ghost btn-sm rounded-sm gap-1.5" [title]="i18n.t('list.importTitle')"
               (click)="importOpen.set(true)">
-        <lucide-icon [img]="UploadIcon" [size]="14" /> Importa
+        <lucide-icon [img]="UploadIcon" [size]="14" /> {{ i18n.t('list.import') }}
       </button>
-      <button class="btn btn-ghost btn-sm rounded-sm gap-1.5" title="Record eliminati (ripristinabili)"
+      <button class="btn btn-ghost btn-sm rounded-sm gap-1.5" [title]="i18n.t('list.trashTitle')"
               (click)="openTrash()">
-        <lucide-icon [img]="TrashIcon" [size]="14" /> Cestino
+        <lucide-icon [img]="TrashIcon" [size]="14" /> {{ i18n.t('list.trash') }}
       </button>
       @if (statusField() || dateField()) {
         <div class="join">
           <button class="join-item btn btn-sm" [class.btn-active]="view() === 'table'"
-                  (click)="view.set('table')" title="Tabella" aria-label="Tabella">
+                  (click)="view.set('table')" [title]="i18n.t('list.viewTable')" [attr.aria-label]="i18n.t('list.viewTable')">
             <lucide-icon [img]="LayoutListIcon" [size]="16" />
           </button>
           @if (statusField()) {
             <button class="join-item btn btn-sm" [class.btn-active]="view() === 'board'"
-                    (click)="view.set('board')" title="Board" aria-label="Board">
+                    (click)="view.set('board')" [title]="i18n.t('list.viewBoard')" [attr.aria-label]="i18n.t('list.viewBoard')">
               <lucide-icon [img]="ColumnsIcon" [size]="16" />
             </button>
           }
           @if (dateField()) {
             <button class="join-item btn btn-sm" [class.btn-active]="view() === 'calendar'"
-                    (click)="view.set('calendar')" title="Calendario" aria-label="Calendario">
+                    (click)="view.set('calendar')" [title]="i18n.t('list.viewCalendar')" [attr.aria-label]="i18n.t('list.viewCalendar')">
               <lucide-icon [img]="CalendarIcon" [size]="16" />
             </button>
           }
         </div>
       }
-      <ui-button variant="primary" (click)="drawerOpen.set(true)">+ Nuovo</ui-button>
+      <ui-button variant="primary" (click)="drawerOpen.set(true)">{{ i18n.t('list.new') }}</ui-button>
     </div>
   </div>
 
   <label class="input input-sm rounded-sm flex items-center gap-2 max-w-sm mb-3">
     <lucide-icon [img]="SearchIcon" [size]="14" class="opacity-50" />
-    <input type="search" class="grow" [placeholder]="'Cerca in ' + (object()?.pluralLabel ?? 'record') + '…'"
+    <input type="search" class="grow" [placeholder]="i18n.t('list.searchIn', { what: object()?.pluralLabel ?? i18n.t('list.recordFallback') })"
            [value]="search()" (input)="onSearch($any($event.target).value)" />
   </label>
 
@@ -78,41 +78,41 @@
     <div class="mb-4">
       <app-filter-builder [fields]="formFields()" [(value)]="filterGroup" />
       @if (activeFilterCount() > 0) {
-        <button class="btn btn-ghost btn-xs rounded-sm mt-2" (click)="resetFilter()">Azzera filtri</button>
+        <button class="btn btn-ghost btn-xs rounded-sm mt-2" (click)="resetFilter()">{{ i18n.t('list.clearFilters') }}</button>
       }
     </div>
   }
 
   @if (selected().size > 0 && view() === 'table') {
     <div class="mb-3 flex flex-wrap items-center gap-2 rounded-sm border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
-      <span class="font-medium">{{ selected().size }} selezionati</span>
+      <span class="font-medium">{{ i18n.t('list.selectedCount', { n: selected().size }) }}</span>
       <span class="text-base-content/40">·</span>
-      <span class="text-base-content/60">Imposta</span>
+      <span class="text-base-content/60">{{ i18n.t('list.bulkSet') }}</span>
       <select class="select select-xs rounded-sm" [value]="bulkField()" (change)="setBulkField($any($event.target).value)">
-        <option value="">campo…</option>
+        <option value="">{{ i18n.t('list.bulkFieldPlaceholder') }}</option>
         @for (f of editableFields(); track f.id) { <option [value]="f.key">{{ f.label }}</option> }
       </select>
       @if (bulkFieldDef()?.options?.length) {
         <select class="select select-xs rounded-sm" [value]="bulkValue()" (change)="bulkValue.set($any($event.target).value)">
-          <option value="">valore…</option>
+          <option value="">{{ i18n.t('list.bulkValuePlaceholder') }}</option>
           @for (o of bulkFieldDef()!.options!; track o.value) { <option [value]="o.value">{{ o.label }}</option> }
         </select>
       } @else {
-        <input class="input input-xs rounded-sm" placeholder="valore"
+        <input class="input input-xs rounded-sm" [placeholder]="i18n.t('list.bulkValueInput')"
                [value]="bulkValue()" (input)="bulkValue.set($any($event.target).value)" />
       }
-      <button class="btn btn-xs btn-primary rounded-sm" [disabled]="!bulkField() || bulkPending()" (click)="applyBulk()">Applica</button>
+      <button class="btn btn-xs btn-primary rounded-sm" [disabled]="!bulkField() || bulkPending()" (click)="applyBulk()">{{ i18n.t('list.bulkApply') }}</button>
       <button class="btn btn-xs btn-error rounded-sm" [disabled]="bulkPending()" (click)="deleteBulk()">
-        <lucide-icon [img]="TrashIcon" [size]="13" /> Elimina
+        <lucide-icon [img]="TrashIcon" [size]="13" /> {{ i18n.t('list.bulkDelete') }}
       </button>
-      <button class="btn btn-xs btn-ghost rounded-sm ml-auto" (click)="clearSelection()">Deseleziona</button>
+      <button class="btn btn-xs btn-ghost rounded-sm ml-auto" (click)="clearSelection()">{{ i18n.t('list.clearSelection') }}</button>
     </div>
   }
 
   @if (loading()) {
     <div class="flex justify-center py-12"><ui-spinner /></div>
   } @else if (records().length === 0) {
-    <div class="text-center py-12 text-base-content/50">Nessun record. Creane uno con "+ Nuovo".</div>
+    <div class="text-center py-12 text-base-content/50">{{ i18n.t('list.empty') }}</div>
   } @else if (view() === 'board' && statusField()) {
     <app-record-board [items]="records()" [statusField]="statusField()!" [objectKey]="objectKey()"
                       [fields]="formFields()" (changed)="refresh()" />
@@ -143,7 +143,7 @@
                 }
               </th>
             }
-            <th>Tag</th>
+            <th>{{ i18n.t('common.tag') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -192,9 +192,9 @@
 
   @if (!loading() && pageCount() > 1) {
     <div class="flex items-center justify-center gap-3 mt-3 text-sm">
-      <button class="btn btn-ghost btn-xs rounded-sm" [disabled]="page() === 1" (click)="page.set(page() - 1)">← Prec</button>
-      <span class="text-base-content/60">Pagina {{ page() }} di {{ pageCount() }}</span>
-      <button class="btn btn-ghost btn-xs rounded-sm" [disabled]="page() === pageCount()" (click)="page.set(page() + 1)">Succ →</button>
+      <button class="btn btn-ghost btn-xs rounded-sm" [disabled]="page() === 1" (click)="page.set(page() - 1)">{{ i18n.t('list.prev') }}</button>
+      <span class="text-base-content/60">{{ i18n.t('list.page', { p: page(), tot: pageCount() }) }}</span>
+      <button class="btn btn-ghost btn-xs rounded-sm" [disabled]="page() === pageCount()" (click)="page.set(page() + 1)">{{ i18n.t('list.next') }}</button>
     </div>
   }
 </div>
@@ -205,33 +205,33 @@
   <div class="fixed inset-0 z-[90] bg-black/40 flex items-start justify-center p-4 pt-20" (click)="trashOpen.set(false)">
     <div class="w-full max-w-xl bg-base-100 border border-base-300 rounded-sm shadow-xl" (click)="$event.stopPropagation()">
       <div class="flex items-center justify-between border-b border-base-300 px-4 py-3">
-        <h2 class="font-semibold">Cestino — {{ object()?.pluralLabel }}</h2>
+        <h2 class="font-semibold">{{ i18n.t('list.trashTitleFull', { plural: object()?.pluralLabel ?? '' }) }}</h2>
         <button class="btn btn-ghost btn-xs rounded-sm" (click)="trashOpen.set(false)">✕</button>
       </div>
       <div class="p-4 max-h-[60vh] overflow-y-auto">
         @if (trashLoading()) {
           <div class="flex justify-center py-6"><ui-spinner /></div>
         } @else if (trashItems().length === 0) {
-          <p class="text-center text-sm text-base-content/50 py-6">Il cestino è vuoto.</p>
+          <p class="text-center text-sm text-base-content/50 py-6">{{ i18n.t('list.trashEmpty') }}</p>
         } @else {
           <ul class="divide-y divide-base-200 border border-base-300 rounded-sm">
             @for (rec of trashItems(); track rec.id) {
               <li class="flex items-center gap-3 p-2 text-sm">
-                <span class="truncate flex-1">{{ rec.title || '(senza titolo)' }}</span>
+                <span class="truncate flex-1">{{ rec.title || i18n.t('common.untitled') }}</span>
                 <span class="text-xs text-base-content/40 shrink-0">{{ trashDate(rec) }}</span>
-                <button class="btn btn-ghost btn-xs rounded-sm shrink-0" (click)="restoreRecord(rec)">Ripristina</button>
-                <button class="btn btn-ghost btn-xs rounded-sm shrink-0 text-error" (click)="purgeRecord(rec)">Elimina per sempre</button>
+                <button class="btn btn-ghost btn-xs rounded-sm shrink-0" (click)="restoreRecord(rec)">{{ i18n.t('list.restore') }}</button>
+                <button class="btn btn-ghost btn-xs rounded-sm shrink-0 text-error" (click)="purgeRecord(rec)">{{ i18n.t('list.deleteForever') }}</button>
               </li>
             }
           </ul>
-          <p class="mt-2 text-[11px] text-base-content/40">Ultimi 50 eliminati. Il ripristino li riporta nella lista.</p>
+          <p class="mt-2 text-[11px] text-base-content/40">{{ i18n.t('list.trashHint') }}</p>
         }
       </div>
     </div>
   </div>
 }
 
-<app-drawer [open]="drawerOpen()" [title]="'Nuovo ' + (object()?.label ?? 'record')" (close)="drawerOpen.set(false)">
+<app-drawer [open]="drawerOpen()" [title]="i18n.t('list.newOf', { what: object()?.label ?? i18n.t('list.recordFallback') })" (close)="drawerOpen.set(false)">
   @if (drawerOpen()) {
     <app-dynamic-form
       [fields]="formFields()"

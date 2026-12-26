@@ -1,36 +1,36 @@
 <div class="min-h-screen flex items-center justify-center bg-base-200 p-4">
   <div class="card bg-base-100 border border-base-300 rounded-sm w-full max-w-md p-6">
-    <h1 class="text-xl font-semibold mb-1">Accetta l'invito</h1>
+    <h1 class="text-xl font-semibold mb-1">{{ i18n.t('invite.title') }}</h1>
 
     @if (!token()) {
       <p class="text-sm text-base-content/60">
-        Link non valido: manca il token dell'invito. Chiedi all'amministratore di generarne uno nuovo.
+        {{ i18n.t('invite.missingToken') }}
       </p>
     } @else if (done()) {
       <div class="alert alert-success rounded-sm py-2 text-sm my-3">
-        Account creato! Ora puoi accedere con la tua email e la password scelta.
+        {{ i18n.t('invite.done') }}
       </div>
-      <a routerLink="/login" class="btn btn-primary rounded-sm w-full">Vai al login</a>
+      <a routerLink="/login" class="btn btn-primary rounded-sm w-full">{{ i18n.t('invite.goToLogin') }}</a>
     } @else {
-      <p class="text-sm text-base-content/60 mb-4">Scegli nome e password per completare la registrazione.</p>
+      <p class="text-sm text-base-content/60 mb-4">{{ i18n.t('invite.intro') }}</p>
       <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-3">
         <div>
-          <label class="block text-sm mb-1">Nome <span class="text-error">*</span></label>
-          <input formControlName="name" class="input rounded-sm w-full" placeholder="Mario Rossi" />
+          <label class="block text-sm mb-1">{{ i18n.t('common.name') }} <span class="text-error">*</span></label>
+          <input formControlName="name" class="input rounded-sm w-full" [placeholder]="i18n.t('common.placeholderPerson')" />
         </div>
         <div>
-          <label class="block text-sm mb-1">Password <span class="text-error">*</span></label>
+          <label class="block text-sm mb-1">{{ i18n.t('common.password') }} <span class="text-error">*</span></label>
           <input type="password" formControlName="password" class="input rounded-sm w-full" />
           <ui-password-rules [password]="pwValue()" />
         </div>
         <div>
-          <label class="block text-sm mb-1">Conferma password <span class="text-error">*</span></label>
+          <label class="block text-sm mb-1">{{ i18n.t('invite.confirmPassword') }} <span class="text-error">*</span></label>
           <input type="password" formControlName="confirm" class="input rounded-sm w-full" />
         </div>
         @if (error()) {
           <div class="alert alert-error rounded-sm py-2 text-sm">{{ error() }}</div>
         }
-        <ui-button type="submit" variant="primary" [loading]="submitting()" class="w-full">Crea account</ui-button>
+        <ui-button type="submit" variant="primary" [loading]="submitting()" class="w-full">{{ i18n.t('invite.submit') }}</ui-button>
       </form>
     }
   </div>

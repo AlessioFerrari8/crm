@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal, WritableSignal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { API_BASE_URL } from '../../core/api-config';
+import { I18nService } from '../../services/i18n';
 
 
 // la pagina che il cliente apre dalla mail: nessun layout, undici pulsanti grandi per il pollice, e il commento compare dopo il
@@ -11,6 +12,7 @@ import { API_BASE_URL } from '../../core/api-config';
   templateUrl: './nps-public.html'
 })
 export class NpsPublic {
+  protected readonly i18n = inject(I18nService);
 
   private readonly http = inject(HttpClient);
   private readonly token = inject(ActivatedRoute).snapshot.paramMap.get('token') ?? '';

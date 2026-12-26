@@ -5,6 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { API_BASE_URL } from '../../core/api-config';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { I18nService } from '../../services/i18n';
 
 interface CalendarAccount {
   id: string;
@@ -22,6 +23,7 @@ interface CalendarAccount {
   styles: ``,
 })
 export class CalendarSection {
+  protected readonly i18n = inject(I18nService);
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly result = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('calendar'));

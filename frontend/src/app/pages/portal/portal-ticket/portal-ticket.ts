@@ -3,6 +3,7 @@ import { Component, DestroyRef, inject, signal, WritableSignal } from '@angular/
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PortalService, PortalTicketDetail } from '../../../services/portal.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { I18nService } from '../../../services/i18n';
 
 @Component({
   selector: 'app-portal-ticket',
@@ -11,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
   styles: ``,
 })
 export class PortalTicket {
+  protected readonly i18n = inject(I18nService);
 
   protected readonly portal = inject(PortalService);
   private readonly router = inject(Router);

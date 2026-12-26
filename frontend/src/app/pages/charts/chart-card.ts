@@ -7,6 +7,7 @@ import { ChartComponent } from '../../components/chart/chart';
 import { UiSpinner } from '../../components/ui/spinner';
 import { Chart, ChartRunResponse } from '../../models/chart';
 import { ChartService } from '../../services/chart.service';
+import { I18nService } from '../../services/i18n';
 
 const PALETTE = ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16'];
 
@@ -17,6 +18,7 @@ const PALETTE = ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4
   templateUrl: './chart-card.html'
 })
 export class ChartCard {
+  protected readonly i18n = inject(I18nService);
   // servizio per i grafici
   private readonly chartService = inject(ChartService);
 

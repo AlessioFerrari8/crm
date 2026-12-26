@@ -11,6 +11,7 @@ import { ChartService } from '../../services/chart.service';
 import { ObjectTypeService } from '../../services/object-type.service';
 import { ChartCard } from './chart-card';
 import { ConfirmService } from '../../services/confirm.service';
+import { I18nService } from '../../services/i18n';
 
 @Component({
   selector: 'app-charts',
@@ -19,6 +20,7 @@ import { ConfirmService } from '../../services/confirm.service';
   templateUrl: './charts.html'
 })
 export class Charts {
+  protected readonly i18n = inject(I18nService);
   // injection di servizi
   private readonly fb = inject(FormBuilder);
   private readonly chartService = inject(ChartService);
@@ -83,13 +85,13 @@ export class Charts {
         },
         error: (err) => {
           this.submitting.set(false);
-          this.error.set(err?.error?.message ?? 'Errore nella creazione del grafico');
+          this.error.set(err?.error?.message ?? this.i18n.t('charts.createFailed'));
         }
       });
   }
 
   protected remove(chart: Chart): void {
-    this.confirmService.ask(`Eliminare il grafico "${chart.label}"?`).then((ok) => {
+    this.confirmService.ask(this.i18n.t('charts.confirmDelete', { name: chart.label })).then((ok) => {
       if (!ok) return;
       this.chartService
         .remove(chart.id)

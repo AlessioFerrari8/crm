@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PortalDocument, PortalService, PortalTicket } from '../../../services/portal.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { I18nService } from '../../../services/i18n';
 
 @Component({
   selector: 'app-portal-home',
@@ -12,6 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
   styles: ``,
 })
 export class PortalHome {
+  protected readonly i18n = inject(I18nService);
   protected readonly portal = inject(PortalService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);

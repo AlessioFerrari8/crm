@@ -1,8 +1,8 @@
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
   <aside class="lg:col-span-1">
     <div class="flex items-center justify-between mb-3">
-      <h1 class="text-2xl font-semibold">Report</h1>
-      <ui-button variant="primary" (click)="newReport()">+ Nuovo</ui-button>
+      <h1 class="text-2xl font-semibold">{{ i18n.t('nav.reports') }}</h1>
+      <ui-button variant="primary" (click)="newReport()">{{ i18n.t('list.new') }}</ui-button>
     </div>
 
     @if (loading()) {
@@ -15,8 +15,8 @@
       <li class="p-2 flex items-center justify-between gap-2">
         <button class="link link-hover text-left flex-1" (click)="run(r)">{{ r.title }}</button>
         <div class="flex gap-1">
-          <button class="btn btn-ghost btn-xs" (click)="edit(r)">Modifica</button>
-          <button class="btn btn-ghost btn-xs" (click)="duplicate(r)">Duplica</button>
+          <button class="btn btn-ghost btn-xs" (click)="edit(r)">{{ i18n.t('common.edit') }}</button>
+          <button class="btn btn-ghost btn-xs" (click)="duplicate(r)">{{ i18n.t('detail.duplicate') }}</button>
           <button class="btn btn-ghost btn-xs text-error" (click)="remove(r)">✕</button>
         </div>
       </li>
@@ -31,15 +31,15 @@
     <div class="border border-base-300 rounded-sm p-4 space-y-3">
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="block text-sm mb-1">Titolo</label>
+          <label class="block text-sm mb-1">{{ i18n.t('list.csvHeaderTitle') }}</label>
           <input class="input rounded-sm w-full" [ngModel]="title()" (ngModelChange)="title.set($event)" />
         </div>
         <div>
-          <label class="block text-sm mb-1">Cartella</label>
+          <label class="block text-sm mb-1">{{ i18n.t('common.folder') }}</label>
           <input class="input rounded-sm w-full" [ngModel]="folder()" (ngModelChange)="folder.set($event)" />
         </div>
         <div>
-          <label class="block text-sm mb-1">Modulo</label>
+          <label class="block text-sm mb-1">{{ i18n.t('common.module') }}</label>
           <select class="select rounded-sm w-full" [ngModel]="draft().objectKey"
             (ngModelChange)="patch({ objectKey: $event })">
             <option value="">—</option>
@@ -47,18 +47,18 @@
           </select>
         </div>
         <div>
-          <label class="block text-sm mb-1">Rendering</label>
+          <label class="block text-sm mb-1">{{ i18n.t('reports.rendering') }}</label>
           <select class="select rounded-sm w-full" [ngModel]="render()" (ngModelChange)="render.set($event)">
-            <option value="GRID">Griglia</option>
-            <option value="BAR">Barre</option>
-            <option value="LINE">Linea</option>
-            <option value="PIE">Torta</option>
+            <option value="GRID">{{ i18n.t('reports.grid') }}</option>
+            <option value="BAR">{{ i18n.t('reports.bar') }}</option>
+            <option value="LINE">{{ i18n.t('reports.line') }}</option>
+            <option value="PIE">{{ i18n.t('reports.pie') }}</option>
           </select>
         </div>
       </div>
 
       <div class="mb-3">
-        <label class="block text-sm mb-1">Filtro</label>
+        <label class="block text-sm mb-1">{{ i18n.t('reports.filter') }}</label>
         <app-filter-builder [fields]="filterFields()" [value]="filterValue()" (valueChange)="setFilter($event)" />
       </div>
 
@@ -66,8 +66,8 @@
       @for (where of ['rows', 'columns']; track where) {
       <div>
         <div class="flex items-center justify-between">
-          <span class="text-sm font-medium">{{ where === 'rows' ? 'Righe' : 'Colonne (pivot)' }}</span>
-          <button class="btn btn-ghost btn-xs" (click)="addDimension($any(where))">+ campo</button>
+          <span class="text-sm font-medium">{{ where === 'rows' ? i18n.t('reports.rows') : i18n.t('reports.pivotColumns') }}</span>
+          <button class="btn btn-ghost btn-xs" (click)="addDimension($any(where))">{{ i18n.t('reports.addField') }}</button>
         </div>
         @for (d of (where === 'rows' ? draft().rows : draft().columns) ?? []; track $index) {
         <div class="flex gap-2 mt-1">
@@ -87,8 +87,8 @@
 
       <div>
         <div class="flex items-center justify-between">
-          <span class="text-sm font-medium">Metriche</span>
-          <button class="btn btn-ghost btn-xs" (click)="addMetric()">+ metrica</button>
+          <span class="text-sm font-medium">{{ i18n.t('reports.metrics') }}</span>
+          <button class="btn btn-ghost btn-xs" (click)="addMetric()">{{ i18n.t('reports.addMetric') }}</button>
         </div>
         @for (m of draft().metrics; track $index) {
         <div class="flex gap-2 mt-1">
@@ -108,7 +108,7 @@
             @for (k of fieldKeys(); track k) { <option [value]="k">{{ k }}</option> }
           </select>
           }
-          <input class="input input-sm rounded-sm w-32" placeholder="etichetta" [ngModel]="m.label"
+          <input class="input input-sm rounded-sm w-32" [placeholder]="i18n.t('reports.labelPh')" [ngModel]="m.label"
             (ngModelChange)="setMetric($index, { label: $event })" />
           <button class="btn btn-ghost btn-xs text-error" (click)="removeMetric($index)">✕</button>
         </div>
@@ -116,9 +116,9 @@
       </div>
 
       <div class="flex justify-end gap-2">
-        <ui-button variant="ghost" (click)="editorOpen.set(false)">Chiudi</ui-button>
-        <ui-button variant="ghost" [loading]="running()" (click)="preview()">Anteprima</ui-button>
-        <ui-button variant="primary" (click)="save()">Salva</ui-button>
+        <ui-button variant="ghost" (click)="editorOpen.set(false)">{{ i18n.t('common.close') }}</ui-button>
+        <ui-button variant="ghost" [loading]="running()" (click)="preview()">{{ i18n.t('prefs.preview') }}</ui-button>
+        <ui-button variant="primary" (click)="save()">{{ i18n.t('common.save') }}</ui-button>
       </div>
     </div>
     }
@@ -134,7 +134,7 @@
           </tr>
           } @empty {
           <tr>
-            <td class="text-center text-base-content/50 py-6">Nessun dato</td>
+            <td class="text-center text-base-content/50 py-6">{{ i18n.t('common.noData') }}</td>
           </tr>
           }
         </tbody>

@@ -4,6 +4,7 @@ import { AuthService } from '../../services/auth.service';
 import { MfaSetup } from '../../models/mfa';
 import { switchMap, takeUntil } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { I18nService } from '../../services/i18n';
 
 @Component({
   selector: 'app-mfa-section',
@@ -11,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
   templateUrl: './mfa-section.html'
 })
 export class MfaSection {
+  protected readonly i18n = inject(I18nService);
   // services
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
@@ -67,7 +69,7 @@ export class MfaSection {
       },
       error: (err) => {
         this.busy.set(false);
-        this.error.set(err?.error?.message ?? 'Operazione non riuscita');
+        this.error.set(err?.error?.message ?? this.i18n.t('error.generic'));
       }
     });
   }

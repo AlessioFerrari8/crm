@@ -13,6 +13,7 @@ import { DashboardDetail, DashboardSummary, DashboardTab } from '../../models/da
 import { DashboardService } from '../../services/dashboard.service';
 import { catchError, of } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { I18nService } from '../../services/i18n';
 
 @Component({
   selector: 'app-dashboard-tabs',
@@ -30,6 +31,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
   templateUrl: './dashboard-tabs.html',
 })
 export class DashboardTabs {
+  protected readonly i18n = inject(I18nService);
   private readonly dashboards = inject(DashboardService);
   private readonly confirmService = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
@@ -90,7 +92,7 @@ export class DashboardTabs {
   }
 
   protected removeTab(tabId: string): void {
-    this.confirmService.ask('Eliminare questo tab e i suoi widget?').then((ok) => {
+    this.confirmService.ask(this.i18n.t('dashTabs.confirmDeleteTab')).then((ok) => {
       if (!ok) return;
       const d = this.current();
       this.dashboards
@@ -101,7 +103,7 @@ export class DashboardTabs {
   }
 
   protected removeWidget(widgetId: string): void {
-    this.confirmService.ask('Eliminare questo widget?').then((ok) => {
+    this.confirmService.ask(this.i18n.t('dashTabs.confirmDeleteWidget')).then((ok) => {
       if (!ok) return;
       const d = this.current();
       this.dashboards.removeWidget(widgetId)
@@ -111,7 +113,7 @@ export class DashboardTabs {
   }
 
   protected createDashboard(): void {
-    this.dashboards.create('Nuova dashboard', true)
+    this.dashboards.create(this.i18n.t('dashTabs.newDashboard'), true)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((d) => {
         this.list.update((rows) => [...rows, d]);

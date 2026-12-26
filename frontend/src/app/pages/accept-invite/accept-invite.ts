@@ -22,7 +22,7 @@ export class AcceptInvite {
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly i18n = inject(I18nService);
+  protected readonly i18n = inject(I18nService);
 
   protected readonly token = signal(this.route.snapshot.queryParamMap.get('token') ?? '');
   protected readonly submitting = signal(false);
@@ -45,11 +45,11 @@ export class AcceptInvite {
     }
     const { name, password, confirm } = this.form.getRawValue();
     if (!passwordValid(password)) {
-      this.error.set('La password non rispetta tutti i requisiti elencati');
+      this.error.set(this.i18n.t('invite.pwWeak'));
       return;
     }
     if (password !== confirm) {
-      this.error.set('Le password non coincidono');
+      this.error.set(this.i18n.t('invite.pwMismatch'));
       return;
     }
     this.submitting.set(true);
@@ -67,7 +67,7 @@ export class AcceptInvite {
           // questo endpoint e' escluso da errorToastInterceptor (UI di errore inline), quindi
           // la traduzione per codice va fatta qui
           const key = errorKey(err);
-          this.error.set(key ? this.i18n.t(key) : (err?.error?.message ?? 'Invito non valido o scaduto'));
+          this.error.set(key ? this.i18n.t(key) : (err?.error?.message ?? this.i18n.t('invite.invalid')));
         }
       });
   }

@@ -3,13 +3,13 @@
     @if (loading()) {
       <div class="flex justify-center py-10"><ui-spinner /></div>
     } @else if (missing()) {
-      <h1 class="text-xl font-semibold mb-2">Modulo non disponibile</h1>
-      <p class="text-sm text-base-content/60">Il link potrebbe essere errato o il modulo è stato disattivato.</p>
+      <h1 class="text-xl font-semibold mb-2">{{ i18n.t('publicForm.unavailable') }}</h1>
+      <p class="text-sm text-base-content/60">{{ i18n.t('publicForm.unavailableHint') }}</p>
     } @else if (done()) {
       <div class="text-center py-8 space-y-2">
         <div class="text-4xl">✅</div>
-        <h1 class="text-xl font-semibold">Grazie!</h1>
-        <p class="text-sm text-base-content/60">Abbiamo ricevuto i tuoi dati e ti ricontatteremo al più presto.</p>
+        <h1 class="text-xl font-semibold">{{ i18n.t('publicForm.thanks') }}</h1>
+        <p class="text-sm text-base-content/60">{{ i18n.t('publicForm.thanksHint') }}</p>
       </div>
     } @else if (def(); as d) {
       <div class="mb-4 border-b border-base-300 pb-3">
@@ -17,7 +17,7 @@
           <span class="inline-block w-2.5 h-2.5 rounded-full" [style.background-color]="d.color || '#2563eb'"></span>
           {{ d.label }}
         </h1>
-        <p class="text-sm text-base-content/60">Compila il modulo: i campi con * sono obbligatori.</p>
+        <p class="text-sm text-base-content/60">{{ i18n.t('publicForm.intro') }}</p>
       </div>
 
       <!-- honeypot anti-bot: invisibile agli umani, i bot lo compilano -->
@@ -32,7 +32,7 @@
       <app-dynamic-form
         [fields]="d.fields"
         [submitting]="submitting()"
-        submitLabel="Invia"
+        [submitLabel]="i18n.t('publicForm.submit')"
         [showCancel]="false"
         (save)="submit($event)"
       />

@@ -2,20 +2,20 @@
   <div class="flex items-center justify-between mb-2">
     <h3 class="font-medium text-sm">{{ chart().label }}</h3>
     <div class="flex items-center gap-2">
-      <span class="badge badge-ghost badge-xs rounded-sm">{{ chart().type }}</span>
-      <button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="remove.emit(chart())">Elimina</button>
+      <span class="badge badge-ghost badge-xs rounded-sm">{{ i18n.enumLabel('chartType', chart().type) }}</span>
+      <button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="remove.emit(chart())">{{ i18n.t('common.delete') }}</button>
     </div>
   </div>
 
   @if (loading()) {
     <div class="flex justify-center py-8"><ui-spinner /></div>
   } @else if (points().length === 0) {
-    <p class="text-center py-8 text-sm text-base-content/50">Nessun dato.</p>
+    <p class="text-center py-8 text-sm text-base-content/50">{{ i18n.t('chartCard.noData') }}</p>
   } @else if (isKpi()) {
     <p class="text-4xl font-semibold text-center py-6">{{ kpiValue() }}</p>
   } @else if (isTable()) {
     <table class="table table-xs">
-      <thead><tr><th>Voce</th><th class="text-right">Valore</th></tr></thead>
+      <thead><tr><th>{{ i18n.t('chartCard.colItem') }}</th><th class="text-right">{{ i18n.t('chartCard.colValue') }}</th></tr></thead>
       <tbody>
         @for (p of points(); track p.label) {
           <tr><td>{{ p.label }}</td><td class="text-right">{{ p.value }}</td></tr>

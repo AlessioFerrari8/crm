@@ -9,16 +9,16 @@
             <button class="btn rounded-sm h-12" (click)="pick(n)">{{ n }}</button>
           }
         </div>
-        <div class="flex justify-between text-xs text-base-content/60"><span>Per niente</span><span>Sicuramente</span></div>
+        <div class="flex justify-between text-xs text-base-content/60"><span>{{ i18n.t('npsPublic.low') }}</span><span>{{ i18n.t('npsPublic.high') }}</span></div>
       }
       @case ('comment') {
-        <p class="text-lg">Hai scelto <strong>{{ score() }}</strong>. Vuoi dirci perché?</p>
-        <textarea rows="4" maxlength="2000" class="textarea rounded-sm w-full" [value]="comment()" (input)="comment.set($any($event.target).value)" placeholder="Facoltativo"></textarea>
-        <button class="btn btn-primary rounded-sm w-full" (click)="submit()">Invia</button>
+        <p class="text-lg">{{ i18n.t('npsPublic.chose1') }} <strong>{{ score() }}</strong>{{ i18n.t('npsPublic.chose2') }}</p>
+        <textarea rows="4" maxlength="2000" class="textarea rounded-sm w-full" [value]="comment()" (input)="comment.set($any($event.target).value)" [placeholder]="i18n.t('npsPublic.optionalPh')"></textarea>
+        <button class="btn btn-primary rounded-sm w-full" (click)="submit()">{{ i18n.t('publicForm.submit') }}</button>
       }
-      @case ('done') { <p class="text-lg">Grazie, la tua risposta è arrivata.</p> }
-      @case ('gone') { <p class="text-lg">Hai già risposto, grazie.</p> }
-      @default { <p class="text-lg">Questo link non è valido.</p> }
+      @case ('done') { <p class="text-lg">{{ i18n.t('npsPublic.thanks') }}</p> }
+      @case ('gone') { <p class="text-lg">{{ i18n.t('npsPublic.already') }}</p> }
+      @default { <p class="text-lg">{{ i18n.t('npsPublic.invalid') }}</p> }
     }
   </div>
 </main>

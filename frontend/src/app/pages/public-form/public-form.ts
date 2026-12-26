@@ -6,6 +6,7 @@ import { catchError, map, of } from 'rxjs';
 import { DynamicForm } from '../../components/dynamic-form/dynamic-form';
 import { UiSpinner } from '../../components/ui/spinner';
 import { PublicFormDefinition, PublicFormService } from '../../services/public-form.service';
+import { I18nService } from '../../services/i18n';
 
 // Pagina pubblica del web form (/f/{key}): condivisibile come link o incorporabile via iframe in
 // qualunque sito. Rende i campi del tipo (whitelist decisa dal backend) col DynamicForm e invia
@@ -18,6 +19,7 @@ import { PublicFormDefinition, PublicFormService } from '../../services/public-f
   templateUrl: './public-form.html'
 })
 export class PublicForm {
+  protected readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly publicFormService = inject(PublicFormService);
   private readonly destroyRef = inject(DestroyRef);
@@ -55,7 +57,7 @@ export class PublicForm {
         },
         error: (err) => {
           this.submitting.set(false);
-          this.error.set(err?.error?.message ?? 'Invio non riuscito, riprova');
+          this.error.set(err?.error?.message ?? this.i18n.t('publicForm.failed'));
         }
       });
   }

@@ -11,6 +11,7 @@ import { Campaign, CampaignAudience, CampaignInput, CampaignStats } from '../../
 import { FieldDef } from '../../models/object-type';
 import { FilterGroup } from '../../models/filter';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { I18nService } from '../../services/i18n';
 
 type Step = 'content' | 'audience' | 'send';
 
@@ -23,6 +24,7 @@ type Step = 'content' | 'audience' | 'send';
   styles: ``,
 })
 export class Campaigns {
+  protected readonly i18n = inject(I18nService);
 
   private readonly service = inject(CampaignService);
   private readonly objects = inject(ObjectTypeService);
@@ -98,7 +100,7 @@ export class Campaigns {
     const c = this.editing();
     if (!c) return;
     this.service.test(c.id).pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.toasts.success('Prova inviata alla tua email'));
+      .subscribe(() => this.toasts.success(this.i18n.t('campaigns.testSent')));
   }
 
   protected send(): void {
@@ -111,7 +113,7 @@ export class Campaigns {
         this.busy.set(false);
         this.editing.set(sent);
         this.step.set('send');
-        this.toasts.success(`Invio avviato: ${a.sendable} destinatari`);
+        this.toasts.success(this.i18n.t('campaigns.sendStarted', { n: a.sendable }));
         this.refreshStats();
         this.load();
       },
@@ -150,8 +152,8 @@ export class Campaigns {
     return {
       name: '', subject: '', preheader: '', targetObjectKey: 'contact',
       targetFilter: { combinator: 'and', conditions: [] },
-      bodyHtml: '<p>Ciao <span th:text="${r.firstName} ?: \'\'"></span>,</p>\n<p></p>',
-      bodyText: 'Ciao [[${r.firstName} ?: \'\']],\n'
+      bodyHtml: '<p>' + this.i18n.t('campaigns.greeting') + ' <span th:text="${r.firstName} ?: \'\'"></span>,</p>\n<p></p>',
+      bodyText: this.i18n.t('campaigns.greeting') + ' [[${r.firstName} ?: \'\']],\n'
     };
   }
 

@@ -1,6 +1,6 @@
 <main class="min-h-screen bg-base-200 p-4">
   <div class="max-w-3xl mx-auto bg-base-100 rounded-sm p-4 space-y-4">
-    <a routerLink="/portal" class="link text-sm">&larr; Area clienti</a>
+    <a routerLink="/portal" class="link text-sm">{{ i18n.t('portal.back') }}</a>
     @if (detail(); as d) {
     <h1 class="text-lg font-semibold">{{ d.ticket.number }} · {{ d.ticket.subject }}</h1>
     <p class="text-sm whitespace-pre-line">{{ d.description }}</p>
@@ -13,9 +13,9 @@
       </li>
       }
     </ul>
-    <textarea rows="3" class="textarea rounded-sm w-full" placeholder="Rispondi" [value]="body()"
+    <textarea rows="3" class="textarea rounded-sm w-full" [placeholder]="i18n.t('portal.replyPh')" [value]="body()"
       (input)="body.set($any($event.target).value)"></textarea>
-    <button class="btn btn-primary btn-sm rounded-sm" [disabled]="!body().trim()" (click)="send()">Invia</button>
+    <button class="btn btn-primary btn-sm rounded-sm" [disabled]="!body().trim()" (click)="send()">{{ i18n.t('publicForm.submit') }}</button>
     }
   </div>
 </main>

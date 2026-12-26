@@ -1,7 +1,7 @@
 <div>
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2">
-          <h1 class="text-2xl font-semibold">{{ current()?.name ?? 'Dashboard' }}</h1>
+          <h1 class="text-2xl font-semibold">{{ current()?.name ?? i18n.t('palette.nav.dashboard') }}</h1>
           @if (list().length > 1) {
             <select class="select select-sm rounded-sm"
                     [ngModel]="current()?.id" (ngModelChange)="open($event)">
@@ -11,16 +11,16 @@
         </div>
         <div class="flex gap-2">
           <ui-button variant="ghost" (click)="editing.set(!editing())">
-            {{ editing() ? 'Fine' : 'Modifica' }}
+            {{ editing() ? i18n.t('dashTabs.done') : i18n.t('common.edit') }}
           </ui-button>
-          <ui-button variant="ghost" (click)="createDashboard()">+ Dashboard</ui-button>
+          <ui-button variant="ghost" (click)="createDashboard()">{{ i18n.t('dashTabs.add') }}</ui-button>
         </div>
       </div>
 
       @if (loading()) {
         <div class="flex justify-center py-12"><ui-spinner /></div>
       } @else if (!current()) {
-        <p class="text-center py-12 text-base-content/50">Nessuna dashboard. Creane una.</p>
+        <p class="text-center py-12 text-base-content/50">{{ i18n.t('dashTabs.none') }}</p>
       } @else {
         <div role="tablist" class="tabs tabs-bordered mb-4">
           @for (t of current()!.tabs; track t.id) {
@@ -34,7 +34,7 @@
           }
           @if (editing()) {
             <span class="flex items-center gap-1 ml-2">
-              <input class="input input-xs rounded-sm w-32" placeholder="Nuovo tab"
+              <input class="input input-xs rounded-sm w-32" [placeholder]="i18n.t('dashTabs.newTab')"
                      [ngModel]="newTabLabel()" (ngModelChange)="newTabLabel.set($event)"
                      (keydown.enter)="addTab()" />
             </span>
@@ -47,7 +47,7 @@
               <div [class]="spanClass(w.gridSpan)" class="relative">
                 @if (editing()) {
                   <button class="btn btn-ghost btn-xs absolute right-1 top-1 z-10 text-error"
-                          (click)="removeWidget(w.id)" aria-label="Elimina widget">✕</button>
+                          (click)="removeWidget(w.id)" [attr.aria-label]="i18n.t('dashTabs.removeWidget')">✕</button>
                 }
                 @switch (w.kind) {
                   @case ('KPI')         { <app-kpi-tile [widget]="w" /> }
@@ -60,7 +60,7 @@
               </div>
             } @empty {
               <p class="lg:col-span-4 text-center py-12 text-base-content/50">
-                Tab vuoto. I widget si aggiungono dalla pagina Report con "Aggiungi alla dashboard".
+                {{ i18n.t('dashTabs.emptyTab') }}
               </p>
             }
           </div>

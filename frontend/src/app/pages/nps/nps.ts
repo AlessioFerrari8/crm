@@ -4,6 +4,7 @@ import { UiButton } from '../../components/ui/button';
 import { CampaignService } from '../../services/campaign.service';
 import { NpsStats, NpsSurvey } from '../../models/campaign';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { I18nService } from '../../services/i18n';
 
 
 // i sondaggi e il numero. Il numero da solo non significa niente: si mostra sempre col conteggio
@@ -14,12 +15,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
   styles: ``,
 })
 export class Nps {
+  protected readonly i18n = inject(I18nService);
   private readonly service = inject(CampaignService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly surveys: WritableSignal<NpsSurvey[]> = signal([]);
   protected readonly stats: WritableSignal<Record<string, NpsStats>> = signal({});
-  protected readonly draft = signal<Omit<NpsSurvey, 'id'>>({ name: '', question: 'Quanto consiglieresti la nostra azienda a un collega?', active: true, cooldownDays: 90 });
+  protected readonly draft = signal<Omit<NpsSurvey, 'id'>>({ name: '', question: this.i18n.t('nps.question'), active: true, cooldownDays: 90 });
 
   constructor() {
     this.load();

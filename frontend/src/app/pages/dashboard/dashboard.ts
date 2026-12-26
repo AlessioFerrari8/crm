@@ -15,7 +15,7 @@ import { IPipelinePoint } from '../../models/IPipelinePoint';
 import { IActivityPoint } from '../../models/IActivityPoint';
 import { IEfficiencyPoint } from '../../models/IEfficiencyPoint';
 import { AnalyticsService } from '../../services/analytics.service';
-import { currentLocale } from '../../services/i18n';
+import { currentLocale, I18nService } from '../../services/i18n';
 
 interface Kpi {
   object: ObjectType;
@@ -46,6 +46,7 @@ interface AnalyticsData {
   templateUrl: './dashboard.html'
 })
 export class Dashboard {
+  protected readonly i18n = inject(I18nService);
   private readonly objectTypeService = inject(ObjectTypeService);
   private readonly recordsService = inject(RecordsService);
   private readonly analytics = inject(AnalyticsService);
@@ -125,7 +126,7 @@ export class Dashboard {
                 map((r) =>
                   r.items.map((rec) => ({
                     id: rec.id,
-                    title: rec.title || '(senza titolo)',
+                    title: rec.title || this.i18n.t('common.untitled'),
                     date: String(rec.data[dateField.key] ?? ''),
                     typeKey: obj.key,
                     typeLabel: obj.label,
@@ -155,8 +156,8 @@ export class Dashboard {
       data: {
         labels: d.revenue.map((p) => p.month),
         datasets: [
-          { label: 'Fatturato', data: d.revenue.map((p) => p.fatturato), borderColor: '#2563eb', backgroundColor: '#2563eb33', fill: true, tension: 0.3 },
-          { label: 'Costi', data: d.revenue.map((p) => p.costi), borderColor: '#ef4444', backgroundColor: '#ef444433', fill: true, tension: 0.3 }
+          { label: this.i18n.t('dashboard.series.revenue'), data: d.revenue.map((p) => p.fatturato), borderColor: '#2563eb', backgroundColor: '#2563eb33', fill: true, tension: 0.3 },
+          { label: this.i18n.t('dashboard.series.costs'), data: d.revenue.map((p) => p.costi), borderColor: '#ef4444', backgroundColor: '#ef444433', fill: true, tension: 0.3 }
         ]
       },
       options: CHART_OPTIONS
@@ -184,8 +185,8 @@ export class Dashboard {
       data: {
         labels: d.activity.map((p) => p.month),
         datasets: [
-          { label: 'Attività', data: d.activity.map((p) => p['attività']), backgroundColor: '#2563eb' },
-          { label: 'Completate', data: d.activity.map((p) => p.completate), backgroundColor: '#10b981' }
+          { label: this.i18n.t('dashboard.series.activity'), data: d.activity.map((p) => p['attività']), backgroundColor: '#2563eb' },
+          { label: this.i18n.t('dashboard.series.completed'), data: d.activity.map((p) => p.completate), backgroundColor: '#10b981' }
         ]
       },
       options: CHART_OPTIONS
@@ -199,7 +200,7 @@ export class Dashboard {
       type: 'line',
       data: {
         labels: d.efficiency.map((p) => p.month),
-        datasets: [{ label: 'Efficienza %', data: d.efficiency.map((p) => p.efficienza), borderColor: '#8b5cf6', backgroundColor: '#8b5cf633', fill: true, tension: 0.3 }]
+        datasets: [{ label: this.i18n.t('dashboard.series.efficiency'), data: d.efficiency.map((p) => p.efficienza), borderColor: '#8b5cf6', backgroundColor: '#8b5cf633', fill: true, tension: 0.3 }]
       },
       options: CHART_OPTIONS
     };

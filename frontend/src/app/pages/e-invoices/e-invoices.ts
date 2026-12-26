@@ -7,6 +7,7 @@ import { ToastService } from '../../services/toast.service';
 import { EInvoice, EInvoiceStatus } from '../../models/e-invoice';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { takeUntil } from 'rxjs';
+import { I18nService, TranslationKey } from '../../services/i18n';
 
 // la pagina di controllo: il filtro per stato è la funzione ("quelle non consegnate")
 @Component({
@@ -16,21 +17,22 @@ import { takeUntil } from 'rxjs';
   styles: ``,
 })
 export class EInvoices {
+  protected readonly i18n = inject(I18nService);
   private readonly service = inject(EInvoiceService);
   private readonly toasts = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly filters: { value: EInvoiceStatus | null; label: string }[] = [
-    { value: null, label: 'Tutte' },
-    { value: 'READY', label: 'Da caricare' },
-    { value: 'SENT', label: 'In attesa di esito' },
-    { value: 'REJECTED', label: 'Scartate' },
-    { value: 'DELIVERED', label: 'Consegnate' },
+  protected readonly filters: { value: EInvoiceStatus | null; labelKey: TranslationKey }[] = [
+    { value: null, labelKey: 'einv.filter.all' },
+    { value: 'READY', labelKey: 'einv.status.ready' },
+    { value: 'SENT', labelKey: 'einv.status.sentPending' },
+    { value: 'REJECTED', labelKey: 'einv.filter.rejected' },
+    { value: 'DELIVERED', labelKey: 'einv.filter.delivered' },
   ];
 
-  protected readonly LABEL: Record<EInvoiceStatus, string> = {
-    DRAFT: 'Bozza', READY: 'Da caricare', SENT: 'Inviata', DELIVERED: 'Consengata',
-    REJECTED: 'Scartata', ACCEPTED: 'Accettata'
+  protected readonly LABEL: Record<EInvoiceStatus, TranslationKey> = {
+    DRAFT: 'einv.status.draft', READY: 'einv.status.ready', SENT: 'einv.sent', DELIVERED: 'einv.status.delivered',
+    REJECTED: 'einv.status.rejected', ACCEPTED: 'einv.status.accepted'
   };
 
   protected readonly BADGE: Record<EInvoiceStatus, string> = {
@@ -63,18 +65,18 @@ export class EInvoices {
   }
 
   protected send(e: EInvoice): void {
-    this.run(e, this.service.send(e.id), 'Pronta: scarica l\'XML e caricalo sul portale del provider');
+    this.run(e, this.service.send(e.id), this.i18n.t('einv.toast.ready'));
   }
 
   protected markSent(e: EInvoice): void {
-    this.run(e, this.service.markSent(e.id), 'Segnata come inviata');
+    this.run(e, this.service.markSent(e.id), this.i18n.t('einv.toast.markedSent'));
   }
 
   protected upload(e: EInvoice, input: HTMLInputElement): void {
     const file = input.files?.[0];
     input.value = ''; // stesso file due volte di fila: senza reset il change non scatta
     if (!file) return;
-    this.run(e, this.service.uploadReceipt(e.id, file), 'Ricevuta registrata');
+    this.run(e, this.service.uploadReceipt(e.id, file), this.i18n.t('einv.toast.receiptSaved'));
   }
 
   // l'ultimo scarto per intero: è l'unica cosa che dice cosa correggere

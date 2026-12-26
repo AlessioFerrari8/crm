@@ -22,7 +22,7 @@ export class Onboarding {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly i18n = inject(I18nService);
+  protected readonly i18n = inject(I18nService);
 
   // due step come l'originale React: workspace+brand color, poi owner+password
   protected readonly step = signal(1);
@@ -59,7 +59,7 @@ export class Onboarding {
       return;
     }
     if (!passwordValid(this.form.controls.password.value)) {
-      this.error.set('La password non rispetta tutti i requisiti elencati');
+      this.error.set(this.i18n.t('onboarding.pwWeak'));
       return;
     }
     this.submitting.set(true);
@@ -77,7 +77,7 @@ export class Onboarding {
           this.submitting.set(false);
           // /api/auth/* e' escluso da errorToastInterceptor: traduzione per codice qui
           const key = errorKey(err);
-          this.error.set(key ? this.i18n.t(key) : (err?.error?.message ?? 'Errore durante la configurazione'));
+          this.error.set(key ? this.i18n.t(key) : (err?.error?.message ?? this.i18n.t('onboarding.failed')));
         }
       });
   }

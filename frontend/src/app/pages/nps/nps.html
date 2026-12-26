@@ -1,36 +1,36 @@
 <div class="p-6 space-y-4 max-w-3xl">
-  <h1 class="text-xl font-semibold">Sondaggi NPS</h1>
+  <h1 class="text-xl font-semibold">{{ i18n.t('campaigns.nps') }}</h1>
   <p class="text-sm text-base-content/70">
-    Per mandarli alla chiusura di un ticket: un workflow su "stato cambiato in chiuso" con l'azione <code>create_nps_response</code> e l'id del sondaggio.
-    Chi ha già ricevuto un sondaggio negli ultimi giorni di pausa viene saltato.
+    {{ i18n.t('nps.hint1') }} <code>create_nps_response</code> {{ i18n.t('nps.hint2') }}
+    {{ i18n.t('nps.hint3') }}
   </p>
 
   @for (s of surveys(); track s.id) {
     <div class="border border-base-300 rounded-sm p-4 flex justify-between items-center">
       <div>
-        <p class="font-medium">{{ s.name }} @if (!s.active) { <span class="badge badge-ghost badge-sm">spento</span> }</p>
+        <p class="font-medium">{{ s.name }} @if (!s.active) { <span class="badge badge-ghost badge-sm">{{ i18n.t('common.off') }}</span> }</p>
         <p class="text-xs text-base-content/60 font-mono select-all">{{ s.id }}</p>
         @if (stats()[s.id]; as st) {
           <p class="text-sm mt-1">
-            @if (st.nps !== null) { NPS <strong class="text-lg">{{ st.nps }}</strong> su {{ st.answered }} risposte, }
-            {{ st.responseRatePercent }}% di risposta ({{ st.sent }} inviati)
+            @if (st.nps !== null) { NPS <strong class="text-lg">{{ st.nps }}</strong> {{ i18n.t('nps.onAnswers', { n: st.answered }) }} }
+            {{ i18n.t('nps.responseRate', { pct: st.responseRatePercent, sent: st.sent }) }}
           </p>
           @if (st.tooFewAnswers) {
-            <p class="text-xs text-warning">Meno di 30 risposte: il numero e' ancora rumore.</p>
+            <p class="text-xs text-warning">{{ i18n.t('nps.moreThan') }}</p>
           }
         }
       </div>
-      <ui-button variant="ghost" (click)="toggle(s)">{{ s.active ? 'Spegni' : 'Accendi' }}</ui-button>
+      <ui-button variant="ghost" (click)="toggle(s)">{{ s.active ? i18n.t('nps.turnOff') : i18n.t('nps.turnOn') }}</ui-button>
     </div>
   }
 
   <div class="border border-base-300 rounded-sm p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-    <input class="input rounded-sm" placeholder="Nome del sondaggio" [ngModel]="draft().name"
+    <input class="input rounded-sm" [placeholder]="i18n.t('nps.namePh')" [ngModel]="draft().name"
            (ngModelChange)="draft.set({ ...draft(), name: $event })" />
-    <label class="flex items-center gap-2 text-sm">Pausa fra due invii alla stessa persona
+    <label class="flex items-center gap-2 text-sm">{{ i18n.t('nps.pauseBetween') }}
       <input type="number" min="0" class="input input-sm rounded-sm w-20" [ngModel]="draft().cooldownDays"
-             (ngModelChange)="draft.set({ ...draft(), cooldownDays: +$event })" /> giorni</label>
+             (ngModelChange)="draft.set({ ...draft(), cooldownDays: +$event })" /> {{ i18n.t('common.days') }}</label>
     <input class="input rounded-sm sm:col-span-2" [ngModel]="draft().question" (ngModelChange)="draft.set({ ...draft(), question: $event })" />
-    <ui-button variant="primary" (click)="create()">Crea sondaggio</ui-button>
+    <ui-button variant="primary" (click)="create()">{{ i18n.t('nps.create') }}</ui-button>
   </div>
 </div>

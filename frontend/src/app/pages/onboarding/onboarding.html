@@ -1,50 +1,50 @@
 <div class="min-h-screen flex items-center justify-center bg-base-200 p-4">
   <div class="w-full max-w-sm">
     <ui-card>
-      <h1 class="text-xl font-semibold mb-1">Benvenuto in NorthLeap</h1>
+      <h1 class="text-xl font-semibold mb-1">{{ i18n.t('onboarding.title') }}</h1>
       <p class="text-sm text-base-content/60 mb-4">
-        Passo {{ step() }} di 2 — {{ step() === 1 ? 'workspace' : 'account owner' }}
+        {{ i18n.t('onboarding.step', { n: step(), stage: step() === 1 ? 'workspace' : i18n.t('onboarding.stepOwner') }) }}
       </p>
 
       <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-3">
         @if (step() === 1) {
           <div>
-            <ui-label [required]="true">Nome workspace</ui-label>
-            <input formControlName="workspaceName" class="input rounded-sm w-full" placeholder="Acme Inc." />
+            <ui-label [required]="true">{{ i18n.t('onboarding.workspaceName') }}</ui-label>
+            <input formControlName="workspaceName" class="input rounded-sm w-full" [placeholder]="i18n.t('onboarding.companyPh')" />
             @if (form.controls.workspaceName.touched && form.controls.workspaceName.invalid) {
-              <p class="text-error text-xs mt-1">Nome richiesto</p>
+              <p class="text-error text-xs mt-1">{{ i18n.t('onboarding.nameRequired') }}</p>
             }
           </div>
 
           <div>
-            <ui-label>Colore brand</ui-label>
+            <ui-label>{{ i18n.t('common.brandColor') }}</ui-label>
             <input type="color" formControlName="color" class="input rounded-sm w-full h-10 p-1" />
           </div>
 
-          <ui-button type="button" variant="primary" (click)="next()" class="block">Continua</ui-button>
+          <ui-button type="button" variant="primary" (click)="next()" class="block">{{ i18n.t('common.continue') }}</ui-button>
         } @else {
           <div>
-            <ui-label [required]="true">Nome</ui-label>
-            <input formControlName="name" class="input rounded-sm w-full" placeholder="Mario Rossi" />
+            <ui-label [required]="true">{{ i18n.t('common.name') }}</ui-label>
+            <input formControlName="name" class="input rounded-sm w-full" [placeholder]="i18n.t('common.placeholderPerson')" />
             @if (form.controls.name.touched && form.controls.name.invalid) {
-              <p class="text-error text-xs mt-1">Nome richiesto</p>
+              <p class="text-error text-xs mt-1">{{ i18n.t('onboarding.nameRequired') }}</p>
             }
           </div>
 
           <div>
-            <ui-label [required]="true">Email</ui-label>
-            <input type="email" formControlName="email" class="input rounded-sm w-full" placeholder="tu@azienda.com" />
+            <ui-label [required]="true">{{ i18n.t('common.email') }}</ui-label>
+            <input type="email" formControlName="email" class="input rounded-sm w-full" [placeholder]="i18n.t('common.placeholderEmail')" />
             @if (form.controls.email.touched && form.controls.email.invalid) {
-              <p class="text-error text-xs mt-1">Inserisci un'email valida</p>
+              <p class="text-error text-xs mt-1">{{ i18n.t('login.emailInvalid') }}</p>
             }
           </div>
 
           <div>
-            <ui-label [required]="true">Password</ui-label>
+            <ui-label [required]="true">{{ i18n.t('common.password') }}</ui-label>
             <input type="password" formControlName="password" class="input rounded-sm w-full" />
             <ui-password-rules [password]="pwValue()" />
             @if (form.controls.password.touched && form.controls.password.invalid) {
-              <p class="text-error text-xs mt-1">Almeno 8 caratteri</p>
+              <p class="text-error text-xs mt-1">{{ i18n.t('onboarding.min8') }}</p>
             }
           </div>
 
@@ -53,14 +53,14 @@
           }
 
           <div class="flex gap-2">
-            <ui-button type="button" variant="ghost" (click)="back()">Indietro</ui-button>
-            <ui-button type="submit" variant="primary" [loading]="submitting()">Crea workspace</ui-button>
+            <ui-button type="button" variant="ghost" (click)="back()">{{ i18n.t('common.back') }}</ui-button>
+            <ui-button type="submit" variant="primary" [loading]="submitting()">{{ i18n.t('onboarding.submit') }}</ui-button>
           </div>
         }
       </form>
 
       <p class="text-xs text-base-content/60 mt-4">
-        Hai già un account? <a routerLink="/login" class="link link-primary">Accedi</a>
+        {{ i18n.t('onboarding.haveAccount') }} <a routerLink="/login" class="link link-primary">{{ i18n.t('login.submit') }}</a>
       </p>
     </ui-card>
   </div>

@@ -1,56 +1,56 @@
 <div>
-  <h1 class="text-2xl font-semibold mb-4">Le mie preferenze</h1>
+  <h1 class="text-2xl font-semibold mb-4">{{ i18n.t('prefs.title') }}</h1>
 
   <form (ngSubmit)="save()" class="border border-base-300 rounded-sm p-4 max-w-xl space-y-3">
-    <h2 class="font-semibold">Numeri e valuta</h2>
+    <h2 class="font-semibold">{{ i18n.t('prefs.numbersSection') }}</h2>
 
     <div class="grid grid-cols-2 gap-3">
       <div>
-        <label class="block text-sm mb-1" for="pref-group">Separatore migliaia</label>
+        <label class="block text-sm mb-1" for="pref-group">{{ i18n.t('prefs.groupSeparator') }}</label>
         <select id="pref-group" name="groupSeparator" class="select rounded-sm w-full"
                 [ngModel]="draft().groupSeparator" (ngModelChange)="set('groupSeparator', $event)">
-          <option value=".">punto (1.234)</option>
-          <option value=",">virgola (1,234)</option>
-          <option value=" ">spazio (1 234)</option>
-          <option value="">nessuno (1234)</option>
+          <option value=".">{{ i18n.t('prefs.groupDot') }}</option>
+          <option value=",">{{ i18n.t('prefs.groupComma') }}</option>
+          <option value=" ">{{ i18n.t('prefs.groupSpace') }}</option>
+          <option value="">{{ i18n.t('prefs.groupNone') }}</option>
         </select>
       </div>
 
       <div>
-        <label class="block text-sm mb-1" for="pref-decimal">Separatore decimali</label>
+        <label class="block text-sm mb-1" for="pref-decimal">{{ i18n.t('prefs.decimalSeparator') }}</label>
         <select id="pref-decimal" name="decimalSeparator" class="select rounded-sm w-full"
                 [ngModel]="draft().decimalSeparator" (ngModelChange)="set('decimalSeparator', $event)">
-          <option value=",">virgola (1,50)</option>
-          <option value=".">punto (1.50)</option>
+          <option value=",">{{ i18n.t('prefs.decComma') }}</option>
+          <option value=".">{{ i18n.t('prefs.decDot') }}</option>
         </select>
       </div>
 
       <div>
-        <label class="block text-sm mb-1" for="pref-currency">Valuta</label>
+        <label class="block text-sm mb-1" for="pref-currency">{{ i18n.t('prefs.currency') }}</label>
         <input id="pref-currency" name="currency" type="text" maxlength="3"
-               class="input rounded-sm w-full uppercase" placeholder="EUR"
+               class="input rounded-sm w-full uppercase" [placeholder]="i18n.t('prefs.currencyPh')"
                [ngModel]="draft().currency" (ngModelChange)="set('currency', $event.toUpperCase())" />
-        <p class="text-xs text-base-content/50 mt-1">Codice ISO a 3 lettere: EUR, USD, CHF.</p>
+        <p class="text-xs text-base-content/50 mt-1">{{ i18n.t('prefs.currencyHint') }}</p>
       </div>
 
       <div>
-        <label class="block text-sm mb-1" for="pref-decimals">Cifre decimali</label>
+        <label class="block text-sm mb-1" for="pref-decimals">{{ i18n.t('prefs.decimals') }}</label>
         <input id="pref-decimals" name="currencyDecimals" type="number" min="0" max="6"
                class="input rounded-sm w-full"
                [ngModel]="draft().currencyDecimals" (ngModelChange)="set('currencyDecimals', +$event)" />
       </div>
 
       <div>
-        <label class="block text-sm mb-1" for="pref-placement">Posizione del simbolo</label>
+        <label class="block text-sm mb-1" for="pref-placement">{{ i18n.t('prefs.symbolPlacement') }}</label>
         <select id="pref-placement" name="symbolPlacement" class="select rounded-sm w-full"
                 [ngModel]="draft().symbolPlacement" (ngModelChange)="set('symbolPlacement', $event)">
-          <option value="AFTER">dopo il numero (1.234,50 €)</option>
-          <option value="BEFORE">prima del numero (€ 1.234,50)</option>
+          <option value="AFTER">{{ i18n.t('prefs.symbolAfter') }}</option>
+          <option value="BEFORE">{{ i18n.t('prefs.symbolBefore') }}</option>
         </select>
       </div>
 
       <div>
-        <label class="block text-sm mb-1" for="pref-date">Formato data</label>
+        <label class="block text-sm mb-1" for="pref-date">{{ i18n.t('prefs.dateFormat') }}</label>
         <select id="pref-date" name="dateFormat" class="select rounded-sm w-full"
                 [ngModel]="draft().dateFormat" (ngModelChange)="set('dateFormat', $event)">
           <option value="dd/MM/yyyy">dd/MM/yyyy</option>
@@ -64,20 +64,20 @@
     <label class="label cursor-pointer justify-start gap-2">
       <input type="checkbox" name="truncateTrailingZeros" class="checkbox checkbox-sm"
              [ngModel]="draft().truncateTrailingZeros" (ngModelChange)="set('truncateTrailingZeros', $event)" />
-      <span class="text-sm">Togli gli zeri finali dei decimali (1,50 &rarr; 1,5)</span>
+      <span class="text-sm">{{ i18n.t('prefs.trimZeros') }}</span>
     </label>
 
     <div class="border border-base-300 rounded-sm p-3 bg-base-200">
-      <p class="text-xs text-base-content/60 mb-1">Anteprima</p>
+      <p class="text-xs text-base-content/60 mb-1">{{ i18n.t('prefs.preview') }}</p>
       <p class="text-lg font-semibold">{{ preview() }}</p>
       <p class="text-sm text-base-content/70">{{ datePreview() }}</p>
     </div>
 
-    <ui-button type="submit" variant="primary" [loading]="saving()">Salva</ui-button>
+    <ui-button type="submit" variant="primary" [loading]="saving()">{{ i18n.t('common.save') }}</ui-button>
   </form>
 
   @if (saved()) {
-    <div class="alert alert-success rounded-sm py-2 text-sm mt-4 max-w-xl">Preferenze salvate.</div>
+    <div class="alert alert-success rounded-sm py-2 text-sm mt-4 max-w-xl">{{ i18n.t('prefs.saved') }}</div>
   }
   <app-mfa-section />
   <app-calendar-section />

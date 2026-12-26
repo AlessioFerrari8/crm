@@ -10,7 +10,7 @@ import { ObjectType } from '../../models/object-type';
 import { ObjectTypeService } from '../../services/object-type.service';
 import { RecordsService } from '../../services/records.service';
 import { Workspace } from '../../services/workspace';
-import { currentLocale } from '../../services/i18n';
+import { currentLocale, I18nService } from '../../services/i18n';
 
 // evento del calendario globale: record di un qualunque tipo con campo data, nel mese corrente
 interface CalEvent {
@@ -39,6 +39,7 @@ const MAX_TYPES = 6; // limite di tipi interrogati per mese (una richiesta per t
   templateUrl: './calendar.html'
 })
 export class Calendar {
+  protected readonly i18n = inject(I18nService);
   private readonly objectTypeService = inject(ObjectTypeService);
   private readonly recordsService = inject(RecordsService);
   private readonly sanitizer = inject(DomSanitizer);
@@ -63,7 +64,7 @@ export class Calendar {
     this.cursor().toLocaleDateString(currentLocale(), { month: 'long', year: 'numeric' })
   );
 
-  protected readonly weekdays = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+  protected readonly weekdays = ['weekday.mon', 'weekday.tue', 'weekday.wed', 'weekday.thu', 'weekday.fri', 'weekday.sat', 'weekday.sun'] as const;
 
   // eventi del mese: una query per tipo (tra inizio e fine mese, sul primo campo data del tipo)
   private readonly events = toSignal(
@@ -101,7 +102,7 @@ export class Calendar {
                   r.items
                     .map((rec) => ({
                       id: rec.id,
-                      title: rec.title || '(senza titolo)',
+                      title: rec.title || this.i18n.t('common.untitled'),
                       day: dayOfMonth(String(rec.data[dateField.key] ?? ''), cur),
                       typeKey: obj.key,
                       typeLabel: obj.label,

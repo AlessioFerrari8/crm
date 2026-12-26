@@ -5,6 +5,7 @@ import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 
 import { API_BASE_URL } from '../../core/api-config';
+import { I18nService } from '../../services/i18n';
 
 interface PublicQuote {
   number: string;
@@ -22,6 +23,7 @@ interface PublicQuote {
   styles: ``,
 })
 export class QuoteAccept {
+  protected readonly i18n = inject(I18nService);
   // servizi
   private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute);
@@ -65,7 +67,7 @@ export class QuoteAccept {
       next: () => this.state.set('done'),
       error: (e) => {
         this.busy.set(false);
-        this.error.set(e?.error?.message ?? 'Non è stato possibile accettare il preventivo');
+        this.error.set(e?.error?.message ?? this.i18n.t('quoteAccept.failed'));
       }
     });
   }

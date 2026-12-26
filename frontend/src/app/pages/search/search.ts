@@ -7,6 +7,7 @@ import { catchError, debounceTime, distinctUntilChanged, map, of, startWith, swi
 import { UiSpinner } from '../../components/ui/spinner';
 import { SearchResult } from '../../models/record';
 import { RecordsService } from '../../services/records.service';
+import { I18nService } from '../../services/i18n';
 
 interface SearchState {
   loading: boolean;
@@ -25,6 +26,7 @@ const IDLE: SearchState = { loading: false, results: [], searched: false };
   templateUrl: './search.html'
 })
 export class Search {
+  protected readonly i18n = inject(I18nService);
   private readonly recordsService = inject(RecordsService);
   private readonly route = inject(ActivatedRoute);
 

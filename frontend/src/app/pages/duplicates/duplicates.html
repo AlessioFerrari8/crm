@@ -1,9 +1,9 @@
 <div>
-  <h1 class="text-2xl font-semibold mb-4">Duplicati</h1>
+  <h1 class="text-2xl font-semibold mb-4">{{ i18n.t('nav.duplicates') }}</h1>
 
   <div class="flex flex-wrap items-end gap-3 border border-base-300 rounded-sm p-3 mb-4">
     <div>
-      <label class="block text-sm mb-1" for="dup-object">Modulo</label>
+      <label class="block text-sm mb-1" for="dup-object">{{ i18n.t('common.module') }}</label>
 
       <select id="dup-object" class="select rounded-sm w-56" [ngModel]="objectKey()"
         (ngModelChange)="objectKey.set($event)">
@@ -12,25 +12,25 @@
       </select>
     </div>
     <div>
-      <label class="block text-sm mb-1" for="dup-threshold">Somiglianza minima</label>
+      <label class="block text-sm mb-1" for="dup-threshold">{{ i18n.t('dup.minSimilarity') }}</label>
       <input id="dup-threshold" type="range" min="0.3" max="0.9" step="0.05" class="range range-sm w-48"
         [ngModel]="threshold()" (ngModelChange)="threshold.set(+$event)" />
       <span class="text-xs text-base-content/60 ml-2">{{ (threshold() * 100).toFixed(0) }}%</span>
     </div>
-    <ui-button variant="primary" [disabled]="!objectKey()" (click)="search()">Cerca duplicati</ui-button>
+    <ui-button variant="primary" [disabled]="!objectKey()" (click)="search()">{{ i18n.t('dup.search') }}</ui-button>
   </div>
 
   @if(loading()) {
   <div class="flex justify-center py-12"><ui-spinner /></div>
   } @else if (candidates().length === 0) {
-  <p class="text-center py-12 text-base-content/50">Nessun duplicato con questa soglia.</p>
+  <p class="text-center py-12 text-base-content/50">{{ i18n.t('dup.none') }}</p>
   } @else {
   <table class="table table-sm border border-base-300 rounded-sm">
     <thead>
       <tr>
-        <th>Record</th>
-        <th>Possibile duplicato</th>
-        <th class="w-24">Somiglianza</th>
+        <th>{{ i18n.t('palette.section.records') }}</th>
+        <th>{{ i18n.t('dup.possible') }}</th>
+        <th class="w-24">{{ i18n.t('dup.similarity') }}</th>
         <th class="w-32"></th>
       </tr>
     </thead>
@@ -40,7 +40,7 @@
         <td>{{ c.leftTitle }}</td>
         <td>{{ c.rightTitle }}</td>
         <td><span class="badge badge-sm rounded-sm">{{ (c.score * 100).toFixed(0) }}%</span></td>
-        <td><ui-button variant="ghost" (click)="compare(c)">Confronta</ui-button></td>
+        <td><ui-button variant="ghost" (click)="compare(c)">{{ i18n.t('common.compare') }}</ui-button></td>
       </tr>
       }
     </tbody>
@@ -50,26 +50,25 @@
   @if (left() && right()) {
   <div class="modal modal-open">
     <div class="modal-box max-w-4xl rounded-sm">
-      <h3 class="font-semibold mb-1">Unisci i due record</h3>
+      <h3 class="font-semibold mb-1">{{ i18n.t('dup.mergeTitle') }}</h3>
       <p class="text-xs text-base-content/60 mb-3">
-        Il record scartato finisce nel cestino (recuperabile). Note, tag e collegamenti
-        passano a quello che tieni.
+        {{ i18n.t('dup.mergeHint') }}
       </p>
 
       <div class="flex gap-2 mb-3">
         <button class="btn btn-sm rounded-sm flex-1" [class.btn-primary]="winnerIsLeft()"
-          (click)="winnerIsLeft.set(true)">Tieni: {{ left()!.title }}</button>
+          (click)="winnerIsLeft.set(true)">{{ i18n.t('common.keep', { title: left()!.title }) }}</button>
         <button class="btn btn-sm rounded-sm flex-1" [class.btn-primary]="!winnerIsLeft()"
-          (click)="winnerIsLeft.set(false)">Tieni: {{ right()!.title }}</button>
+          (click)="winnerIsLeft.set(false)">{{ i18n.t('common.keep', { title: right()!.title }) }}</button>
       </div>
 
       <div class="overflow-y-auto max-h-96">
         <table class="table table-sm">
           <thead>
             <tr>
-              <th>Campo</th>
-              <th>Valore tenuto</th>
-              <th>Valore scartato</th>
+              <th>{{ i18n.t('wf.insp.field') }}</th>
+              <th>{{ i18n.t('dup.keptValue') }}</th>
+              <th>{{ i18n.t('dup.discardedValue') }}</th>
               <th class="w-24"></th>
             </tr>
           </thead>
@@ -82,7 +81,7 @@
               <td>
                 @if (differs(f)) {
                 <button class="btn btn-ghost btn-xs" (click)="toggleField(f.key)">
-                  {{ keeps(f) === 'winner' ? 'usa scartato' : 'annulla' }}
+                  {{ keeps(f) === 'winner' ? i18n.t('dup.useDiscarded') : i18n.t('common.cancel') }}
                 </button>
                 }
               </td>
@@ -93,8 +92,8 @@
       </div>
 
       <div class="modal-action">
-        <ui-button variant="ghost" (click)="closeCompare()">Annulla</ui-button>
-        <ui-button variant="primary" [loading]="merging()" (click)="doMerge()">Unisci</ui-button>
+        <ui-button variant="ghost" (click)="closeCompare()">{{ i18n.t('common.cancel') }}</ui-button>
+        <ui-button variant="primary" [loading]="merging()" (click)="doMerge()">{{ i18n.t('common.merge') }}</ui-button>
       </div>
     </div>
   </div>

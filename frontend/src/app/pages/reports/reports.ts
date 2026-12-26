@@ -13,6 +13,7 @@ import { ReportService } from '../../services/report.service';
 import { ToastService } from '../../services/toast.service';
 import { FilterGroup } from '../../models/filter';
 import { FilterBuilder } from '../../components/filter-builder/filter-builder';
+import { I18nService } from '../../services/i18n';
 
 const EMPTY_FILTER: FilterGroup = { combinator: 'and', conditions: [] };
 
@@ -26,6 +27,7 @@ const EMPTY_FILTER: FilterGroup = { combinator: 'and', conditions: [] };
   styles: ``,
 })
 export class Reports {
+  protected readonly i18n = inject(I18nService);
   // services
   private readonly reports = inject(ReportService);
   private readonly objectTypes = inject(ObjectTypeService);
@@ -83,7 +85,7 @@ export class Reports {
     const groups = new Map<string, Report[]>();
 
     for (const r of this.list()) {
-      const key = r.folder || 'Senza cartella';
+      const key = r.folder || this.i18n.t('reports.noFolder');
       groups.set(key, [...(groups.get(key) ?? []), r]);
     }
     return [...groups.entries()];
@@ -125,7 +127,7 @@ export class Reports {
       objectKey: '',
       rows: [],
       columns: [],
-      metrics: [{ aggregate: 'COUNT', field: null, secondField: null, label: 'Numero' }],
+      metrics: [{ aggregate: 'COUNT', field: null, secondField: null, label: this.i18n.t('reports.metricCount') }],
     });
 
     this.result.set(null);
@@ -173,7 +175,7 @@ export class Reports {
       ...q,
       metrics: [
         ...q.metrics,
-        { aggregate: 'COUNT', field: null, secondField: null, label: 'Numero' },
+        { aggregate: 'COUNT', field: null, secondField: null, label: this.i18n.t('reports.metricCount') },
       ],
     }));
   }
@@ -207,7 +209,7 @@ export class Reports {
 
   protected save(): void {
     const body = {
-      title: this.title().trim() || 'Report senza titolo',
+      title: this.title().trim() || this.i18n.t('reports.untitled'),
       render: this.render(),
       objectKey: this.draft().objectKey,
       folder: this.folder().trim() || null,
@@ -219,14 +221,14 @@ export class Reports {
       : this.reports.create(body as never);
 
     call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.toasts.success('Report salvato');
+      this.toasts.success(this.i18n.t('reports.saved'));
       this.editorOpen.set(false);
       this.reload();
     });
   }
 
   protected remove(r: Report): void {
-    this.confirmService.ask(`Eliminare "${r.title}"?`).then((ok) => {
+    this.confirmService.ask(this.i18n.t('reports.confirmDelete', { title: r.title })).then((ok) => {
       if (!ok) return;
 
       this.reports

@@ -11,6 +11,7 @@ import { catchError, forkJoin, of, takeUntil } from 'rxjs';
 import { FieldDef, ObjectType } from '../../models/object-type';
 import { RecordItem } from '../../models/record';
 import { formatFieldValue } from '../../core/field-format';
+import { I18nService } from '../../services/i18n';
 
 // duplicati di un modulo e fusione affiancata. Il flusso è il seguente:
 // scegli il modulo -> lista delle coppie somiglianti -> confronto campo per campo
@@ -24,6 +25,7 @@ import { formatFieldValue } from '../../core/field-format';
   styles: ``,
 })
 export class Duplicates {
+  protected readonly i18n = inject(I18nService);
   // services
   private readonly mergeService = inject(MergeService);
   private readonly recordsService = inject(RecordsService);
@@ -133,7 +135,7 @@ export class Duplicates {
       .subscribe({
         next: () => {
           this.merging.set(false);
-          this.toasts.success('Record uniti. Il duplicato è nel cestino.');
+          this.toasts.success(this.i18n.t('dup.merged'));
           this.closeCompare();
           this.search();
         },

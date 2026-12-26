@@ -6,6 +6,7 @@ import { UserPreference } from '../../models/user-preference';
 import { UiButton } from '../../components/ui/button';
 import { MfaSection } from './mfa-section';
 import { CalendarSection } from './calendar-section';
+import { I18nService } from '../../services/i18n';
 
 @Component({
   selector: 'app-preferences',
@@ -13,6 +14,7 @@ import { CalendarSection } from './calendar-section';
   templateUrl: './preferences.html'
 })
 export class Preferences {
+  protected readonly i18n = inject(I18nService);
   // inject
   private readonly prefs = inject(UserPreferenceService);
 

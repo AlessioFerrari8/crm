@@ -48,7 +48,7 @@ import {
 } from 'lucide-angular';
 import { Tag } from '../../models/tag';
 import { TagService } from '../../services/tag.service';
-import { currentLocale } from '../../services/i18n';
+import { currentLocale, I18nService } from '../../services/i18n';
 
 type RecordView = 'table' | 'board' | 'calendar';
 
@@ -73,6 +73,7 @@ function csvCell(value: string): string {
   templateUrl: './record-list.html'
 })
 export class RecordList {
+  protected readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly recordsService = inject(RecordsService);
@@ -341,7 +342,7 @@ export class RecordList {
     const cols = this.columns();
     const rows = this.records();
     if (rows.length === 0) return;
-    const header = ['Titolo', ...cols.map((c) => c.label)];
+    const header = [this.i18n.t('list.csvHeaderTitle'), ...cols.map((c) => c.label)];
     const lines = rows.map((r) => [
       r.title ?? '',
       ...cols.map((c) => {
@@ -394,7 +395,7 @@ export class RecordList {
       .restore(this.objectKey(), rec.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        this.toasts.success('Record ripristinato');
+        this.toasts.success(this.i18n.t('list.toast.restored'));
         this.loadTrash();
         this.reload$.next();
       });
@@ -403,14 +404,14 @@ export class RecordList {
   // non si annulla, la conferma dice cosa sparisce davvero
   protected async purgeRecord(rec: RecordItem): Promise<void> {
     const ok = await this.confirmService.ask(
-      `Eliminare per sempre "${rec.title || rec.id}"? Spariscono anche righe, allegati, note e ore registrate. Non si può annullare.`
+      this.i18n.t('list.confirm.deleteForever', { title: rec.title || rec.id })
     );
     if (!ok) return;
     this.recordsService
       .purge(this.objectKey(), rec.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        this.toasts.success('Eliminato definitivamente');
+        this.toasts.success(this.i18n.t('list.toast.deletedForever'));
         this.loadTrash();
       });
   }
@@ -447,7 +448,7 @@ export class RecordList {
   }
 
   protected saveCurrentView(): void {
-    const name = prompt('Nome della vista:');
+    const name = prompt(this.i18n.t('list.promptViewName'));
     if (!name || !name.trim()) return;
     this.savedViewService
       .create(this.objectKey(), name.trim().slice(0, 100), {
@@ -459,14 +460,14 @@ export class RecordList {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((v) => {
         this.activeView.set(v.id);
-        this.toasts.success('Vista salvata');
+        this.toasts.success(this.i18n.t('list.toast.viewSaved'));
         this.viewsReload$.next();
       });
   }
 
   protected deleteView(v: SavedView, event: Event): void {
     event.stopPropagation();
-    this.confirmService.ask(`Eliminare la vista "${v.name}"?`).then((ok) => {
+    this.confirmService.ask(this.i18n.t('list.confirm.deleteView', { name: v.name })).then((ok) => {
       if (!ok) return;
       this.savedViewService
         .remove(v.id)
@@ -481,7 +482,7 @@ export class RecordList {
   protected deleteBulk(): void {
     const ids = [...this.selected()];
     if (ids.length === 0 || this.bulkPending()) return;
-    this.confirmService.ask(`Eliminare ${ids.length} record?`).then((ok) => {
+    this.confirmService.ask(this.i18n.t('list.confirm.deleteBulk', { n: ids.length })).then((ok) => {
       if (!ok) return;
       this.bulkPending.set(true);
       this.recordsService
@@ -521,7 +522,7 @@ export class RecordList {
         next: () => {
           this.submitting.set(false);
           this.drawerOpen.set(false);
-          this.toasts.success('Record creato');
+          this.toasts.success(this.i18n.t('list.toast.created'));
           this.reload$.next();
         },
         error: () => this.submitting.set(false)

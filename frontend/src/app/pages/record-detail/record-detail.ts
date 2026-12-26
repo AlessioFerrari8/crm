@@ -48,7 +48,7 @@ import { RecordTime } from '../../components/record-time/record-time';
 import { HttpClient } from '@angular/common/http';
 import { API_BASE_URL } from '../../core/api-config';
 import { RecordHistory } from '../../components/record-history/record-history';
-import { currentLocale } from '../../services/i18n';
+import { currentLocale, I18nService } from '../../services/i18n';
 
 @Component({
   selector: 'app-record-detail',
@@ -57,6 +57,7 @@ import { currentLocale } from '../../services/i18n';
   templateUrl: './record-detail.html',
 })
 export class RecordDetail {
+  protected readonly i18n = inject(I18nService);
   // vari servizi
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -109,7 +110,7 @@ export class RecordDetail {
       .subscribe({
         next: (order) => {
           this.converting.set(false);
-          this.toasts.success('Ordine creato dal preventivo');
+          this.toasts.success(this.i18n.t('detail.toast.orderFromQuote'));
           this.router.navigate(['/o', 'sales_order', order.id]);
         },
         error: () => this.converting.set(false)
@@ -220,7 +221,7 @@ export class RecordDetail {
         next: () => {
           this.submitting.set(false);
           this.editOpen.set(false);
-          this.toasts.success('Modifiche salvate');
+          this.toasts.success(this.i18n.t('detail.toast.saved'));
           this.reload$.next();
         },
         error: () => this.submitting.set(false),
@@ -267,7 +268,7 @@ export class RecordDetail {
   }
 
   protected deleteNote(n: RecordNote): void {
-    this.confirmService.ask('Eliminare questa nota?').then((ok) => {
+    this.confirmService.ask(this.i18n.t('detail.confirm.deleteNote')).then((ok) => {
       if (!ok) return;
       this.recordsService
         .removeNote(this.recordId, n.id)
@@ -294,7 +295,7 @@ export class RecordDetail {
       .subscribe({
         next: (created) => {
           this.duplicating.set(false);
-          this.toasts.success('Record duplicato');
+          this.toasts.success(this.i18n.t('detail.toast.duplicated'));
           this.router.navigate(['/o', this.objectKey, created.id]);
         },
         error: () => this.duplicating.set(false),
@@ -365,7 +366,7 @@ export class RecordDetail {
   }
 
   protected removeLink(linkId: string): void {
-    this.confirmService.ask('Rimuovere il collegamento?').then((ok) => {
+    this.confirmService.ask(this.i18n.t('detail.confirm.removeLink')).then((ok) => {
       if (!ok) return;
       this.recordsService
         .removeLink(this.recordId, linkId)
@@ -405,13 +406,13 @@ export class RecordDetail {
   }
 
   protected remove(): void {
-    this.confirmService.ask('Eliminare questo record?').then((ok) => {
+    this.confirmService.ask(this.i18n.t('detail.confirm.deleteRecord')).then((ok) => {
       if (!ok) return;
       this.recordsService
         .remove(this.objectKey, this.recordId)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(() => {
-          this.toasts.success('Record eliminato');
+          this.toasts.success(this.i18n.t('detail.toast.deleted'));
           this.router.navigate(['/o', this.objectKey]);
         });
     });
@@ -424,7 +425,7 @@ export class RecordDetail {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((r) => {
         void navigator.clipboard.writeText(r.url);
-        this.toasts.success('Link copiato: incollalo nelle mail al cliente');
+        this.toasts.success(this.i18n.t('detail.toast.linkCopied'));
       });
   }
 
@@ -438,7 +439,7 @@ export class RecordDetail {
       },
       error: (err) => {
         this.generating.set(false);
-        this.eInvoiceError.set(err?.error?.message ?? 'Generazione non riuscita');
+        this.eInvoiceError.set(err?.error?.message ?? this.i18n.t('detail.toast.generateFailed'));
       }
     });
   }
