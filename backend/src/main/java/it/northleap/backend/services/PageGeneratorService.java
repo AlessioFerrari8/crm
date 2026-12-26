@@ -50,13 +50,20 @@ public class PageGeneratorService {
 
     private void upsertPage(String key, String label, PageType type, ObjectType obj, Map<String, Object> layout, boolean isSystem) {
         Page page = pageRepository.findByKey(key).orElseGet(Page::new);
+        // si rigenera a ogni campo aggiunto: una pagina sistemata dall'utente non si riscrive
+        if (page.isCustomized()) {
+            return;
+        }
+        // solo alla nascita: un campo aggiunto a un tipo di sistema non deve rendere eliminabile la sua pagina
+        if (page.getId() == null) {
+            page.setSystem(isSystem);
+        }
         page.setKey(key);
         page.setLabel(label);
         page.setType(type);
         page.setObjectType(obj);
         page.setLayout(layout);
         page.setGenerated(true);
-        page.setSystem(isSystem);
         pageRepository.save(page);
     }
 }

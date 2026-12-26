@@ -44,6 +44,7 @@ public class ObjectsService {
         obj.setIcon(dto.getIcon());
         obj.setColor(dto.getColor());
         obj.setSortOrder((int) objectTypeRepository.count());
+        obj.setOrigin("custom");
         objectTypeRepository.save(obj);
 
         if (dto.getFields() != null) {
@@ -135,6 +136,7 @@ public class ObjectsService {
     private FieldDef buildFieldDef(ObjectType obj, FieldDefDto f, int order) {
         FieldDef field = new FieldDef();
         field.setObjectType(obj);
+        field.setOrigin("custom");
         field.setKey(f.getKey());
         field.setLabel(f.getLabel());
         field.setType(f.getType());
