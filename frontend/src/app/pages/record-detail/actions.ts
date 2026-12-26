@@ -71,7 +71,7 @@ export function copyAcceptLink(ctx: RecordContext): Observable<unknown> {
   const toasts = inject(ToastService);
   const i18n = inject(I18nService);
   return inject(HttpClient)
-    .post<{ url: string }>(`${API_BASE_URL}/api/quotes/${ctx.recordId()}/acceptLink`, {})
+    .post<{ url: string }>(`${API_BASE_URL}/api/quotes/${ctx.recordId()}/accept-link`, {})
     .pipe(
       tap((r) => {
         void navigator.clipboard.writeText(r.url);
