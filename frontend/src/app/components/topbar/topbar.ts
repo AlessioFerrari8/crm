@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Bell, KeyRound, Languages, LogOut, LucideAngularModule, Moon, Search, Settings, SlidersHorizontal, Sun } from 'lucide-angular';
 import { switchMap, timer } from 'rxjs';
 
+import { UiDialog } from '../ui/dialog';
 import { UiPasswordRules, passwordValid } from '../ui/password-rules';
 import { AuthService } from '../../services/auth.service';
 import { NotificationService } from '../../services/notification.service';
@@ -25,7 +26,7 @@ const NOTIFICATION_POLL_MS = 300_000;
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [RouterLink, LucideAngularModule, UiPasswordRules, QuickCreate, TimeTracker],
+  imports: [RouterLink, LucideAngularModule, UiPasswordRules, UiDialog, QuickCreate, TimeTracker],
   templateUrl: './topbar.html',
   styles: ':host { display: contents; }'
 })

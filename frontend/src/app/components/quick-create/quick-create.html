@@ -2,7 +2,7 @@
 
 @if(open()) {
   <div class="modal modal-open">
-    <div class="modal-box rounded-sm max-w-lg">
+    <div uiDialog (dismiss)="close()" [attr.aria-label]="i18n.t('quick.label')" class="modal-box rounded-sm max-w-lg">
       @if(!selected()) {
         <h3 class="font-semibold mb-3">{{ i18n.t('quick.prompt') }}</h3>
         <div class="grid grid-cols-2 gap-2">
@@ -15,7 +15,7 @@
         <app-dynamic-form [fields]="quickFields()" [submitting]="saving()" (save)="create($event)" />
       }
       <div class="modal-action">
-        <ui-button variant="ghost" (click)="open.set(false); selected.set(null)">{{ i18n.t('common.cancel') }}</ui-button>
+        <ui-button variant="ghost" (click)="close()">{{ i18n.t('common.cancel') }}</ui-button>
       </div>
     </div>
   </div>

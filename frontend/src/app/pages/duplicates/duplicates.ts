@@ -2,6 +2,7 @@ import { ObjectTypeService } from './../../services/object-type.service';
 import { Component, computed, DestroyRef, inject, signal, WritableSignal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { UiButton } from '../../components/ui/button';
+import { UiDialog } from '../../components/ui/dialog';
 import { UiSpinner } from '../../components/ui/spinner';
 import { DuplicateCandidate, MergeService } from '../../services/merge.service';
 import { RecordsService } from '../../services/records.service';
@@ -21,7 +22,7 @@ import { I18nService } from '../../services/i18n';
 
 @Component({
   selector: 'app-duplicates',
-  imports: [FormsModule, UiButton, UiSpinner],
+  imports: [FormsModule, UiButton, UiDialog, UiSpinner],
   templateUrl: './duplicates.html',
   styles: ``,
 })

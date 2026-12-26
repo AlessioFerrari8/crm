@@ -1,19 +1,18 @@
 import {
   Component,
-  ElementRef,
   HostListener,
   WritableSignal,
   computed,
   effect,
   inject,
-  signal,
-  viewChild
+  signal
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { FileText, LucideAngularModule, Plus, Search } from 'lucide-angular';
 
+import { UiDialog } from '../ui/dialog';
 import { NavService } from '../../core/nav';
 import { PermissionService } from '../../core/permissions';
 import { SearchResult } from '../../models/record';
@@ -41,7 +40,7 @@ interface PaletteItem {
 @Component({
   selector: 'app-command-palette',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [LucideAngularModule, UiDialog],
   templateUrl: './command-palette.html'
 })
 export class CommandPalette {
@@ -58,16 +57,12 @@ export class CommandPalette {
   protected readonly query = signal('');
   protected readonly index: WritableSignal<number> = signal(0);
 
-
-  private readonly input = viewChild<ElementRef<HTMLInputElement>>('paletteInput');
-
   constructor() {
-    // all'apertura: stato pulito e focus sull'input (setTimeout: l'@if deve prima renderizzare)
+    // all'apertura: stato pulito
     effect(() => {
       if (this.open()) {
         this.query.set('');
         this.index.set(0);
-        setTimeout(() => this.input()?.nativeElement.focus());
       }
     });
     // a ogni cambio della lista la selezione riparte dalla prima voce
@@ -137,8 +132,6 @@ export class CommandPalette {
       if (this.open() && !this.objectTypeService.objects()) {
         this.objectTypeService.load().subscribe();
       }
-    } else if (e.key === 'Escape' && this.open()) {
-      this.close();
     }
   }
 

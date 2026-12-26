@@ -1,10 +1,12 @@
 import { Component, inject, input, output } from '@angular/core';
 import { I18nService } from '../../services/i18n';
+import { UiDialog } from '../ui/dialog';
 
 // pannello laterale
 @Component({
   selector: 'app-drawer',
   standalone: true,
+  imports: [UiDialog],
   templateUrl: './drawer.html'
 })
 export class Drawer {

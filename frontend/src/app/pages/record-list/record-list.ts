@@ -20,6 +20,7 @@ import { Drawer } from '../../components/drawer/drawer';
 import { FilterBuilder } from '../../components/filter-builder/filter-builder';
 import { DynamicForm } from '../../components/dynamic-form/dynamic-form';
 import { UiButton } from '../../components/ui/button';
+import { UiModal } from '../../components/ui/modal';
 import { UiSpinner } from '../../components/ui/spinner';
 import { FilterGroup } from '../../models/filter';
 import { pageTitle } from '../../core/brand';
@@ -71,7 +72,7 @@ function csvCell(value: string): string {
 @Component({
   selector: 'app-record-list',
   standalone: true,
-  imports: [Drawer, FilterBuilder, DynamicForm, UiButton, UiSpinner, RecordBoard, RecordCalendar, RecordImport, LucideAngularModule],
+  imports: [Drawer, FilterBuilder, DynamicForm, UiButton, UiModal, UiSpinner, RecordBoard, RecordCalendar, RecordImport, LucideAngularModule],
   templateUrl: './record-list.html'
 })
 export class RecordList {

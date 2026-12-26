@@ -202,33 +202,25 @@
 <app-record-import [(open)]="importOpen" [objectKey]="objectKey()" [fields]="formFields()" (imported)="refresh()" />
 
 @if (trashOpen()) {
-  <div class="fixed inset-0 z-[90] bg-black/40 flex items-start justify-center p-4 pt-20" (click)="trashOpen.set(false)">
-    <div class="w-full max-w-xl bg-base-100 border border-base-300 rounded-sm shadow-xl" (click)="$event.stopPropagation()">
-      <div class="flex items-center justify-between border-b border-base-300 px-4 py-3">
-        <h2 class="font-semibold">{{ i18n.t('list.trashTitleFull', { plural: pluralOf(object()) }) }}</h2>
-        <button class="btn btn-ghost btn-xs rounded-sm" (click)="trashOpen.set(false)">✕</button>
-      </div>
-      <div class="p-4 max-h-[60vh] overflow-y-auto">
-        @if (trashLoading()) {
-          <div class="flex justify-center py-6"><ui-spinner /></div>
-        } @else if (trashItems().length === 0) {
-          <p class="text-center text-sm text-base-content/50 py-6">{{ i18n.t('list.trashEmpty') }}</p>
-        } @else {
-          <ul class="divide-y divide-base-200 border border-base-300 rounded-sm">
-            @for (rec of trashItems(); track rec.id) {
-              <li class="flex items-center gap-3 p-2 text-sm">
-                <span class="truncate flex-1">{{ rec.title || i18n.t('common.untitled') }}</span>
-                <span class="text-xs text-base-content/40 shrink-0">{{ trashDate(rec) }}</span>
-                <button class="btn btn-ghost btn-xs rounded-sm shrink-0" (click)="restoreRecord(rec)">{{ i18n.t('list.restore') }}</button>
-                <button class="btn btn-ghost btn-xs rounded-sm shrink-0 text-error" (click)="purgeRecord(rec)">{{ i18n.t('list.deleteForever') }}</button>
-              </li>
-            }
-          </ul>
-          <p class="mt-2 text-[11px] text-base-content/40">{{ i18n.t('list.trashHint') }}</p>
+  <ui-modal [title]="i18n.t('list.trashTitleFull', { plural: pluralOf(object()) })" (close)="trashOpen.set(false)">
+    @if (trashLoading()) {
+      <div class="flex justify-center py-6"><ui-spinner /></div>
+    } @else if (trashItems().length === 0) {
+      <p class="text-center text-sm text-base-content/50 py-6">{{ i18n.t('list.trashEmpty') }}</p>
+    } @else {
+      <ul class="divide-y divide-base-200 border border-base-300 rounded-sm">
+        @for (rec of trashItems(); track rec.id) {
+          <li class="flex items-center gap-3 p-2 text-sm">
+            <span class="truncate flex-1">{{ rec.title || i18n.t('common.untitled') }}</span>
+            <span class="text-xs text-base-content/40 shrink-0">{{ trashDate(rec) }}</span>
+            <button class="btn btn-ghost btn-xs rounded-sm shrink-0" (click)="restoreRecord(rec)">{{ i18n.t('list.restore') }}</button>
+            <button class="btn btn-ghost btn-xs rounded-sm shrink-0 text-error" (click)="purgeRecord(rec)">{{ i18n.t('list.deleteForever') }}</button>
+          </li>
         }
-      </div>
-    </div>
-  </div>
+      </ul>
+      <p class="mt-2 text-[11px] text-base-content/40">{{ i18n.t('list.trashHint') }}</p>
+    }
+  </ui-modal>
 }
 
 <app-drawer [open]="drawerOpen()" [title]="i18n.t('list.newOf', { what: labelOf(object()) || i18n.t('list.recordFallback') })" (close)="drawerOpen.set(false)">

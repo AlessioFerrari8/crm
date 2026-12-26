@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Subject, catchError, of, startWith, switchMap, tap } from 'rxjs';
 
 import { UiButton } from '../../../components/ui/button';
+import { UiDialog } from '../../../components/ui/dialog';
 import { UiPasswordRules, passwordValid } from '../../../components/ui/password-rules';
 import { UiSpinner } from '../../../components/ui/spinner';
 import { ROLE_KEYS } from '../../../core/roles';
@@ -15,7 +16,7 @@ import { I18nService } from '../../../services/i18n';
 @Component({
   selector: 'app-users-tab',
   standalone: true,
-  imports: [ReactiveFormsModule, UiButton, UiSpinner, UiPasswordRules],
+  imports: [ReactiveFormsModule, UiButton, UiDialog, UiSpinner, UiPasswordRules],
   templateUrl: './users-tab.html'
 })
 export class UsersTab {

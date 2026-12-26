@@ -3,6 +3,7 @@ import { ToastService } from './../../services/toast.service';
 import { Component, computed, DestroyRef, inject, Injector, runInInjectionContext, signal, WritableSignal } from '@angular/core';
 import { DynamicForm } from '../dynamic-form/dynamic-form';
 import { UiButton } from '../ui/button';
+import { UiDialog } from '../ui/dialog';
 import { ObjectTypeService } from '../../services/object-type.service';
 import { RecordsService } from '../../services/records.service';
 import { Router } from '@angular/router';
@@ -20,7 +21,7 @@ import { I18nService } from '../../services/i18n';
 @Component({
   selector: 'app-quick-create',
   standalone: true,
-  imports: [DynamicForm, UiButton],
+  imports: [DynamicForm, UiButton, UiDialog],
   templateUrl: './quick-create.html',
   styles: ``,
 })
@@ -69,6 +70,11 @@ export class QuickCreate {
     if (!this.selected()) this.open.set(false);
   }
 
+  protected close(): void {
+    this.open.set(false);
+    this.selected.set(null);
+  }
+
   protected create(data: Record<string, unknown>): void {
     const obj = this.selected();
     if (!obj || this.saving()) return;
@@ -78,8 +84,7 @@ export class QuickCreate {
       .subscribe({
         next: (created) => {
           this.saving.set(false);
-          this.open.set(false);
-          this.selected.set(null);
+          this.close();
           this.toasts.success(this.i18n.t('quick.created', { label: labelOf(obj) }));
           // si va sul dettaglio: il resto dei campi si compila lì
           this.router.navigate(['/o', obj.key, created.id]);

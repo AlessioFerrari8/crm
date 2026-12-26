@@ -1,96 +1,87 @@
 @if (open()) {
-  <div class="fixed inset-0 z-[90] bg-black/40 flex items-start justify-center p-4 pt-16" (click)="close()">
-    <div class="w-full max-w-2xl bg-base-100 border border-base-300 rounded-sm shadow-xl" (click)="$event.stopPropagation()">
-      <div class="flex items-center justify-between border-b border-base-300 px-4 py-3">
-        <h2 class="font-semibold">{{ i18n.t('import.title') }}</h2>
-        <button class="btn btn-ghost btn-xs rounded-sm" (click)="close()">✕</button>
-      </div>
-
-      <div class="p-4 max-h-[70vh] overflow-y-auto">
-        @switch (step()) {
-          @case ('pick') {
-            <p class="text-sm text-base-content/60 mb-3">
-              {{ i18n.t('import.pickHint1') }} <code>;</code> <code>,</code> {{ i18n.t('import.pickHint2') }}
-              {{ i18n.t('import.pickHint3', { max: 500 }) }}
-            </p>
-            <input type="file" accept=".csv,.txt,text/csv" class="file-input file-input-bordered file-input-sm rounded-sm w-full"
-                   (change)="onFile($event)" />
-            @if (error()) {
-              <div class="alert alert-error rounded-sm py-2 text-sm mt-3">{{ error() }}</div>
-            }
-          }
-
-          @case ('map') {
-            <p class="text-sm text-base-content/60 mb-3">
-              {{ i18n.t('import.rowsRead', { n: rows().length }) }}
-              @if (truncated()) { <span class="text-warning">{{ i18n.t('import.truncated') }}</span> }
-            </p>
-            <table class="table table-xs border border-base-300 rounded-sm mb-3">
-              <thead><tr><th>{{ i18n.t('import.colCsv') }}</th><th>{{ i18n.t('import.colExample') }}</th><th>{{ i18n.t('import.colTarget') }}</th></tr></thead>
-              <tbody>
-                @for (h of headers(); track $index) {
-                  <tr>
-                    <td class="font-medium">{{ h || i18n.t('import.column', { n: $index + 1 }) }}</td>
-                    <td class="text-xs text-base-content/50 max-w-40 truncate">{{ example($index) }}</td>
-                    <td>
-                      <select class="select select-xs rounded-sm w-full" [value]="mapping()[$index] ?? ''"
-                              (change)="setMapping($index, val($event))">
-                        <option value="">{{ i18n.t('import.ignore') }}</option>
-                        @for (f of eligibleFields(); track f.id) {
-                          <option [value]="f.key">{{ labelOf(f) }}{{ f.required ? ' *' : '' }}</option>
-                        }
-                      </select>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-            @if (requiredMissing().length > 0) {
-              <div class="alert alert-warning rounded-sm py-2 text-xs mb-3">
-                {{ i18n.t('import.requiredMissing', { list: requiredMissing().join(', ') }) }}
-              </div>
-            }
-            <div class="flex justify-between">
-              <button class="btn btn-ghost btn-sm rounded-sm" (click)="reset()">{{ i18n.t('import.changeFile') }}</button>
-              <button class="btn btn-primary btn-sm rounded-sm" [disabled]="mappedCount() === 0" (click)="startImport()">
-                {{ i18n.t('import.start', { n: rows().length }) }}
-              </button>
-            </div>
-          }
-
-          @case ('run') {
-            <div class="text-center py-6 space-y-3">
-              <p class="text-sm">{{ i18n.t('import.running', { done: progress(), total: rows().length }) }}</p>
-              <progress class="progress progress-primary w-full" [value]="progress()" [max]="rows().length"></progress>
-            </div>
-          }
-
-          @case ('done') {
-            <div class="space-y-3">
-              <div class="alert rounded-sm py-2 text-sm" [class.alert-success]="failures().length === 0"
-                   [class.alert-warning]="failures().length > 0">
-                {{ i18n.t('import.result', { ok: okCount(), total: rows().length }) }}
-                @if (skipped() > 0) { {{ i18n.t('import.skippedN', { n: skipped() }) }} }
-                @if (failures().length > 0) { {{ i18n.t('import.errorsN', { n: failures().length }) }} }
-              </div>
-              @if (failures().length > 0) {
-                <ul class="border border-base-300 rounded-sm divide-y divide-base-200 max-h-48 overflow-y-auto text-xs">
-                  @for (f of failures().slice(0, 30); track f.row) {
-                    <li class="p-2"><span class="font-medium">{{ i18n.t('import.errorRow', { n: f.row }) }}</span> <span class="text-error">{{ f.message }}</span></li>
-                  }
-                  @if (failures().length > 30) {
-                    <li class="p-2 text-base-content/50">{{ i18n.t('import.moreErrors', { n: failures().length - 30 }) }}</li>
-                  }
-                </ul>
-              }
-              <div class="flex justify-end gap-2">
-                <button class="btn btn-ghost btn-sm rounded-sm" (click)="reset()">{{ i18n.t('import.again') }}</button>
-                <button class="btn btn-primary btn-sm rounded-sm" (click)="close()">{{ i18n.t('common.close') }}</button>
-              </div>
-            </div>
-          }
+  <ui-modal [title]="i18n.t('import.title')" size="lg" (close)="close()">
+    @switch (step()) {
+      @case ('pick') {
+        <p class="text-sm text-base-content/60 mb-3">
+          {{ i18n.t('import.pickHint1') }} <code>;</code> <code>,</code> {{ i18n.t('import.pickHint2') }}
+          {{ i18n.t('import.pickHint3', { max: 500 }) }}
+        </p>
+        <input type="file" accept=".csv,.txt,text/csv" class="file-input file-input-bordered file-input-sm rounded-sm w-full"
+               (change)="onFile($event)" />
+        @if (error()) {
+          <div class="alert alert-error rounded-sm py-2 text-sm mt-3">{{ error() }}</div>
         }
-      </div>
-    </div>
-  </div>
+      }
+
+      @case ('map') {
+        <p class="text-sm text-base-content/60 mb-3">
+          {{ i18n.t('import.rowsRead', { n: rows().length }) }}
+          @if (truncated()) { <span class="text-warning">{{ i18n.t('import.truncated') }}</span> }
+        </p>
+        <table class="table table-xs border border-base-300 rounded-sm mb-3">
+          <thead><tr><th>{{ i18n.t('import.colCsv') }}</th><th>{{ i18n.t('import.colExample') }}</th><th>{{ i18n.t('import.colTarget') }}</th></tr></thead>
+          <tbody>
+            @for (h of headers(); track $index) {
+              <tr>
+                <td class="font-medium">{{ h || i18n.t('import.column', { n: $index + 1 }) }}</td>
+                <td class="text-xs text-base-content/50 max-w-40 truncate">{{ example($index) }}</td>
+                <td>
+                  <select class="select select-xs rounded-sm w-full" [value]="mapping()[$index] ?? ''"
+                          (change)="setMapping($index, val($event))">
+                    <option value="">{{ i18n.t('import.ignore') }}</option>
+                    @for (f of eligibleFields(); track f.id) {
+                      <option [value]="f.key">{{ labelOf(f) }}{{ f.required ? ' *' : '' }}</option>
+                    }
+                  </select>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (requiredMissing().length > 0) {
+          <div class="alert alert-warning rounded-sm py-2 text-xs mb-3">
+            {{ i18n.t('import.requiredMissing', { list: requiredMissing().join(', ') }) }}
+          </div>
+        }
+        <div class="flex justify-between">
+          <button class="btn btn-ghost btn-sm rounded-sm" (click)="reset()">{{ i18n.t('import.changeFile') }}</button>
+          <button class="btn btn-primary btn-sm rounded-sm" [disabled]="mappedCount() === 0" (click)="startImport()">
+            {{ i18n.t('import.start', { n: rows().length }) }}
+          </button>
+        </div>
+      }
+
+      @case ('run') {
+        <div class="text-center py-6 space-y-3">
+          <p class="text-sm">{{ i18n.t('import.running', { done: progress(), total: rows().length }) }}</p>
+          <progress class="progress progress-primary w-full" [value]="progress()" [max]="rows().length"></progress>
+        </div>
+      }
+
+      @case ('done') {
+        <div class="space-y-3">
+          <div class="alert rounded-sm py-2 text-sm" [class.alert-success]="failures().length === 0"
+               [class.alert-warning]="failures().length > 0">
+            {{ i18n.t('import.result', { ok: okCount(), total: rows().length }) }}
+            @if (skipped() > 0) { {{ i18n.t('import.skippedN', { n: skipped() }) }} }
+            @if (failures().length > 0) { {{ i18n.t('import.errorsN', { n: failures().length }) }} }
+          </div>
+          @if (failures().length > 0) {
+            <ul class="border border-base-300 rounded-sm divide-y divide-base-200 max-h-48 overflow-y-auto text-xs">
+              @for (f of failures().slice(0, 30); track f.row) {
+                <li class="p-2"><span class="font-medium">{{ i18n.t('import.errorRow', { n: f.row }) }}</span> <span class="text-error">{{ f.message }}</span></li>
+              }
+              @if (failures().length > 30) {
+                <li class="p-2 text-base-content/50">{{ i18n.t('import.moreErrors', { n: failures().length - 30 }) }}</li>
+              }
+            </ul>
+          }
+          <div class="flex justify-end gap-2">
+            <button class="btn btn-ghost btn-sm rounded-sm" (click)="reset()">{{ i18n.t('import.again') }}</button>
+            <button class="btn btn-primary btn-sm rounded-sm" (click)="close()">{{ i18n.t('common.close') }}</button>
+          </div>
+        </div>
+      }
+    }
+  </ui-modal>
 }

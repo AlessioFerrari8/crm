@@ -6,6 +6,7 @@ import { FieldDef } from '../../models/object-type';
 import { RecordsService } from '../../services/records.service';
 import { labelOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
+import { UiModal } from '../ui/modal';
 
 type Step = 'pick' | 'map' | 'run' | 'done';
 
@@ -24,6 +25,7 @@ const COMPUTED_TYPES = new Set(['AUTONUMBER', 'FORMULA', 'ROLLUP']);
 @Component({
   selector: 'app-record-import',
   standalone: true,
+  imports: [UiModal],
   templateUrl: './record-import.html'
 })
 export class RecordImport {

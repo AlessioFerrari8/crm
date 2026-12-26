@@ -49,7 +49,7 @@
 
   @if (left() && right()) {
   <div class="modal modal-open">
-    <div class="modal-box max-w-4xl rounded-sm">
+    <div uiDialog (dismiss)="closeCompare()" [attr.aria-label]="i18n.t('dup.mergeTitle')" class="modal-box max-w-4xl rounded-sm">
       <h3 class="font-semibold mb-1">{{ i18n.t('dup.mergeTitle') }}</h3>
       <p class="text-xs text-base-content/60 mb-3">
         {{ i18n.t('dup.mergeHint') }}

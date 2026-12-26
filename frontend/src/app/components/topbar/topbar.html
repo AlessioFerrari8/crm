@@ -84,7 +84,8 @@
 
 @if (changePwOpen()) {
   <div class="fixed inset-0 z-[90] bg-black/40 flex items-start justify-center p-4 pt-24" (click)="changePwOpen.set(false)">
-    <div class="w-full max-w-sm bg-base-100 border border-base-300 rounded-sm shadow-xl p-4" (click)="$event.stopPropagation()">
+    <div uiDialog (dismiss)="changePwOpen.set(false)" [attr.aria-label]="i18n.t('topbar.changePassword')"
+         class="w-full max-w-sm bg-base-100 border border-base-300 rounded-sm shadow-xl p-4" (click)="$event.stopPropagation()">
       <h3 class="font-semibold mb-3">{{ i18n.t('topbar.changePassword') }}</h3>
       @if (cpDone()) {
         <div class="alert alert-success rounded-sm py-2 text-sm">{{ i18n.t('topbar.cp.done') }}</div>
@@ -92,7 +93,7 @@
         <div class="space-y-2">
           <div>
             <label class="block text-xs mb-1">{{ i18n.t('topbar.cp.current') }}</label>
-            <input type="password" class="input input-sm rounded-sm w-full" autocomplete="current-password"
+            <input type="password" class="input input-sm rounded-sm w-full" autocomplete="current-password" autofocus
                    [value]="cpCurrent()" (input)="cpCurrent.set($any($event.target).value)" />
           </div>
           <div>
