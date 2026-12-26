@@ -5,6 +5,7 @@ import { LucideAngularModule } from 'lucide-angular';
 
 import { APP_NAME } from '../../core/brand';
 import { NavService } from '../../core/nav';
+import { smallScreen } from '../../core/viewport';
 import { ObjectTypeService } from '../../services/object-type.service';
 import { I18nService } from '../../services/i18n';
 import { AppLogo } from '../ui/logo';
@@ -53,8 +54,7 @@ export class Sidebar {
   protected readonly width: WritableSignal<number> = signal(readInitialWidth());
   protected readonly dragging: WritableSignal<boolean> = signal(false);
   // sotto il breakpoint lg la larghezza salvata (anche il rail di sole icone) non vale
-  private readonly smallScreen = window.matchMedia?.('(max-width: 1023px)');
-  protected readonly isSmall: WritableSignal<boolean> = signal(this.smallScreen?.matches ?? false);
+  protected readonly isSmall = smallScreen();
   protected readonly showLabels = computed(() => this.isSmall() || this.width() >= LABEL_THRESHOLD);
   protected readonly panelWidth = computed(() => (this.isSmall() ? PHONE_WIDTH : this.width()));
 
@@ -73,10 +73,6 @@ export class Sidebar {
     this.objectTypeService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     // se il componente muore durante un drag, pulisco listener e stili sul body
     this.destroyRef.onDestroy(() => this.teardown());
-
-    const onBreakpoint = (e: MediaQueryListEvent) => this.isSmall.set(e.matches);
-    this.smallScreen?.addEventListener('change', onBreakpoint);
-    this.destroyRef.onDestroy(() => this.smallScreen?.removeEventListener('change', onBreakpoint));
   }
 
   // inizio del drag. Uso i Pointer Events + setPointerCapture: cosi' il drag funziona anche con

@@ -1,5 +1,10 @@
 export const settingsIt = {
   'settings.title': 'Impostazioni',
+  'settings.group.company': 'Azienda',
+  'settings.group.people': 'Persone',
+  'settings.group.customise': 'Personalizza',
+  'settings.group.connections': 'Collegamenti',
+  'settings.group.me': 'Io',
   'settings.tab.objects': 'Oggetti',
   'settings.tab.users': 'Utenti',
   'settings.tab.apikeys': 'API Key',
@@ -7,7 +12,8 @@ export const settingsIt = {
   'settings.tab.webhooks': 'Webhooks',
   'settings.tab.audit': 'Audit',
   'settings.tab.roles': 'Ruoli',
-  'settings.tab.company': 'Azienda',
+  'settings.tab.company': 'Dati aziendali',
+  'settings.tab.pdf': 'PDF',
   'settings.tab.mailboxes': 'Caselle email',
 
   'company.name': 'Nome azienda',

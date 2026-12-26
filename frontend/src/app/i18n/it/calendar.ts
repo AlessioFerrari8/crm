@@ -12,7 +12,7 @@ export const calendarIt = {
   'cal.cal1': 'Collega il tuo',
   'cal.cal2': 'per far prenotare appuntamenti direttamente da qui:',
   'cal.cal3': 'imposta il link in',
-  'cal.settingsCompany': 'Impostazioni → Azienda',
+  'cal.settingsCompany': 'Impostazioni → Dati aziendali',
   'cal.cal4': '(es.',
 
   'gcal.title': 'Calendario Google',

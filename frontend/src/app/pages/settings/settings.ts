@@ -1,59 +1,54 @@
-import { Component, computed, inject, signal, WritableSignal } from '@angular/core';
+import { Component, computed, effect, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChevronRight, LucideAngularModule } from 'lucide-angular';
+import { filter, map } from 'rxjs';
 
-import { AuthService } from '../../services/auth.service';
-import { ApiKeysTab } from './tabs/apikeys-tab';
-import { AuditTab } from './tabs/audit-tab';
-import { CompanyTab } from './tabs/company-tab';
-import { ObjectsTab } from './tabs/objects-tab';
-import { RolesTab } from './tabs/roles-tab';
-import { UsersTab } from './tabs/users-tab';
-import { WebhooksTab } from './tabs/webhooks-tab';
-import { WorkflowsTab } from './tabs/workflows-tab';
-import { PdfTemplatesTab } from './tabs/pdf-templates-tab';
-import { MailboxesTab } from './tabs/mailboxes-tab';
-import { I18nService } from '../../services/i18n';
+import { SETTINGS_PAGES, SettingsGroup, SettingsPagesService } from '../../core/settings-pages';
+import { smallScreen } from '../../core/viewport';
+import { I18nService, TranslationKey } from '../../services/i18n';
 
-type Tab = 'objects' | 'users' | 'apikeys' | 'workflows' | 'webhooks' | 'audit' | 'roles' | 'company' | 'pdf' | 'mailboxes';
-
-// ruoli che possono gestire l'organizzazione (anagrafica azienda): allineati al gate backend
-// user/WRITE, ma ristretti agli admin "di organizzazione".
-const ORG_ADMIN_ROLES = ['owner', 'admin', 'manager'];
-
-// Settings a tab con stato locale (niente routing per-tab, stesso approccio dell'originale React)
+// Cornice delle impostazioni: elenco a sinistra e pagina accanto; su telefono prima l'elenco, poi la pagina.
+// Le pagine sono in core/settings-pages.ts
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [ObjectsTab, UsersTab, ApiKeysTab, WorkflowsTab, WebhooksTab, AuditTab, RolesTab, CompanyTab, PdfTemplatesTab, MailboxesTab],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, LucideAngularModule],
   templateUrl: './settings.html'
 })
 export class Settings {
-  private readonly auth = inject(AuthService);
-
-  protected readonly tab: WritableSignal<Tab> = signal('objects');
-
   protected readonly i18n = inject(I18nService);
+  private readonly router = inject(Router);
+  protected readonly groups = inject(SettingsPagesService).groups;
+  protected readonly small = smallScreen();
+  protected readonly ChevronIcon = ChevronRight;
 
-  private readonly isOrgAdmin = computed(() =>
-    (this.auth.user()?.roles ?? []).some((r) => ORG_ADMIN_ROLES.includes(r))
+  protected readonly groupLabel: Record<SettingsGroup, TranslationKey> = {
+    company: 'settings.group.company',
+    people: 'settings.group.people',
+    customise: 'settings.group.customise',
+    connections: 'settings.group.connections',
+    me: 'settings.group.me'
+  };
+
+  private readonly url = toSignal(
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map((e) => e.urlAfterRedirects)),
+    { initialValue: this.router.url }
   );
 
-  // la tab "Azienda" compare solo agli org-admin (per gli altri non ha senso e il salvataggio
-  // sarebbe comunque negato dal backend)
-  protected readonly tabs = computed<{ id: Tab; label: string }[]>(() => {
-    const base: { id: Tab; label: string }[] = [
-      { id: 'objects', label: this.i18n.t('settings.tab.objects') },
-      { id: 'users', label: this.i18n.t('settings.tab.users') },
-      { id: 'apikeys', label: this.i18n.t('settings.tab.apikeys') },
-      { id: 'workflows', label: this.i18n.t('settings.tab.workflows') },
-      { id: 'webhooks', label: this.i18n.t('settings.tab.webhooks') },
-      { id: 'audit', label: this.i18n.t('settings.tab.audit') },
-      { id: 'roles', label: this.i18n.t('settings.tab.roles') },
-      { id: 'pdf', label: 'PDF' },
-      { id: 'mailboxes', label: this.i18n.t('settings.tab.mailboxes') }
-    ];
-    if (this.isOrgAdmin()) {
-      base.push({ id: 'company', label: this.i18n.t('settings.tab.company') });
-    }
-    return base;
+  // null su /settings
+  protected readonly page = computed(() => {
+    const path = this.url().split(/[?#]/)[0].split('/')[2];
+    return SETTINGS_PAGES.find((p) => p.path === path) ?? null;
   });
+
+  constructor() {
+    // con l'elenco sempre in vista /settings lascerebbe vuoto il resto: si apre la prima pagina
+    effect(() => {
+      const first = this.groups()[0]?.pages[0];
+      if (!this.small() && !this.page() && first) {
+        void this.router.navigate(['/settings', first.path], { replaceUrl: true });
+      }
+    });
+  }
 }

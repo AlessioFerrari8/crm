@@ -12,7 +12,7 @@ export const calendarEn = {
   'cal.cal1': 'Connect your',
   'cal.cal2': 'to let people book appointments directly from here:',
   'cal.cal3': 'set the link in',
-  'cal.settingsCompany': 'Settings → Company',
+  'cal.settingsCompany': 'Settings → Company details',
   'cal.cal4': '(e.g.',
 
   'gcal.title': 'Google Calendar',
