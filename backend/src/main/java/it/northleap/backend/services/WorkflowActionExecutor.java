@@ -128,7 +128,10 @@ public class WorkflowActionExecutor {
                 ? record.getData().get(String.valueOf(dueFieldName)) : null;
         Instant due;
         if (fromField != null) {
-            due = Instant.parse(String.valueOf(fromField));
+            due = ConditionEvaluator.parseDate(fromField);
+            if (due == null) {
+                return Map.of("skipped", "data non leggibile in " + dueFieldName);
+            }
             Object offsetDays = action.get("offsetDays");
             if (offsetDays != null) {
                 due = due.minus(((Number) offsetDays).longValue(), ChronoUnit.DAYS);
@@ -172,7 +175,10 @@ public class WorkflowActionExecutor {
         Object startFieldName = action.get("startField");
         Object fromField = startFieldName != null && record != null && record.getData() != null
                 ? record.getData().get(String.valueOf(startFieldName)) : null;
-        Instant start = fromField != null ? Instant.parse(String.valueOf(fromField)) : Instant.now().plus(1, ChronoUnit.DAYS);
+        Instant start = fromField != null ? ConditionEvaluator.parseDate(fromField) : Instant.now().plus(1, ChronoUnit.DAYS);
+        if (start == null) {
+            return Map.of("skipped", "data non leggibile in " + startFieldName);
+        }
         Instant end = start.plus(1, ChronoUnit.HOURS);
 
         Record created = new Record();

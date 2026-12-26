@@ -199,6 +199,47 @@ class WorkflowActionExecutorTest {
         assertEquals(start.plus(1, ChronoUnit.HOURS), end);
     }
 
+    // RecordValidator salva i campi DATE come "yyyy-MM-dd": Instant.parse li rifiutava, e l'eccezione annullava anche
+    // il salvataggio del record che aveva fatto partire il workflow
+    @Test
+    void createReminderAcceptsADateOnlyField() {
+        when(objectTypeRepository.findByKey("reminder")).thenReturn(Optional.of(objectType("reminder")));
+        Map<String, Object> action = Map.of("type", "create_reminder", "title", "Rinnovo", "dueField", "endDate", "offsetDays", 7);
+
+        executor.execute(action, record(Map.of("endDate", "2027-03-10")));
+
+        assertEquals("2027-03-03T00:00:00Z", savedRecord().getData().get("dueAt"));
+    }
+
+    @Test
+    void createCalendarEventAcceptsADateOnlyField() {
+        when(objectTypeRepository.findByKey("calendar_event")).thenReturn(Optional.of(objectType("calendar_event")));
+        Map<String, Object> action = Map.of("type", "create_calendar_event", "title", "Evento", "startField", "dueDate");
+
+        executor.execute(action, record(Map.of("dueDate", "2027-03-10")));
+
+        assertEquals("2027-03-10T00:00:00Z", savedRecord().getData().get("start"));
+    }
+
+    @Test
+    void unreadableDateSkipsTheActionInsteadOfFailing() {
+        lenient().when(objectTypeRepository.findByKey(anyString())).thenAnswer(inv -> Optional.of(objectType(inv.getArgument(0))));
+        Record source = record(Map.of("dueDate", "domani"));
+
+        Map<String, Object> reminder = executor.execute(Map.of("type", "create_reminder", "dueField", "dueDate"), source);
+        Map<String, Object> event = executor.execute(Map.of("type", "create_calendar_event", "startField", "dueDate"), source);
+
+        assertTrue(reminder.containsKey("skipped"));
+        assertTrue(event.containsKey("skipped"));
+        verify(recordRepository, never()).save(any(Record.class));
+    }
+
+    private Record savedRecord() {
+        org.mockito.ArgumentCaptor<Record> captor = org.mockito.ArgumentCaptor.forClass(Record.class);
+        verify(recordRepository).save(captor.capture());
+        return captor.getValue();
+    }
+
     @Test
     void notifyUserSkipsWhenNoUserId() {
         Map<String, Object> result = executor.execute(Map.of("type", "notify_user"), record(Map.of()));

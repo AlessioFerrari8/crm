@@ -118,8 +118,9 @@ public class ConditionEvaluator {
     }
 
     // Parsing data permissivo: i valori dentro Record.data sono normalmente già ISO-8601 (RecordValidator
-    // li normalizza al salvataggio), ma accetta anche una data semplice senza orario.
-    private Instant parseDate(Object raw) {
+    // li normalizza al salvataggio), ma accetta anche una data semplice senza orario: i campi DATE sono salvati così.
+    // null = non è una data. Lo usa anche WorkflowActionExecutor per le scadenze
+    static Instant parseDate(Object raw) {
         if (raw == null) {
             return null;
         }
