@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
@@ -43,6 +44,12 @@ public class FileObject {
 
     @Column(name = "record_id")
     private UUID recordId;
+
+    // il portale mostra al cliente solo i file marcati così, come le note. Default false anche nel database: gli allegati
+    // che c'erano già restano interni finché qualcuno non li condivide
+    @Column(name = "customer_visible", nullable = false)
+    @ColumnDefault("false")
+    private boolean customerVisible = false;
 
     @Override
     public boolean equals(Object o) {

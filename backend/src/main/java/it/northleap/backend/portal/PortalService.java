@@ -53,10 +53,12 @@ public class PortalService {
 
     public TicketDetail ticket(PortalPrincipal p, UUID id) {
         Record t = access.assertOwned(p, id, PortalAccessService.TICKET);
-        List<MessageView> messages = noteRepository.findByRecordIdOrderByCreatedAtDesc(id).stream()
-                .map(n -> new MessageView(n.getAuthorName(), n.getBody(), n.getCreatedAt(), n.getAuthorId().equals(p.portalUserId())))
+        // findForPortal e non l'elenco completo: le note interne sul ticket non arrivano al cliente
+        List<MessageView> messages = noteRepository.findForPortal(id, p.portalUserId()).stream()
+                .map(n -> new MessageView(n.getAuthorName(), n.getBody(), n.getCreatedAt(), p.portalUserId().equals(n.getAuthorId())))
                 .toList();
         List<FileView> files = fileStorageService.listByRecord(id).stream()
+                .filter(f -> shared(p, f))
                 .map(f -> new FileView(f.getId(), f.getFilename(), f.getSize())).toList();
         return new TicketDetail(ticketView(t), str(t, "description"), messages, files);
     }
@@ -109,23 +111,27 @@ public class PortalService {
     public List<DocumentView> documents(PortalPrincipal p) {
         return access.owned(p, PortalAccessService.DOCUMENTS).stream()
                 // le bozze non si mostrano: il cliente vede quello che gli è stato mandato
-                .filter(r -> !"draft".equals(r.getStatus()))
+                .filter(r -> !unsent(r))
                 .map(r -> new DocumentView(r.getId(), r.getObjectType().getLabel(), str(r, "number"),
                         firstNonBlank(str(r, "issueDate"), str(r, "quoteDate"), str(r, "orderDate"), str(r, "date")),
                         documentTotalService.compute(r, documentLineRepository.findByDocumentIdOrderByLineNo(r.getId())).total(),
                         r.getStatus(),
-                        "quote".equals(r.getObjectType().getKey()) && r.getData().get("acceptedAt") == null))
+                        "quote".equals(r.getObjectType().getKey()) && acceptable(r)))
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public PdfService.Rendered pdf(PortalPrincipal p, UUID id) {
-        return pdfService.printPublic(access.assertOwned(p, id, PortalAccessService.DOCUMENTS));
+        return pdfService.printPublic(sent(access.assertOwned(p, id, PortalAccessService.DOCUMENTS)));
     }
 
     @Transactional
     public void acceptQuote(PortalPrincipal p, UUID id, String note, String ip) {
-        Record q = access.assertOwned(p, id, Set.of("quote"));
+        Record q = sent(access.assertOwned(p, id, Set.of("quote")));
+        // un preventivo già accettato lo gestisce accept(): il doppio click non è un errore
+        if (!acceptable(q) && str(q, "acceptedAt") == null) {
+            throw new BadRequestException("Questo preventivo non si può più accettare");
+        }
         quoteAcceptService.accept(q, note, ip);
     }
 
@@ -136,7 +142,33 @@ public class PortalService {
         Set<String> all = new HashSet<>(PortalAccessService.TICKET);
         all.addAll(PortalAccessService.DOCUMENTS);
         access.assertOwned(p, f.getRecordId(), all);
+        // stesso 404 di un file inesistente: l'elenco non lo mostra, e l'id da solo non deve bastare
+        if (!shared(p, f)) throw new NotFoundException("Non trovato");
         return f;
+    }
+
+    // i file che il cliente ha caricato e quelli che qualcuno ha condiviso con lui. Il resto è interno
+    private static boolean shared(PortalPrincipal p, FileObject f) {
+        return f.isCustomerVisible() || p.portalUserId().equals(f.getUploadedBy());
+    }
+
+    private static Record sent(Record r) {
+        if (unsent(r)) throw new NotFoundException("Non trovato");
+        return r;
+    }
+
+    // una revisione di preventivo nasce "created" e per il cliente è una bozza finché non parte il link (sentAt). Sugli
+    // ordini "created" è uno stato normale
+    private static boolean unsent(Record r) {
+        if ("draft".equals(r.getStatus())) return true;
+        return "quote".equals(r.getObjectType().getKey()) && str(r, "sentAt") == null
+                && (r.getStatus() == null || "created".equals(r.getStatus()));
+    }
+
+    // rifiutato, superato da una revisione, già accettato: si legge ma non si accetta
+    private static boolean acceptable(Record quote) {
+        return !unsent(quote) && str(quote, "acceptedAt") == null
+                && (quote.getStatus() == null || "sent".equals(quote.getStatus()) || "created".equals(quote.getStatus()));
     }
 
     private TicketView ticketView(Record t) {

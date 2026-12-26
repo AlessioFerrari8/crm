@@ -179,7 +179,7 @@ public class MailMessageImporter {
             try (var in = p.getInputStream()) {
                 fileStorageService.store(
                         new InMemoryMultipartFile(MimeUtility.decodeText(p.getFileName()),
-                                p.getContentType(), in.readAllBytes()), actorId, recordId);
+                                p.getContentType(), in.readAllBytes()), actorId, recordId, true);
             } catch (Exception e) {
                 // un allegato rifiutato non deve far perdere il ticket
                 log.warn("Attachment skipped on record {}: {}", recordId, e.getMessage());

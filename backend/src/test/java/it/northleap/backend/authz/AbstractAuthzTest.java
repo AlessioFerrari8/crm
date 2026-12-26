@@ -10,6 +10,7 @@ import it.northleap.backend.entities.Role;
 import it.northleap.backend.entities.User;
 import it.northleap.backend.entities.UserRole;
 import it.northleap.backend.entities.UserRoleId;
+import it.northleap.backend.portal.PortalAuthenticationFilter;
 import it.northleap.backend.repositories.ApiKeyRepository;
 import it.northleap.backend.repositories.ObjectTypeRepository;
 import it.northleap.backend.repositories.PermissionRepository;
@@ -51,6 +52,7 @@ public abstract class AbstractAuthzTest extends AbstractIntegrationTest {
     private static final AtomicInteger IP = new AtomicInteger();
 
     @Autowired private WebApplicationContext context;
+    @Autowired private PortalAuthenticationFilter portalAuthenticationFilter;
     @Autowired protected UserRepository users;
     @Autowired protected RoleRepository roles;
     @Autowired protected UserRoleRepository userRoles;
@@ -65,7 +67,8 @@ public abstract class AbstractAuthzTest extends AbstractIntegrationTest {
 
     @BeforeEach
     void buildMockMvc() {
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        // il filtro del portale sta fuori dalla catena di Spring Security: nel server lo registra Spring Boot, qui no
+        mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(portalAuthenticationFilter).apply(springSecurity()).build();
     }
 
     protected record Perm(String resource, boolean read, boolean write, boolean execute, PermScope scope) { }
