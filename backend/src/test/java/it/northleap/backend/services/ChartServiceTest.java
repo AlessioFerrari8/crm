@@ -4,12 +4,15 @@ import it.northleap.backend.dtos.ChartDataPoint;
 import it.northleap.backend.dtos.ChartRunResponse;
 import it.northleap.backend.entities.Chart;
 import it.northleap.backend.entities.ObjectType;
+import it.northleap.backend.entities.PermScope;
 import it.northleap.backend.entities.Record;
 import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.repositories.ChartRepository;
 import it.northleap.backend.repositories.ObjectTypeRepository;
 import it.northleap.backend.repositories.PageRepository;
 import it.northleap.backend.repositories.RecordRepository;
+import it.northleap.backend.security.Actor;
+import it.northleap.backend.security.ActorType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,6 +26,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,13 +40,19 @@ class ChartServiceTest {
     private RecordRepository recordRepository;
     @Mock
     private PageRepository pageRepository;
+    @Mock
+    private RbacService rbacService;
+
+    private final Actor actor = new Actor(UUID.randomUUID(), ActorType.USER, "u@test.com", List.of(UUID.randomUUID()));
 
     private ChartService chartService;
     private ObjectType obj;
 
     @BeforeEach
     void setUp() {
-        chartService = new ChartService(chartRepository, objectTypeRepository, recordRepository, pageRepository);
+        chartService = new ChartService(chartRepository, objectTypeRepository, recordRepository, pageRepository,
+                rbacService, new RecordAccessService(recordRepository, rbacService));
+        lenient().when(rbacService.resolve(any(), any(), any())).thenReturn(new RbacService.Resolution(true, PermScope.ALL));
         obj = new ObjectType();
         obj.setId(UUID.randomUUID());
         obj.setKey("opportunity");
@@ -74,7 +84,7 @@ class ChartServiceTest {
                 record("lost", Map.of())
         ));
 
-        ChartRunResponse response = chartService.run(chart.getId());
+        ChartRunResponse response = chartService.run(actor, chart.getId());
 
         assertEquals(2, response.data().size());
         Map<String, Object> byLabel = response.data().stream()
@@ -93,7 +103,7 @@ class ChartServiceTest {
                 record(null, Map.of("stage", "won"))
         ));
 
-        ChartRunResponse response = chartService.run(chart.getId());
+        ChartRunResponse response = chartService.run(actor, chart.getId());
 
         assertEquals(2, response.data().size());
     }
@@ -108,7 +118,7 @@ class ChartServiceTest {
                 record("won", Map.of("amount", 500))
         ));
 
-        ChartRunResponse response = chartService.run(chart.getId());
+        ChartRunResponse response = chartService.run(actor, chart.getId());
 
         assertEquals(1, response.data().size());
         assertEquals(1500.0, response.data().get(0).value());
@@ -120,7 +130,7 @@ class ChartServiceTest {
         when(chartRepository.findById(chart.getId())).thenReturn(java.util.Optional.of(chart));
         when(objectTypeRepository.findByKey("doesnotexist")).thenReturn(java.util.Optional.empty());
 
-        assertThrows(BadRequestException.class, () -> chartService.run(chart.getId()));
+        assertThrows(BadRequestException.class, () -> chartService.run(actor, chart.getId()));
     }
 
     @Test
@@ -128,6 +138,6 @@ class ChartServiceTest {
         UUID id = UUID.randomUUID();
         when(chartRepository.findById(id)).thenReturn(java.util.Optional.empty());
 
-        assertThrows(BadRequestException.class, () -> chartService.run(id));
+        assertThrows(BadRequestException.class, () -> chartService.run(actor, id));
     }
 }

@@ -3,6 +3,8 @@ package it.northleap.backend.controllers;
 import it.northleap.backend.dtos.ChartRunResponse;
 import it.northleap.backend.dtos.CreateChartDto;
 import it.northleap.backend.entities.Chart;
+import it.northleap.backend.security.Actor;
+import it.northleap.backend.security.CurrentActor;
 import it.northleap.backend.security.PermAction;
 import it.northleap.backend.security.RequirePerm;
 import it.northleap.backend.services.ChartService;
@@ -24,20 +26,20 @@ public class ChartController {
 
     @GetMapping
     @RequirePerm(resource = "chart", action = PermAction.READ)
-    public ResponseEntity<List<Chart>> list() {
-        return ResponseEntity.ok(chartService.list());
+    public ResponseEntity<List<Chart>> list(@CurrentActor Actor actor) {
+        return ResponseEntity.ok(chartService.list(actor));
     }
 
     @GetMapping("/{id}/run")
     @RequirePerm(resource = "chart", action = PermAction.READ)
-    public ResponseEntity<ChartRunResponse> run(@PathVariable UUID id) {
-        return ResponseEntity.ok(chartService.run(id));
+    public ResponseEntity<ChartRunResponse> run(@CurrentActor Actor actor, @PathVariable UUID id) {
+        return ResponseEntity.ok(chartService.run(actor, id));
     }
 
     @PostMapping
     @RequirePerm(resource = "chart", action = PermAction.WRITE)
-    public ResponseEntity<Chart> create(@Valid @RequestBody CreateChartDto dto) {
-        return ResponseEntity.ok(chartService.create(dto));
+    public ResponseEntity<Chart> create(@CurrentActor Actor actor, @Valid @RequestBody CreateChartDto dto) {
+        return ResponseEntity.ok(chartService.create(actor, dto));
     }
 
     @DeleteMapping("/{id}")
