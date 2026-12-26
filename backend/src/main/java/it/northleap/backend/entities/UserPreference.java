@@ -48,6 +48,13 @@ public class UserPreference {
     @Column(nullable = false)
     private String dateFormat = "dd/MM/yyyy";
 
+    // null = quella del browser
+    @Column(length = 5)
+    private String locale;
+
+    @Column(length = 10)
+    private String theme;
+
     @UpdateTimestamp
     private Instant updatedAt;
 

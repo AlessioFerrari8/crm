@@ -51,6 +51,10 @@ public class PdfTemplate {
     @Column(name = "is_system", nullable = false)
     private boolean isSystem = false;
 
+    // chi è per i seeder, qualunque nome abbia preso. Null = creato dall'utente
+    @Column(length = 64)
+    private String seedKey;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

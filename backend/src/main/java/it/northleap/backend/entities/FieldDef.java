@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -111,6 +112,20 @@ public class FieldDef {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private Map<String, Object> config;
+
+    // etichetta e descrizione per lingua: {it, en}. label e description restano, e valgono dove manca la lingua
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Map<String, String> labels;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Map<String, String> descriptions;
+
+    // builtin (seed), custom (aggiunto dall'utente), pack (da un pacchetto)
+    @Column(nullable = false, length = 16)
+    @ColumnDefault("'builtin'")
+    private String origin = "builtin";
 
     @Override
     public boolean equals(Object o) {

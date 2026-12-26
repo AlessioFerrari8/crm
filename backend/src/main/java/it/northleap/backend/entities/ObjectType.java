@@ -1,5 +1,6 @@
 package it.northleap.backend.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -7,11 +8,14 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 // "order" è parola riservata in Postgres -> campo/colonna rinominati sortOrder/sort_order
@@ -102,5 +106,37 @@ public class ObjectType {
     @ColumnDefault("'-'")
     private String numberingSeparator = "-";
 
+    // nomi per lingua: {it:{one,many}, en:{one,many}}. label e pluralLabel restano, e valgono dove manca la lingua
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Map<String, Map<String, String>> labels;
+
+    // il modulo che accende o spegne il tipo. Null = tipo dell'utente, fa modulo a sé
+    @Column(length = 64)
+    private String moduleKey;
+
+    // gruppo del menu: customers, sales, work, money, stock, other. varchar controllato in Java (vedi ObjectSpec)
+    @Column(length = 32)
+    private String navGroup;
+
+    // false = non sta nel menu, ma il tipo c'è e Impostazioni continua a elencarlo
+    @Column(nullable = false)
+    @ColumnDefault("true")
+    private boolean menuVisible = true;
+
+    // cosa sa fare il tipo: lines (righe documento), party (ha un cliente), task (si fa e si chiude), printable (PDF)
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private List<String> capabilities;
+
+    // builtin (seed), custom (creato dall'utente), pack (da un pacchetto)
+    @Column(nullable = false, length = 16)
+    @ColumnDefault("'builtin'")
+    private String origin = "builtin";
+
+    // impronta di nomi, icona e colore dell'ultimo seed: se la riga non le somiglia più l'ha cambiata l'utente
+    @JsonIgnore
+    @Column(length = 64)
+    private String seedHash;
 
 }
