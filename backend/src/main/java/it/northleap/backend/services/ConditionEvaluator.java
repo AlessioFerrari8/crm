@@ -2,6 +2,7 @@ package it.northleap.backend.services;
 
 import it.northleap.backend.entities.Record;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -9,6 +10,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -37,6 +39,15 @@ public class ConditionEvaluator {
     }
 
     public String interpolate(String template, Record record) {
+        return interpolate(template, record, UnaryOperator.identity());
+    }
+
+    // per i corpi HTML: il template lo scrive un admin, i valori possono arrivare da un form pubblico
+    public String interpolateHtml(String template, Record record) {
+        return interpolate(template, record, v -> HtmlUtils.htmlEscape(v, "UTF-8"));
+    }
+
+    private String interpolate(String template, Record record, UnaryOperator<String> encode) {
         if (template == null) {
             return "";
         }
@@ -45,7 +56,7 @@ public class ConditionEvaluator {
         while (m.find()) {
             String path = m.group(1);
             Object value = resolvePath(path, record);
-            m.appendReplacement(out, Matcher.quoteReplacement(value != null ? String.valueOf(value) : ""));
+            m.appendReplacement(out, Matcher.quoteReplacement(value != null ? encode.apply(String.valueOf(value)) : ""));
         }
         m.appendTail(out);
         return out.toString();

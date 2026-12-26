@@ -218,9 +218,10 @@ public class WorkflowActionExecutor {
         if (to.isBlank() || !emailService.isConfigured()) {
             return Map.of("skipped", "no key/to");
         }
-        String subject = conditionEvaluator.interpolate(String.valueOf(action.getOrDefault("subject", "NorthLeap CRM")), record);
+        String subject = conditionEvaluator.interpolate(String.valueOf(action.getOrDefault("subject", "NorthLeap CRM")), record)
+                .replaceAll("[\\r\\n]+", " ");
         String html = action.get("html") != null
-                ? conditionEvaluator.interpolate(String.valueOf(action.get("html")), record)
+                ? conditionEvaluator.interpolateHtml(String.valueOf(action.get("html")), record)
                 : "<p>Template: " + action.getOrDefault("template", "default") + "</p>";
         String from = action.get("from") != null ? String.valueOf(action.get("from")) : null;
 

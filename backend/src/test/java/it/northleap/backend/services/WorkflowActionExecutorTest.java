@@ -322,6 +322,25 @@ class WorkflowActionExecutorTest {
         assertEquals("frobnicate", result.get("unknown"));
     }
 
+    // il nome arriva anche dal form pubblico: senza escape chiunque scrive l'HTML di una mail spedita dal nostro dominio
+    @Test
+    void sendEmailEscapesRecordValuesInTheHtmlBodyOnly() {
+        when(emailService.isConfigured()).thenReturn(true);
+        Record source = record(Map.of("name", "<a href=\"https://evil.test\">Perch\u00e9 & co</a>\r\nBcc: x@y.z"));
+        Map<String, Object> action = Map.of("type", "send_email", "to", "a@b.com",
+                "subject", "Nuovo lead: {{record.name}}", "html", "<p title=\"{{record.name}}\">{{record.name}}</p>");
+
+        executor.execute(action, source);
+
+        org.mockito.ArgumentCaptor<String> subject = org.mockito.ArgumentCaptor.captor();
+        org.mockito.ArgumentCaptor<String> html = org.mockito.ArgumentCaptor.captor();
+        verify(emailService).send(isNull(), eq("a@b.com"), subject.capture(), html.capture());
+        String safe = "&lt;a href=&quot;https://evil.test&quot;&gt;Perch\u00e9 &amp; co&lt;/a&gt;\r\nBcc: x@y.z";
+        assertEquals("<p title=\"" + safe + "\">" + safe + "</p>", html.getValue());
+        // l'oggetto è testo: niente entità, ma nemmeno un a capo che diventi un'altra intestazione
+        assertEquals("Nuovo lead: <a href=\"https://evil.test\">Perch\u00e9 & co</a> Bcc: x@y.z", subject.getValue());
+    }
+
     @Test
     void sendEmailDelegatesToEmailService() {
         when(emailService.isConfigured()).thenReturn(true);
