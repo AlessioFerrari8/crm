@@ -3,6 +3,7 @@ package it.northleap.backend.services;
 import it.northleap.backend.entities.MailboxConfig;
 import it.northleap.backend.repositories.MailboxConfigRepository;
 import jakarta.mail.Folder;
+import jakarta.mail.FolderClosedException;
 import jakarta.mail.Message;
 import jakarta.mail.MessagingException;
 import jakarta.mail.Store;
@@ -20,10 +21,13 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.withSettings;
@@ -170,5 +174,32 @@ class MailScannerServiceTest {
         service.scan(box);
 
         assertThat(imported).containsExactly(1L);
+    }
+
+    // la connessione cade mentre si legge il 12: il prossimo giro riparte da lì, senza rifare il ticket dell'11 e senza
+    // perdere il 12
+    @Test
+    void se_cade_la_connessione_si_riprende_dal_messaggio_interrotto() throws Exception {
+        MailboxConfig box = box(10, 7L);
+        arrive(10, 11, 12, 13);
+        doThrow(new FolderClosedException(null, "connessione caduta")).when(importer).importMessage(any(), same(onServer.get(12L)));
+
+        assertThatThrownBy(() -> service.scan(box)).isInstanceOf(FolderClosedException.class);
+
+        assertThat(imported).containsExactly(11L);
+        assertThat(box.getLastUid()).isEqualTo(11);
+    }
+
+    // un messaggio illeggibile invece si salta: bloccherebbe la coda per sempre
+    @Test
+    void un_messaggio_illeggibile_non_ferma_gli_altri() throws Exception {
+        MailboxConfig box = box(10, 7L);
+        arrive(11, 12, 13);
+        doThrow(new MessagingException("MIME non valido")).when(importer).importMessage(any(), same(onServer.get(12L)));
+
+        service.scan(box);
+
+        assertThat(imported).containsExactly(11L, 13L);
+        assertThat(box.getLastUid()).isEqualTo(13);
     }
 }

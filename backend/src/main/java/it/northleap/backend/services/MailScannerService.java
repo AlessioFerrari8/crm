@@ -3,9 +3,11 @@ package it.northleap.backend.services;
 import it.northleap.backend.entities.MailboxConfig;
 import it.northleap.backend.repositories.MailboxConfigRepository;
 import jakarta.mail.Folder;
+import jakarta.mail.FolderClosedException;
 import jakarta.mail.Message;
 import jakarta.mail.MessagingException;
 import jakarta.mail.Store;
+import jakarta.mail.StoreClosedException;
 import jakarta.mail.UIDFolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -87,20 +89,21 @@ public class MailScannerService {
             // da last+1, o si rilegge l'ultimo messaggio a ogni giro
             Message[] msgs = uf.getMessagesByUID(box.getLastUid() + 1,
                     UIDFolder.LASTUID);
-            long max = box.getLastUid();
             for (Message m : msgs) {
                 long uid = uf.getUID(m);
                 if (uid <= box.getLastUid()) continue;
                 try {
                     mailMessageImporter.importMessage(box, m);
+                } catch (FolderClosedException | StoreClosedException e) {
+                    throw e; // è caduta la connessione, il messaggio è buono: il prossimo giro riparte da lui
                 } catch (Exception e) {
                     // un messaggio malformato non deve bloccare la coda per
                     // sempre: si logga, si va avanti, l'UID avanza comunque
                     log.warn("Cannot import message uid={}", uid, e);
                 }
-                max = Math.max(max, uid);
+                // subito, non a fine giro: se poi la connessione cade, i messaggi già importati non tornano
+                box.setLastUid(uid);
             }
-            box.setLastUid(max);
             folder.close(false);
         }
     }
