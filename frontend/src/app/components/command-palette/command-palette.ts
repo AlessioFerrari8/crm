@@ -12,22 +12,14 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
-import {
-  CalendarDays,
-  ChartLine,
-  FileText,
-  LayoutDashboard,
-  LucideAngularModule,
-  Plus,
-  Search,
-  Settings
-} from 'lucide-angular';
+import { FileText, LucideAngularModule, Plus, Search } from 'lucide-angular';
 
-import { resolveObjectIcon } from '../../core/object-icons';
+import { NavService } from '../../core/nav';
+import { PermissionService } from '../../core/permissions';
 import { SearchResult } from '../../models/record';
 import { ObjectTypeService } from '../../services/object-type.service';
 import { RecordsService } from '../../services/records.service';
-import { labelOf, pluralOf } from '../../core/label';
+import { labelOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
 
 // Voce della palette: sezione ('Record' | 'Vai a' | 'Azioni') + destinazione di navigazione `header` è precalcolato nel
@@ -56,6 +48,8 @@ export class CommandPalette {
   private readonly router = inject(Router);
   private readonly objectTypeService = inject(ObjectTypeService);
   private readonly recordsService = inject(RecordsService);
+  private readonly nav = inject(NavService);
+  private readonly permissions = inject(PermissionService);
   protected readonly i18n = inject(I18nService);
 
   protected readonly SearchIcon = Search;
@@ -100,7 +94,6 @@ export class CommandPalette {
 
   protected readonly items = computed<PaletteItem[]>(() => {
     const q = this.query().trim().toLowerCase();
-    const objs = (this.objectTypeService.objects() ?? []).filter((o) => o.enabled);
 
     const records = this.searchResults().map((r) => ({
       section: this.i18n.t('palette.section.records'),
@@ -110,21 +103,13 @@ export class CommandPalette {
       route: ['/o', r.objectType?.key ?? '', r.id]
     }));
 
-    const nav = [
-      { section: this.i18n.t('palette.section.goTo'), label: this.i18n.t('palette.nav.dashboard'), icon: LayoutDashboard, route: ['/'] },
-      ...objs.map((o) => ({
-        section: this.i18n.t('palette.section.goTo'),
-        label: pluralOf(o),
-        icon: resolveObjectIcon(o.icon),
-        color: o.color,
-        route: ['/o', o.key]
-      })),
-      { section: this.i18n.t('palette.section.goTo'), label: this.i18n.t('palette.nav.calendar'), icon: CalendarDays, route: ['/calendar'] },
-      { section: this.i18n.t('palette.section.goTo'), label: this.i18n.t('palette.nav.charts'), icon: ChartLine, route: ['/charts'] },
-      { section: this.i18n.t('palette.section.goTo'), label: this.i18n.t('palette.nav.settings'), icon: Settings, route: ['/settings'] }
-    ].filter((i) => !q || i.label.toLowerCase().includes(q));
+    const [home, ...pages] = this.nav.pages();
+    const nav = [home, ...this.nav.types(), ...pages]
+      .map((e) => ({ section: this.i18n.t('palette.section.goTo'), label: e.label, icon: e.icon, color: e.color, route: [e.route] }))
+      .filter((i) => !q || i.label.toLowerCase().includes(q));
 
-    const actions = objs
+    const actions = (this.objectTypeService.objects() ?? [])
+      .filter((o) => o.enabled && this.permissions.can(o.key, 'write'))
       .map((o) => ({
         section: this.i18n.t('palette.section.actions'),
         label: this.i18n.t('palette.action.new', { label: labelOf(o) }),

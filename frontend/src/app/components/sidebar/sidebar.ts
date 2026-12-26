@@ -1,13 +1,11 @@
 import { Component, DestroyRef, NgZone, Renderer2, WritableSignal, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { CalendarDays, ChartColumn, LucideAngularModule, Settings, Copy, FileText, LayoutDashboard, FileCode, Megaphone } from 'lucide-angular';
+import { LucideAngularModule } from 'lucide-angular';
 
 import { APP_NAME } from '../../core/brand';
-import { resolveObjectIcon } from '../../core/object-icons';
-import { ObjectType } from '../../models/object-type';
+import { NavService } from '../../core/nav';
 import { ObjectTypeService } from '../../services/object-type.service';
-import { pluralOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
 import { AppLogo } from '../ui/logo';
 
@@ -35,7 +33,6 @@ export class Sidebar {
   // servizi
   private readonly objectTypeService = inject(ObjectTypeService);
   protected readonly i18n = inject(I18nService);
-  protected readonly pluralOf = pluralOf;
 
   // gestisco il ciclo di vita
   private readonly destroyRef = inject(DestroyRef);
@@ -44,17 +41,9 @@ export class Sidebar {
   private readonly zone = inject(NgZone);
   private readonly renderer = inject(Renderer2);
 
-  // mi prendo la lista di object dal service omonimo
-  protected readonly objects = this.objectTypeService.objects;
-  // icona settings + grafici
-  protected readonly SettingsIcon = Settings;
-  protected readonly ChartsIcon = ChartColumn;
-  protected readonly CalendarIcon = CalendarDays;
-  protected readonly DashboardsIcon = LayoutDashboard;
-  protected readonly ReportsIcon = FileText;
-  protected readonly DuplicatesIcon = Copy;
-  protected readonly EInvoicesIcon = FileCode;
-  protected readonly CampaingsIcon = Megaphone;
+  protected readonly nav = inject(NavService);
+  // la pagina iniziale si apre dal logo
+  protected readonly pages = computed(() => this.nav.pages().filter((p) => p.group !== 'today'));
 
   // estremi esposti al template (per gli attributi aria della maniglia)
   protected readonly MIN_WIDTH = MIN_WIDTH;
@@ -78,10 +67,6 @@ export class Sidebar {
   private stopMove?: () => void;
   private stopUp?: () => void;
   private stopCancel?: () => void;
-
-  protected iconFor(obj: ObjectType) {
-    return resolveObjectIcon(obj.icon);
-  }
 
   // appena nasce, carico tutti gli oggetti, gestendo la memoria grazie al destroyRef
   constructor() {

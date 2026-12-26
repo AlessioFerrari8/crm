@@ -11,8 +11,10 @@ import {
   Building,
   Building2,
   Calendar,
+  CalendarDays,
   Camera,
   Car,
+  ChartColumn,
   Clipboard,
   ClipboardList,
   Clock,
@@ -25,6 +27,7 @@ import {
   DollarSign,
   Factory,
   File,
+  FileCode,
   FilePen,
   FileText,
   Filter,
@@ -40,6 +43,7 @@ import {
   Inbox,
   Key,
   Layers,
+  LayoutDashboard,
   LayoutTemplate,
   LifeBuoy,
   Lightbulb,
@@ -102,7 +106,7 @@ import {
 // questa versione di lucide-angular si chiama SquareCheckBig; `file-signature` non esiste piu' e
 // usiamo FilePen come sostituto piu' vicino. Per questo i nuovi nomi qui sotto sono stati
 // verificati uno a uno contro i `export` effettivi del pacchetto installato.
-const ICONS: Record<string, LucideIconData> = {
+const ICONS = {
   // set storico (chiavi seminate dal backend per i 19 object type di default)
   building: Building,
   user: User,
@@ -197,11 +201,19 @@ const ICONS: Record<string, LucideIconData> = {
   video: Video,
   wallet: Wallet,
   wrench: Wrench,
-  zap: Zap
-};
+  zap: Zap,
+  // voci del menu
+  'calendar-days': CalendarDays,
+  'chart-column': ChartColumn,
+  'file-code': FileCode,
+  'layout-dashboard': LayoutDashboard
+} satisfies Record<string, LucideIconData>;
+
+// i nomi usabili nei registri (menu, azioni, creazione veloce): uno sbagliato non compila
+export type IconName = keyof typeof ICONS;
 
 export function resolveObjectIcon(icon: string | null | undefined): LucideIconData {
-  return (icon && ICONS[icon]) || Box;
+  return (icon && (ICONS as Record<string, LucideIconData>)[icon]) || Box;
 }
 
 // Chiavi icona selezionabili (per i picker, es. scelta icona di un campo/oggetto). Sono le

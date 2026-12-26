@@ -1,7 +1,7 @@
 <div>
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2">
-          <h1 class="text-2xl font-semibold">{{ current()?.name ?? i18n.t('palette.nav.dashboard') }}</h1>
+          <h1 class="text-2xl font-semibold">{{ current()?.name ?? i18n.t('nav.dashboards') }}</h1>
           @if (list().length > 1) {
             <select class="select select-sm rounded-sm"
                     [ngModel]="current()?.id" (ngModelChange)="open($event)">
