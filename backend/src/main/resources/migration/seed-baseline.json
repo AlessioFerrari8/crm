@@ -1,0 +1,372 @@
+{
+  "types": [
+    {"key": "company", "label": "Azienda", "plural": "Aziende", "icon": "building", "color": "#0A84FF", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "vat", "label": "P. IVA", "type": "TEXT", "required": false},
+      {"key": "website", "label": "Sito web", "type": "URL", "required": false},
+      {"key": "email", "label": "Email", "type": "EMAIL", "required": false},
+      {"key": "phone", "label": "Telefono", "type": "PHONE", "required": false},
+      {"key": "industry", "label": "Settore", "type": "TEXT", "required": false},
+      {"key": "address", "label": "Indirizzo", "type": "LONGTEXT", "required": false},
+      {"key": "taxCode", "label": "Codice fiscale", "type": "TEXT", "required": false},
+      {"key": "street", "label": "Via e civico", "type": "TEXT", "required": false},
+      {"key": "zipCode", "label": "CAP", "type": "TEXT", "required": false},
+      {"key": "city", "label": "Comune", "type": "TEXT", "required": false},
+      {"key": "province", "label": "Provincia (sigla)", "type": "TEXT", "required": false},
+      {"key": "country", "label": "Nazione (IT, DE...)", "type": "TEXT", "required": false},
+      {"key": "sdiCode", "label": "Codice destinatario SDI", "type": "TEXT", "required": false},
+      {"key": "pec", "label": "PEC", "type": "EMAIL", "required": false}
+    ]},
+    {"key": "contact", "label": "Contatto", "plural": "Contatti", "icon": "user", "color": "#2DD4FF", "fields": [
+      {"key": "firstName", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "lastName", "label": "Cognome", "type": "TEXT", "required": false},
+      {"key": "email", "label": "Email", "type": "EMAIL", "required": false},
+      {"key": "phone", "label": "Telefono", "type": "PHONE", "required": false},
+      {"key": "role", "label": "Ruolo", "type": "TEXT", "required": false},
+      {"key": "type", "label": "Tipo", "type": "SELECT", "required": true, "options": [{"value": "company", "label": "Aziendale"}, {"value": "private", "label": "Privato"}]},
+      {"key": "company", "label": "Azienda", "type": "RELATION", "required": false},
+      {"key": "taxCode", "label": "Codice fiscale", "type": "TEXT", "required": false},
+      {"key": "street", "label": "Via e civico", "type": "TEXT", "required": false},
+      {"key": "zipCode", "label": "CAP", "type": "TEXT", "required": false},
+      {"key": "city", "label": "Comune", "type": "TEXT", "required": false},
+      {"key": "province", "label": "Provincia (sigla)", "type": "TEXT", "required": false},
+      {"key": "country", "label": "Nazione (IT, DE...)", "type": "TEXT", "required": false},
+      {"key": "sdiCode", "label": "Codice destinatario SDI", "type": "TEXT", "required": false},
+      {"key": "pec", "label": "PEC", "type": "EMAIL", "required": false},
+      {"key": "consentAt", "label": "Consenso marketing il", "type": "DATETIME", "required": false},
+      {"key": "consentSource", "label": "Provenienza del consenso", "type": "TEXT", "required": false},
+      {"key": "marketingOptOut", "label": "Disiscritto dal marketing", "type": "BOOLEAN", "required": false},
+      {"key": "marketingOptOutAt", "label": "Disiscritto il", "type": "DATETIME", "required": false}
+    ]},
+    {"key": "lead", "label": "Lead", "plural": "Lead", "icon": "target", "color": "#F59E0B", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "email", "label": "Email", "type": "EMAIL", "required": false},
+      {"key": "source", "label": "Fonte", "type": "TEXT", "required": false},
+      {"key": "status", "label": "Stato", "type": "STATUS", "required": false, "options": [{"value": "new", "label": "Nuovo"}, {"value": "contacted", "label": "Contattato"}, {"value": "qualified", "label": "Qualificato"}, {"value": "lost", "label": "Perso"}]}
+    ]},
+    {"key": "pipeline", "label": "Pipeline", "plural": "Pipeline", "icon": "filter", "color": "#8B5CF6", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "stages", "label": "Fasi", "type": "JSON", "required": false}
+    ]},
+    {"key": "opportunity", "label": "Opportunità", "plural": "Opportunità", "icon": "trending-up", "color": "#10B981", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "amount", "label": "Valore", "type": "CURRENCY", "required": false},
+      {"key": "stage", "label": "Fase", "type": "STATUS", "required": false, "options": [{"value": "prospect", "label": "Prospect"}, {"value": "proposal", "label": "Proposta"}, {"value": "negotiation", "label": "Negoziazione"}, {"value": "won", "label": "Vinta"}, {"value": "lost", "label": "Persa"}]},
+      {"key": "closeDate", "label": "Chiusura prevista", "type": "DATE", "required": false}
+    ]},
+    {"key": "quote", "label": "Preventivo", "plural": "Preventivi", "icon": "file-text", "color": "#0EA5E9", "fields": [
+      {"key": "number", "label": "Numero", "type": "TEXT", "required": false},
+      {"key": "total", "label": "Totale", "type": "CURRENCY", "required": false},
+      {"key": "status", "label": "Stato", "type": "STATUS", "required": false, "options": [{"value": "draft", "label": "Bozza"}, {"value": "sent", "label": "Inviato"}, {"value": "accepted", "label": "Accettato"}, {"value": "rejected", "label": "Rifiutato"}]},
+      {"key": "validUntil", "label": "Valido fino", "type": "DATE", "required": false},
+      {"key": "subject", "label": "Soggetto", "type": "TEXT", "required": false},
+      {"key": "company", "label": "Nome azienda", "type": "RELATION", "required": false},
+      {"key": "opportunity", "label": "Nome opportunità", "type": "RELATION", "required": false},
+      {"key": "contact", "label": "Nome contatto", "type": "RELATION", "required": false},
+      {"key": "paymentMethod", "label": "Modalità di pagamento", "type": "RELATION", "required": false},
+      {"key": "previousVersion", "label": "Versione precedente", "type": "RELATION", "required": false},
+      {"key": "quoteDate", "label": "Data preventivo", "type": "DATE", "required": false},
+      {"key": "subtotal", "label": "Totale parziale", "type": "CURRENCY", "required": false},
+      {"key": "discountTotal", "label": "Sconto", "type": "CURRENCY", "required": false},
+      {"key": "shippingCost", "label": "Spese di trasporto", "type": "CURRENCY", "required": false},
+      {"key": "vatTotal", "label": "IVA", "type": "CURRENCY", "required": false},
+      {"key": "notes", "label": "Note", "type": "LONGTEXT", "required": false},
+      {"key": "paymentTerms", "label": "Condizioni di pagamento", "type": "TEXT", "required": false},
+      {"key": "billingAddress", "label": "Indirizzo di fatturazione", "type": "LONGTEXT", "required": false},
+      {"key": "shippingAddress", "label": "Indirizzo di spedizione", "type": "LONGTEXT", "required": false},
+      {"key": "sentAt", "label": "Inviato al cliente il", "type": "DATETIME", "required": false},
+      {"key": "acceptedAt", "label": "Accettato il", "type": "DATETIME", "required": false},
+      {"key": "acceptNote", "label": "Nota del cliente", "type": "LONGTEXT", "required": false},
+      {"key": "acceptIp", "label": "IP di accettazione", "type": "TEXT", "required": false},
+      {"key": "acceptToken", "label": "Token del link", "type": "TEXT", "required": false}
+    ]},
+    {"key": "product", "label": "Prodotto/Servizio", "plural": "Prodotti/Servizi", "icon": "box", "color": "#6366F1", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "sku", "label": "SKU", "type": "TEXT", "required": false},
+      {"key": "price", "label": "Prezzo", "type": "CURRENCY", "required": false},
+      {"key": "kind", "label": "Tipo", "type": "SELECT", "required": false, "options": [{"value": "product", "label": "Prodotto"}, {"value": "service", "label": "Servizio"}]}
+    ]},
+    {"key": "contract", "label": "Contratto", "plural": "Contratti", "icon": "file-signature", "color": "#0891B2", "fields": [
+      {"key": "title", "label": "Titolo", "type": "TEXT", "required": true},
+      {"key": "value", "label": "Valore", "type": "CURRENCY", "required": false},
+      {"key": "startDate", "label": "Inizio", "type": "DATE", "required": false},
+      {"key": "endDate", "label": "Fine", "type": "DATE", "required": false},
+      {"key": "status", "label": "Stato", "type": "STATUS", "required": false, "options": [{"value": "active", "label": "Attivo"}, {"value": "expired", "label": "Scaduto"}, {"value": "terminated", "label": "Risolto"}]}
+    ]},
+    {"key": "project", "label": "Progetto", "plural": "Progetti", "icon": "folder-kanban", "color": "#14B8A6", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "status", "label": "Stato", "type": "STATUS", "required": false, "options": [{"value": "planned", "label": "Pianificato"}, {"value": "active", "label": "In corso"}, {"value": "done", "label": "Completato"}]},
+      {"key": "budget", "label": "Budget", "type": "CURRENCY", "required": false},
+      {"key": "deadline", "label": "Scadenza", "type": "DATE", "required": false}
+    ]},
+    {"key": "task", "label": "Attività", "plural": "Attività", "icon": "check-square", "color": "#84CC16", "fields": [
+      {"key": "title", "label": "Titolo", "type": "TEXT", "required": true},
+      {"key": "status", "label": "Stato", "type": "STATUS", "required": false, "options": [{"value": "todo", "label": "Da fare"}, {"value": "doing", "label": "In corso"}, {"value": "done", "label": "Fatto"}]},
+      {"key": "priority", "label": "Priorità", "type": "SELECT", "required": false, "options": [{"value": "low", "label": "Bassa"}, {"value": "medium", "label": "Media"}, {"value": "high", "label": "Alta"}]},
+      {"key": "dueDate", "label": "Scadenza", "type": "DATETIME", "required": false},
+      {"key": "assignee", "label": "Assegnatario", "type": "USER", "required": false}
+    ]},
+    {"key": "ticket", "label": "Ticket", "plural": "Ticket", "icon": "life-buoy", "color": "#EF4444", "fields": [
+      {"key": "subject", "label": "Oggetto", "type": "TEXT", "required": false},
+      {"key": "number", "label": "Numero", "type": "TEXT", "required": false},
+      {"key": "description", "label": "Descrizione", "type": "LONGTEXT", "required": false},
+      {"key": "status", "label": "Stato", "type": "STATUS", "required": false, "options": [{"value": "open", "label": "Aperto"}, {"value": "pending", "label": "In attesa"}, {"value": "resolved", "label": "Risolto"}, {"value": "closed", "label": "Chiuso"}]},
+      {"key": "priority", "label": "Priorità", "type": "SELECT", "required": false, "options": [{"value": "low", "label": "Bassa"}, {"value": "medium", "label": "Media"}, {"value": "high", "label": "Alta"}, {"value": "urgent", "label": "Urgente"}]},
+      {"key": "assignee", "label": "Assegnatario", "type": "USER", "required": false},
+      {"key": "contact", "label": "Contatto", "type": "RELATION", "required": false},
+      {"key": "company", "label": "Azienda", "type": "RELATION", "required": false},
+      {"key": "fromEmail", "label": "Email del mittente", "type": "EMAIL", "required": false},
+      {"key": "receivedAt", "label": "Ricevuto il", "type": "DATETIME", "required": false},
+      {"key": "threadKey", "label": "Codice conversazione", "type": "TEXT", "required": false},
+      {"key": "messageId", "label": "Message-Id", "type": "TEXT", "required": false}
+    ]},
+    {"key": "document", "label": "Documento", "plural": "Documenti", "icon": "file", "color": "#64748B", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "file", "label": "File", "type": "FILE", "required": false},
+      {"key": "category", "label": "Categoria", "type": "TEXT", "required": false}
+    ]},
+    {"key": "digital_asset", "label": "Asset digitale", "plural": "Asset digitali", "icon": "image", "color": "#A855F7", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "file", "label": "File", "type": "FILE", "required": false},
+      {"key": "tags", "label": "Tag", "type": "MULTISELECT", "required": false}
+    ]},
+    {"key": "communication", "label": "Comunicazione", "plural": "Comunicazioni", "icon": "message-circle", "color": "#22D3EE", "fields": [
+      {"key": "subject", "label": "Oggetto", "type": "TEXT", "required": false},
+      {"key": "channel", "label": "Canale", "type": "SELECT", "required": false, "options": [{"value": "email", "label": "Email"}, {"value": "call", "label": "Chiamata"}, {"value": "meeting", "label": "Meeting"}, {"value": "whatsapp", "label": "WhatsApp"}]},
+      {"key": "body", "label": "Contenuto", "type": "LONGTEXT", "required": false},
+      {"key": "date", "label": "Data", "type": "DATETIME", "required": false}
+    ]},
+    {"key": "calendar_event", "label": "Evento", "plural": "Eventi", "icon": "calendar", "color": "#3B82F6", "fields": [
+      {"key": "title", "label": "Titolo", "type": "TEXT", "required": true},
+      {"key": "start", "label": "Inizio", "type": "DATETIME", "required": true},
+      {"key": "end", "label": "Fine", "type": "DATETIME", "required": false},
+      {"key": "location", "label": "Luogo", "type": "TEXT", "required": false},
+      {"key": "externalId", "label": "ID esterno (sync)", "type": "TEXT", "required": false},
+      {"key": "allDay", "label": "Tutto il girono", "type": "BOOLEAN", "required": false},
+      {"key": "description", "label": "Descrizione", "type": "LONGTEXT", "required": false},
+      {"key": "calendarAccount", "label": "Calendario di origine", "type": "TEXT", "required": false}
+    ]},
+    {"key": "subscription", "label": "Abbonamento", "plural": "Abbonamenti", "icon": "repeat", "color": "#F97316", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "amount", "label": "Importo", "type": "CURRENCY", "required": false},
+      {"key": "interval", "label": "Frequenza", "type": "SELECT", "required": false, "options": [{"value": "monthly", "label": "Mensile"}, {"value": "yearly", "label": "Annuale"}]},
+      {"key": "renewalDate", "label": "Rinnovo", "type": "DATE", "required": false},
+      {"key": "status", "label": "Stato", "type": "STATUS", "required": false, "options": [{"value": "active", "label": "Attivo"}, {"value": "cancelled", "label": "Annullato"}]}
+    ]},
+    {"key": "invoice", "label": "Fattura", "plural": "Fatture", "icon": "receipt", "color": "#059669", "fields": [
+      {"key": "number", "label": "Numero", "type": "TEXT", "required": false},
+      {"key": "amount", "label": "Importo", "type": "CURRENCY", "required": false},
+      {"key": "status", "label": "Stato", "type": "STATUS", "required": false, "options": [{"value": "draft", "label": "Bozza"}, {"value": "sent", "label": "Inviata"}, {"value": "paid", "label": "Pagata"}, {"value": "overdue", "label": "Scaduta"}]},
+      {"key": "issueDate", "label": "Emissione", "type": "DATE", "required": false},
+      {"key": "dueDate", "label": "Scadenza", "type": "DATE", "required": false},
+      {"key": "company", "label": "Nome azienda", "type": "RELATION", "required": false},
+      {"key": "contact", "label": "Contatto (privato)", "type": "RELATION", "required": false},
+      {"key": "documentType", "label": "Tipo documento", "type": "SELECT", "required": false, "options": [{"value": "TD01", "label": "Fattura"}, {"value": "TD04", "label": "Nota di credito"}]},
+      {"key": "originalInvoice", "label": "Fattura rettificata", "type": "RELATION", "required": false},
+      {"key": "salesOrder", "label": "Ordine", "type": "RELATION", "required": false},
+      {"key": "paymentMethod", "label": "Modalità di pagamento", "type": "RELATION", "required": false},
+      {"key": "shippingCost", "label": "Spese di trasporto", "type": "CURRENCY", "required": false},
+      {"key": "subtotal", "label": "Imponibile", "type": "CURRENCY", "required": false},
+      {"key": "discountTotal", "label": "Sconto", "type": "CURRENCY", "required": false},
+      {"key": "total", "label": "Totale", "type": "CURRENCY", "required": false},
+      {"key": "vatTotal", "label": "IVA", "type": "CURRENCY", "required": false},
+      {"key": "notes", "label": "Note", "type": "LONGTEXT", "required": false},
+      {"key": "paymentTerms", "label": "Condizioni di pagamento", "type": "TEXT", "required": false},
+      {"key": "billingAddress", "label": "Indirizzo di fatturazione", "type": "LONGTEXT", "required": false}
+    ]},
+    {"key": "payment", "label": "Pagamento", "plural": "Pagamenti", "icon": "credit-card", "color": "#16A34A", "fields": [
+      {"key": "amount", "label": "Importo", "type": "CURRENCY", "required": true},
+      {"key": "method", "label": "Metodo", "type": "TEXT", "required": false},
+      {"key": "date", "label": "Data", "type": "DATE", "required": false}
+    ]},
+    {"key": "reminder", "label": "Promemoria", "plural": "Reminder", "icon": "bell", "color": "#EAB308", "fields": [
+      {"key": "title", "label": "Titolo", "type": "TEXT", "required": true},
+      {"key": "dueAt", "label": "Quando", "type": "DATETIME", "required": true},
+      {"key": "done", "label": "Completato", "type": "BOOLEAN", "required": false}
+    ]},
+    {"key": "supplier", "label": "Fornitore", "plural": "Fornitori", "icon": "truck", "color": "#78716C", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "vat", "label": "P. IVA", "type": "TEXT", "required": false},
+      {"key": "email", "label": "Email", "type": "EMAIL", "required": false},
+      {"key": "phone", "label": "Telefono", "type": "PHONE", "required": false},
+      {"key": "website", "label": "Sito web", "type": "URL", "required": false},
+      {"key": "address", "label": "Indirizzo", "type": "LONGTEXT", "required": false},
+      {"key": "notes", "label": "Note", "type": "LONGTEXT", "required": false}
+    ]},
+    {"key": "sales_order", "label": "Ordine di vendita", "plural": "Ordini di vendita", "icon": "clipboard-list", "color": "#0284C7", "fields": [
+      {"key": "subject", "label": "Soggetto", "type": "TEXT", "required": false},
+      {"key": "number", "label": "Ordine n.", "type": "TEXT", "required": false},
+      {"key": "company", "label": "Nome Azienda", "type": "RELATION", "required": false},
+      {"key": "contact", "label": "Nome Contatto", "type": "RELATION", "required": false},
+      {"key": "quote", "label": "Nome preventivo", "type": "RELATION", "required": false},
+      {"key": "status", "label": "Stato", "type": "STATUS", "required": true, "options": [{"value": "created", "label": "Creato"}, {"value": "confirmed", "label": "Confermato"}, {"value": "shipped", "label": "Spedito"}, {"value": "closed", "label": "Chiuso"}, {"value": "cancelled", "label": "Annullato"}]},
+      {"key": "orderDate", "label": "Data ordine", "type": "DATE", "required": false},
+      {"key": "paymentMethod", "label": "Modalità di pagamento", "type": "RELATION", "required": false},
+      {"key": "subtotal", "label": "Sub totale", "type": "CURRENCY", "required": false},
+      {"key": "shippingCost", "label": "Spese di trasporto", "type": "CURRENCY", "required": false},
+      {"key": "discountTotal", "label": "Sconto", "type": "CURRENCY", "required": false},
+      {"key": "vatTotal", "label": "IVA", "type": "CURRENCY", "required": false},
+      {"key": "total", "label": "Totale", "type": "CURRENCY", "required": false},
+      {"key": "notes", "label": "Note", "type": "LONGTEXT", "required": false},
+      {"key": "paymentTerms", "label": "Condizioni di pagamento", "type": "TEXT", "required": false},
+      {"key": "billingAddress", "label": "Indirizzo di fatturazione", "type": "LONGTEXT", "required": false},
+      {"key": "shippingAddress", "label": "Indirizzo di spedizione", "type": "LONGTEXT", "required": false}
+    ]},
+    {"key": "delivery_note", "label": "DDT", "plural": "DDT", "icon": "package-check", "color": "#7C3AED", "fields": [
+      {"key": "subject", "label": "Soggetto", "type": "TEXT", "required": false},
+      {"key": "number", "label": "DDT n.", "type": "TEXT", "required": false},
+      {"key": "company", "label": "Nome Azienda", "type": "RELATION", "required": false},
+      {"key": "salesOrder", "label": "Ordine di riferimento", "type": "RELATION", "required": false},
+      {"key": "date", "label": "Data", "type": "DATE", "required": false},
+      {"key": "status", "label": "Stato", "type": "STATUS", "required": false, "options": [{"value": "draft", "label": "Bozza"}, {"value": "shipped", "label": "Spedito"}, {"value": "delivered", "label": "Consegnato"}]},
+      {"key": "carrier", "label": "Vettore", "type": "TEXT", "required": false},
+      {"key": "shippingCost", "label": "Spese di trasporto", "type": "CURRENCY", "required": false},
+      {"key": "packages", "label": "Colli", "type": "INTEGER", "required": false},
+      {"key": "weight", "label": "Peso (kg)", "type": "DECIMAL", "required": false},
+      {"key": "notes", "label": "Note", "type": "LONGTEXT", "required": false},
+      {"key": "paymentTerms", "label": "Condizioni di pagamento", "type": "TEXT", "required": false},
+      {"key": "shippingAddress", "label": "Indirizzo di spedizione", "type": "LONGTEXT", "required": false},
+      {"key": "reason", "label": "Causale trasporto", "type": "TEXT", "required": false}
+    ]},
+    {"key": "visit_report", "label": "Report visita", "plural": "Report visite", "icon": "map-pin", "color": "#D97706", "fields": [
+      {"key": "subject", "label": "Oggetto", "type": "TEXT", "required": false},
+      {"key": "company", "label": "Azienda", "type": "RELATION", "required": false},
+      {"key": "contact", "label": "Contatto", "type": "RELATION", "required": false},
+      {"key": "date", "label": "Data visita", "type": "DATE", "required": false},
+      {"key": "outcome", "label": "Esito", "type": "LONGTEXT", "required": false},
+      {"key": "nextStep", "label": "Prossimo passo", "type": "TEXT", "required": false},
+      {"key": "assignee", "label": "Assegnato a", "type": "USER", "required": false}
+    ]},
+    {"key": "vat_rate", "label": "Aliquota IVA", "plural": "Aliquote IVA", "icon": "percent", "color": "#DC2626", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "rate", "label": "Aliquota %", "type": "PERCENT", "required": true},
+      {"key": "sdiNature", "label": "Natura SDI", "type": "TEXT", "required": false},
+      {"key": "isDefault", "label": "Predefinita", "type": "BOOLEAN", "required": false}
+    ]},
+    {"key": "payment_method", "label": "Modalità di pagamento", "plural": "Modalità di pagamento", "icon": "wallet", "color": "#0F766E", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "days", "label": "Giorni", "type": "INTEGER", "required": false},
+      {"key": "sdiCode", "label": "Codice SDI", "type": "TEXT", "required": false},
+      {"key": "notes", "label": "Note", "type": "LONGTEXT", "required": false}
+    ]},
+    {"key": "price_book", "label": "Listino", "plural": "Listini", "icon": "list-ordered", "color": "#4F46E5", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "currency", "label": "Valuta", "type": "TEXT", "required": false},
+      {"key": "validFrom", "label": "Valido da", "type": "DATE", "required": false},
+      {"key": "validTo", "label": "Valido fino a", "type": "DATE", "required": false},
+      {"key": "isDefault", "label": "Predefinito", "type": "BOOLEAN", "required": false}
+    ]},
+    {"key": "price_book_item", "label": "Riga di listino", "plural": "Righe di listino", "icon": "tag", "color": "#4338CA", "fields": [
+      {"key": "priceBook", "label": "Listino", "type": "RELATION", "required": false},
+      {"key": "product", "label": "Articolo", "type": "RELATION", "required": false},
+      {"key": "price", "label": "Prezzo", "type": "CURRENCY", "required": true},
+      {"key": "minQuantity", "label": "Quantità minima", "type": "DECIMAL", "required": false}
+    ]},
+    {"key": "service_contract", "label": "Contratto di servizio", "plural": "Contratti di servizio", "icon": "shield-check", "color": "#0369A1", "fields": [
+      {"key": "subject", "label": "Oggetto", "type": "TEXT", "required": false},
+      {"key": "company", "label": "Azienda", "type": "RELATION", "required": false},
+      {"key": "startDate", "label": "Inizio", "type": "DATE", "required": false},
+      {"key": "endDate", "label": "Fine", "type": "DATE", "required": false},
+      {"key": "status", "label": "Stato", "type": "STATUS", "required": false, "options": [{"value": "active", "label": "In corso"}, {"value": "expiring", "label": "In scadenza"}, {"value": "expired", "label": "Scaduto"}, {"value": "terminated", "label": "Risolto"}]},
+      {"key": "slaType", "label": "Tipo SLA", "type": "SELECT", "required": false, "options": [{"value": "hours", "label": "Ore"}, {"value": "incidents", "label": "Numero interventi"}, {"value": "none", "label": "Nessuno"}]},
+      {"key": "slaHours", "label": "Ore SLA", "type": "DECIMAL", "required": false},
+      {"key": "usedHours", "label": "Ore consumate", "type": "DECIMAL", "required": false},
+      {"key": "responseHours", "label": "Tempo di risposta (h)", "type": "DECIMAL", "required": false},
+      {"key": "value", "label": "Valore", "type": "CURRENCY", "required": false}
+    ]},
+    {"key": "asset", "label": "Asset", "plural": "Asset", "icon": "cpu", "color": "#475569", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "company", "label": "Cliente", "type": "RELATION", "required": false},
+      {"key": "product", "label": "Articolo", "type": "RELATION", "required": false},
+      {"key": "serial", "label": "Numero di serie", "type": "TEXT", "required": false},
+      {"key": "installedAt", "label": "Installato il", "type": "DATE", "required": false},
+      {"key": "warrantyUntil", "label": "Garanzia fino a", "type": "DATE", "required": false},
+      {"key": "status", "label": "Stato", "type": "STATUS", "required": false, "options": [{"value": "active", "label": "Attivo"}, {"value": "maintenance", "label": "In manutenzione"}, {"value": "dismissed", "label": "Dismesso"}]}
+    ]},
+    {"key": "project_task", "label": "Compito di progetto", "plural": "Compiti di progetto", "icon": "list-checks", "color": "#0D9488", "fields": [
+      {"key": "title", "label": "Titolo", "type": "TEXT", "required": true},
+      {"key": "project", "label": "Progetto", "type": "RELATION", "required": false},
+      {"key": "status", "label": "Stato", "type": "STATUS", "required": false, "options": [{"value": "todo", "label": "Da fare"}, {"value": "doing", "label": "In corso"}, {"value": "blocked", "label": "Bloccato"}, {"value": "done", "label": "Fatto"}]},
+      {"key": "assignee", "label": "Assegnatario", "type": "USER", "required": false},
+      {"key": "startDate", "label": "Inizio", "type": "DATE", "required": false},
+      {"key": "dueDate", "label": "Scadenza", "type": "DATE", "required": false},
+      {"key": "estimatedHours", "label": "Ore stimate", "type": "DECIMAL", "required": false},
+      {"key": "progress", "label": "Avanzamento", "type": "PERCENT", "required": false}
+    ]},
+    {"key": "project_template", "label": "Template progettuale", "plural": "Templates progettuali", "icon": "layout-template", "color": "#059669", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "description", "label": "Descrizione", "type": "LONGTEXT", "required": false},
+      {"key": "tasks", "label": "Compiti", "type": "JSON", "required": false}
+    ]},
+    {"key": "time_entry", "label": "Time tracker", "plural": "Time tracker", "icon": "timer", "color": "#CA8A04", "fields": [
+      {"key": "description", "label": "Descrizione", "type": "TEXT", "required": true},
+      {"key": "user", "label": "Utente", "type": "USER", "required": false},
+      {"key": "date", "label": "Data", "type": "DATE", "required": true},
+      {"key": "hours", "label": "Ore", "type": "DECIMAL", "required": true},
+      {"key": "billable", "label": "Fatturabile", "type": "SELECT", "required": false, "options": [{"value": "yes", "label": "Si'"}, {"value": "no", "label": "No"}]},
+      {"key": "hourlyRate", "label": "Tariffa oraria", "type": "CURRENCY", "required": false},
+      {"key": "project", "label": "Progetto", "type": "RELATION", "required": false},
+      {"key": "ticket", "label": "Ticket", "type": "RELATION", "required": false}
+    ]},
+    {"key": "marketing_list", "label": "Lista marketing", "plural": "Liste marketing", "icon": "users", "color": "#DB2777", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "description", "label": "Descrizione", "type": "LONGTEXT", "required": false},
+      {"key": "kind", "label": "Tipo", "type": "SELECT", "required": false, "options": [{"value": "static", "label": "Statica"}, {"value": "dynamic", "label": "Dinamica"}]},
+      {"key": "filter", "label": "Filtro", "type": "JSON", "required": false}
+    ]},
+    {"key": "email_template", "label": "Modello email", "plural": "Modelli email", "icon": "mail", "color": "#BE185D", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "subject", "label": "Oggetto", "type": "TEXT", "required": false},
+      {"key": "body", "label": "Corpo", "type": "RICHTEXT", "required": false},
+      {"key": "objectKey", "label": "Modulo di riferimento", "type": "TEXT", "required": false}
+    ]},
+    {"key": "campaign", "label": "Campagna", "plural": "Campagne", "icon": "megaphone", "color": "#E11D48", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "channel", "label": "Canale", "type": "SELECT", "required": false, "options": [{"value": "email", "label": "Email"}, {"value": "telemarketing", "label": "Telemarketing"}]},
+      {"key": "status", "label": "Stato", "type": "STATUS", "required": false, "options": [{"value": "draft", "label": "Bozza"}, {"value": "scheduled", "label": "Programmata"}, {"value": "sending", "label": "In invio"}, {"value": "sent", "label": "Inviata"}, {"value": "cancelled", "label": "Annullata"}]},
+      {"key": "list", "label": "Lista marketing", "type": "RELATION", "required": false},
+      {"key": "template", "label": "Modello Email", "type": "RELATION", "required": false},
+      {"key": "scheduledAt", "label": "Programmata per", "type": "DATETIME", "required": false},
+      {"key": "budget", "label": "Budget", "type": "CURRENCY", "required": false},
+      {"key": "sentCount", "label": "Inviate", "type": "INTEGER", "required": false},
+      {"key": "openCount", "label": "Aperture", "type": "INTEGER", "required": false},
+      {"key": "clickCount", "label": "Click", "type": "INTEGER", "required": false}
+    ]},
+    {"key": "goal", "label": "Obiettivo", "plural": "Obiettivi", "icon": "flag", "color": "#9333EA", "fields": [
+      {"key": "name", "label": "Nome", "type": "TEXT", "required": true},
+      {"key": "owner", "label": "Responsabile", "type": "USER", "required": false},
+      {"key": "metric", "label": "Metrica", "type": "SELECT", "required": false, "options": [{"value": "revenue", "label": "Fatturato"}, {"value": "opportunities", "label": "Opportunita'"}, {"value": "leads", "label": "Lead"}, {"value": "custom", "label": "Personalizzata"}]},
+      {"key": "target", "label": "Obiettivo", "type": "DECIMAL", "required": false},
+      {"key": "current", "label": "Attuale", "type": "DECIMAL", "required": false},
+      {"key": "periodStart", "label": "Da", "type": "DATE", "required": false},
+      {"key": "periodEnd", "label": "A", "type": "DATE", "required": false}
+    ]}
+  ],
+  "workflows": {
+    "lead-qualified": "Lead qualificato → crea Opportunità",
+    "opportunity-won": "Opportunità vinta → Progetto + Fattura",
+    "project-deadline": "Progetto creato → reminder scadenza",
+    "task-due": "Attività con scadenza → reminder + evento",
+    "ticket-urgent": "Ticket urgente → escalation",
+    "invoice-overdue": "Fatture scadute (giornaliero)",
+    "subscription-renewal": "Rinnovo abbonamento tra 7 giorni",
+    "contract-expiring": "Contratto in scadenza (30 giorni)",
+    "quote-accepted": "Preventivo accettato → Contratto",
+    "opportunity-lost": "Opportunità persa → analisi",
+    "contact-welcome": "Benvenuto nuovo contatto",
+    "invoice-due": "Nuova fattura → reminder pagamento"
+  },
+  "reports": {
+    "ticket-open-by-month": "TICKET - Aperti per mese (ultimi 12 mesi)",
+    "ticket-open-by-assignee": "TICKET - Non chiusi per assegnatario",
+    "ticket-days-to-close": "TICKET - Giorni medi per chiusura (ultimi 12 mesi)",
+    "opportunity-by-stage": "OPPORTUNITA' - Numero e valore per stadio",
+    "opportunity-stage-by-month": "OPPORTUNITA' - Stadio per mese di chiusura attesa",
+    "lead-by-source": "LEAD - Per fonte"
+  },
+  "pdfTemplates": ["quote-default", "sales_order-default", "delivery_note-default", "invoice-default"],
+  "records": {
+    "vat_rate": ["IVA 22%", "IVA 10%", "IVA 5%", "IVA 4%", "Esente art. 10", "Non imponibile art. 8", "Reverse charge"],
+    "payment_method": ["Rimessa diretta", "Bonifico 30 gg", "Bonifico 60 gg", "Bonifico 30 gg fine mese", "RiBa 60 gg", "Carta di credito"]
+  }
+}
