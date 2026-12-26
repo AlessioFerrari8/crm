@@ -1,6 +1,7 @@
 package it.northleap.backend.controllers;
 
 import it.northleap.backend.dtos.*;
+import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.security.AuthCookieService;
 import it.northleap.backend.security.IssuedTokens;
 import it.northleap.backend.security.UserPrincipal;
@@ -16,6 +17,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -86,20 +88,20 @@ public class AuthController {
 
     @PostMapping("/mfa/setup")
     public ResponseEntity<MfaSetupResponse> setupMfa(@AuthenticationPrincipal UserPrincipal userPrincipal) {
-        return ResponseEntity.ok(mfaService.setup(userPrincipal.getUser().getId()));
+        return ResponseEntity.ok(mfaService.setup(userId(userPrincipal)));
     }
 
     // i dieci codici di recupero si vedono qui, una volta sola
     @PostMapping("/mfa/activate")
     public ResponseEntity<List<String>> activateMfa(@AuthenticationPrincipal UserPrincipal userPrincipal,
                                                     @Valid @RequestBody MfaCodeDto dto) {
-        return ResponseEntity.ok(mfaService.activate(userPrincipal.getUser().getId(), dto.code()));
+        return ResponseEntity.ok(mfaService.activate(userId(userPrincipal), dto.code()));
     }
 
     @DeleteMapping("/mfa")
     public ResponseEntity<Void> disableMfa(@AuthenticationPrincipal UserPrincipal userPrincipal,
                                            @Valid @RequestBody MfaDisableDto dto) {
-        mfaService.disable(userPrincipal.getUser().getId(), dto.password());
+        mfaService.disable(userId(userPrincipal), dto.password());
         return ResponseEntity.noContent().build();
     }
 
@@ -147,6 +149,14 @@ public class AuthController {
         h.add(HttpHeaders.SET_COOKIE, authCookieService.accessTokenCookie(tokens.accessToken()).toString());
         h.add(HttpHeaders.SET_COOKIE, authCookieService.refreshTokenCookie(tokens.refreshToken()).toString());
         return h;
+    }
+
+    // null = richiesta con X-Api-Key: una chiave non ha né password né secondo fattore
+    private static UUID userId(UserPrincipal principal) {
+        if (principal == null) {
+            throw new BadRequestException("Questo endpoint richiede un utente autenticato via JWT, non una API key");
+        }
+        return principal.getUser().getId();
     }
 
     private ResponseEntity<AuthResponse> withTokenCookies(IssuedTokens tokens) {

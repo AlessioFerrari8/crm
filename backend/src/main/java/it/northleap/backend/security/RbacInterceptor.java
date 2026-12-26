@@ -5,8 +5,10 @@ import it.northleap.backend.services.RbacService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 // Equivalente Spring del RbacGuard NestJS: legge @RequirePerm sul metodo, risolve l'Actor
@@ -32,7 +34,7 @@ public class RbacInterceptor implements HandlerInterceptor {
 
         Actor actor = (Actor) request.getAttribute(Actor.REQUEST_ATTRIBUTE);
         if (actor == null) {
-            throw new RbacDeniedException();
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Accesso richiesto");
         }
 
         RbacService.Resolution resolution = rbacService.resolve(actor.roleIds(), requirePerm.resource(), requirePerm.action());

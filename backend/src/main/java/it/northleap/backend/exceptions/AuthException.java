@@ -20,26 +20,15 @@ import java.util.Map;
 @Order(0)
 public class AuthException {
 
-    // gestione con credenziali non valide e ritorno di status non autorizzato
-    @ExceptionHandler({BadCredentialsException.class, UsernameNotFoundException.class})
+    // gestione con credenziali non valide e ritorno di status non autorizzato. Un utente disattivato riceve la stessa
+    // risposta: "User disabled" confermava che l'account esiste e che la password era giusta
+    @ExceptionHandler({BadCredentialsException.class, UsernameNotFoundException.class, DisabledException.class})
     public ResponseEntity<Map<String, Object>> handleBadCredential(Exception ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
                 Map.of(
                         "timestamp", Instant.now().toString(),
                         "status", 401,
                         "message", "Invalid credentials"
-                )
-        );
-    }
-
-    // per accessi da evitare e cosi via
-    @ExceptionHandler(DisabledException.class)
-    public ResponseEntity<Map<String, Object>> handleDisabled(DisabledException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
-                Map.of(
-                        "timestamp", Instant.now().toString(),
-                        "status", 403,
-                        "message", "User disabled"
                 )
         );
     }
