@@ -4,6 +4,7 @@ import { TimeScale } from 'chart.js';
 import { TimeService } from '../../services/time.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
+import { I18nService } from '../../services/i18n';
 
 
 // il cronometro nella topbar. Il valore è now - startedAt ricalcolato chiaramente ad ogni tick, non un contatore che incrementa:
@@ -14,6 +15,7 @@ import { interval } from 'rxjs';
   templateUrl: './time-tracker.html'
 })
 export class TimeTracker {
+  protected readonly i18n = inject(I18nService);
   protected readonly time = inject(TimeService);
   protected readonly destroyRef = inject(DestroyRef);
   protected readonly now = signal(Date.now());

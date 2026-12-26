@@ -4,7 +4,7 @@
       <div class="flex items-center gap-2 border-b border-base-300 px-3">
         <lucide-icon [img]="SearchIcon" [size]="16" class="opacity-50 shrink-0" />
         <input #paletteInput class="w-full bg-transparent outline-none py-3 text-sm"
-               placeholder="i18n.t('palette.placeholder)"
+               [placeholder]="i18n.t('palette.placeholder')"
                [value]="query()" (input)="query.set($any($event.target).value)"
                (keydown)="onInputKeydown($event)" />
         <kbd class="kbd kbd-xs">Esc</kbd>

@@ -15,7 +15,8 @@ export class I18nTitleStrategy extends TitleStrategy {
     super();
     effect(() => {
       this.i18n.lang();
-      this.apply();
+      // senza chiave il titolo lo ha scritto la pagina (es. la lista record): non va sovrascritto
+      if (this.key) this.apply();
     });
   }
 

@@ -12,6 +12,7 @@ const MIN_WIDTH = 64;        // rail con sole icone
 const MAX_WIDTH = 200;
 const EXPANDED_WIDTH = 184;  // larghezza "comoda" con le etichette, usata da toggle e snap
 const LABEL_THRESHOLD = 150; // oltre questa larghezza ricompaiono le etichette
+const PHONE_WIDTH = 256;     // sotto lg la sidebar e' un overlay: larghezza fissa, sempre con le etichette
 const KEY_STEP = 16;         // di quanto si muove la larghezza con le frecce
 const STORAGE_KEY = 'sidebar-width';
 
@@ -58,7 +59,11 @@ export class Sidebar {
   // grandezza, cambiata direttamente tramite il signal
   protected readonly width: WritableSignal<number> = signal(readInitialWidth());
   protected readonly dragging: WritableSignal<boolean> = signal(false);
-  protected readonly showLabels = computed(() => this.width() >= LABEL_THRESHOLD);
+  // sotto il breakpoint lg la larghezza salvata (anche il rail di sole icone) non vale
+  private readonly smallScreen = window.matchMedia?.('(max-width: 1023px)');
+  protected readonly isSmall: WritableSignal<boolean> = signal(this.smallScreen?.matches ?? false);
+  protected readonly showLabels = computed(() => this.isSmall() || this.width() >= LABEL_THRESHOLD);
+  protected readonly panelWidth = computed(() => (this.isSmall() ? PHONE_WIDTH : this.width()));
 
   // stato interno del drag
   private startX = 0;
@@ -79,6 +84,10 @@ export class Sidebar {
     this.objectTypeService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     // se il componente muore durante un drag, pulisco listener e stili sul body
     this.destroyRef.onDestroy(() => this.teardown());
+
+    const onBreakpoint = (e: MediaQueryListEvent) => this.isSmall.set(e.matches);
+    this.smallScreen?.addEventListener('change', onBreakpoint);
+    this.destroyRef.onDestroy(() => this.smallScreen?.removeEventListener('change', onBreakpoint));
   }
 
   // inizio del drag. Uso i Pointer Events + setPointerCapture: cosi' il drag funziona anche con
@@ -178,6 +187,13 @@ export class Sidebar {
     this.asideEl = undefined;
     this.renderer.removeStyle(document.body, 'user-select');
     this.renderer.removeStyle(document.body, 'cursor');
+  }
+
+  // su telefono, dopo aver scelto una voce l'overlay si richiude
+  protected closeOnNavigate(event: Event): void {
+    if (!(event.target as HTMLElement).closest('a, img')) return;
+    const toggle = document.getElementById('app-drawer') as HTMLInputElement | null;
+    if (toggle) toggle.checked = false;
   }
 
   // metodo che torna alla dashboard

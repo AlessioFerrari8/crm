@@ -73,7 +73,7 @@ export class QuickCreate {
           this.saving.set(false);
           this.open.set(false);
           this.selected.set(null);
-          this.toasts.success(`${obj.label} creato`);
+          this.toasts.success(this.i18n.t('quick.created', { label: obj.label }));
           // si va sul dettaglio: il resto dei campi si compila lì
           this.router.navigate(['/o', obj.key, created.id]);
         },

@@ -1,7 +1,8 @@
-<label for="app-drawer" class="drawer-overlay"></label>
+<label for="app-drawer" class="drawer-overlay" [attr.aria-label]="i18n.t('sidebar.closeMenu')"></label>
 <aside
   class="bg-base-100 border-r border-base-300 min-h-full flex flex-col relative"
-  [style.width.px]="width()"
+  [style.width.px]="panelWidth()"
+  (click)="closeOnNavigate($event)"
   [style.transition]="dragging() ? 'none' : 'width 0.15s ease-out'"
   [class.select-none]="dragging()"
 >
@@ -9,12 +10,13 @@
   <div class="flex items-center justify-center p-2 cursor-pointer">
     <img
       src="logo_minimale_con_bussola_stilizzata-removebg-preview.png"
-      alt="i18n.t('sidebar.logoAlt')"
+      [alt]="i18n.t('sidebar.logoAlt')"
       [class]="showLabels() ? 'w-32' : 'w-10'"
       (click)="toDashboard()"
     />
   </div>
 
+  <nav class="flex flex-col flex-1" [attr.aria-label]="i18n.t('sidebar.navAria')">
   <ul class="menu px-1 gap-1 w-full">
     @for (obj of objects() ?? []; track obj.id) {
       @if (obj.enabled) {
@@ -22,11 +24,12 @@
           <a
             [routerLink]="['/o', obj.key]"
             routerLinkActive="active"
-            class="rounded-sm"
+            class="rounded-sm max-lg:min-h-11"
             [class.justify-center]="!showLabels()"
             [title]="obj.pluralLabel"
+            [attr.aria-label]="showLabels() ? null : obj.pluralLabel"
           >
-            <lucide-icon [img]="iconFor(obj)" [size]="22" [style.color]="obj.color" />
+            <lucide-icon aria-hidden="true" [img]="iconFor(obj)" [size]="22" [style.color]="obj.color" />
             @if (showLabels()) {
               <span class="truncate">{{ obj.pluralLabel }}</span>
             }
@@ -40,121 +43,131 @@
     <a
       routerLink="/dashboards"
       routerLinkActive="active"
-      class="btn btn-ghost btn-sm rounded-sm w-full gap-2"
+      class="btn btn-ghost btn-sm rounded-sm w-full gap-2 max-lg:min-h-11"
       [class.justify-center]="!showLabels()"
       [class.justify-start]="showLabels()"
-      title="i18n.t('palette.nav.dashboard')"
+      [title]="i18n.t('palette.nav.dashboard')"
+      [attr.aria-label]="showLabels() ? null : i18n.t('palette.nav.dashboard')"
     >
-      <lucide-icon [img]="DashboardsIcon" [size]="20" />
+      <lucide-icon aria-hidden="true" [img]="DashboardsIcon" [size]="20" />
       @if(showLabels()) {
-        <span>{{ i18n.t('palette.nav.dashboard') }}</span>
+        <span class="text-left">{{ i18n.t('palette.nav.dashboard') }}</span>
       }
     </a>
 
     <a
       routerLink="/reports"
       routerLinkActive="active"
-      class="btn btn-ghost btn-sm rounded-sm w-full gap-2"
+      class="btn btn-ghost btn-sm rounded-sm w-full gap-2 max-lg:min-h-11"
       [class.justify-center]="!showLabels()"
       [class.justify-start]="showLabels()"
-      title="i18n.t('nav.reports')"
+      [title]="i18n.t('nav.reports')"
+      [attr.aria-label]="showLabels() ? null : i18n.t('nav.reports')"
     >
-      <lucide-icon [img]="ReportsIcon" [size]="20" />
+      <lucide-icon aria-hidden="true" [img]="ReportsIcon" [size]="20" />
       @if(showLabels()) {
-        <span>{{ i18n.t('nav.reports') }}</span>
+        <span class="text-left">{{ i18n.t('nav.reports') }}</span>
       }
     </a>
 
     <a
       routerLink="/e-invoices"
       routerLinkActive="active"
-      class="btn btn-ghost btn-sm rounded-sm w-full gap-2"
+      class="btn btn-ghost btn-sm rounded-sm w-full gap-2 max-lg:min-h-11"
       [class.justify-center]="!showLabels()"
       [class.justify-start]="showLabels()"
-      title="i18n.t('nav.einvoices')"
+      [title]="i18n.t('nav.einvoices')"
+      [attr.aria-label]="showLabels() ? null : i18n.t('nav.einvoices')"
     >
-      <lucide-icon [img]="EInvoicesIcon" [size]="20" />
+      <lucide-icon aria-hidden="true" [img]="EInvoicesIcon" [size]="20" />
       @if(showLabels()) {
-        <span>{{ i18n.t('nav.einvoices') }}</span>
+        <span class="text-left">{{ i18n.t('nav.einvoices') }}</span>
       }
     </a>
 
     <a
       routerLink="/campaigns"
       routerLinkActive="active"
-      class="btn btn-ghost btn-sm rounded-sm w-full gap-2"
+      class="btn btn-ghost btn-sm rounded-sm w-full gap-2 max-lg:min-h-11"
       [class.justify-center]="!showLabels()"
       [class.justify-start]="showLabels()"
-      title="Campagne"
+      [title]="i18n.t('nav.campaigns')"
+      [attr.aria-label]="showLabels() ? null : i18n.t('nav.campaigns')"
     >
-      <lucide-icon [img]="CampaingsIcon" [size]="20" />
+      <lucide-icon aria-hidden="true" [img]="CampaingsIcon" [size]="20" />
       @if(showLabels()) {
-        <span>Campagne</span>
+        <span class="text-left">{{ i18n.t('nav.campaigns') }}</span>
       }
     </a>
 
     <a
       routerLink="/duplicates"
       routerLinkActive="active"
-      class="btn btn-ghost btn-sm rounded-sm w-full gap-2"
+      class="btn btn-ghost btn-sm rounded-sm w-full gap-2 max-lg:min-h-11"
       [class.justify-center]="!showLabels()"
       [class.justify-start]="showLabels()"
-      title="Duplicati"
+      [title]="i18n.t('nav.duplicates')"
+      [attr.aria-label]="showLabels() ? null : i18n.t('nav.duplicates')"
     >
-      <lucide-icon [img]="ReportsIcon" [size]="20" />
+      <lucide-icon aria-hidden="true" [img]="ReportsIcon" [size]="20" />
       @if(showLabels()) {
-        <span>Duplicati</span>
+        <span class="text-left">{{ i18n.t('nav.duplicates') }}</span>
       }
     </a>
 
     <a
       routerLink="/calendar"
       routerLinkActive="active"
-      class="btn btn-ghost btn-sm rounded-sm w-full gap-2"
+      class="btn btn-ghost btn-sm rounded-sm w-full gap-2 max-lg:min-h-11"
       [class.justify-center]="!showLabels()"
       [class.justify-start]="showLabels()"
-      title="Calendario"
+      [title]="i18n.t('sidebar.calendar')"
+      [attr.aria-label]="showLabels() ? null : i18n.t('sidebar.calendar')"
     >
-      <lucide-icon [img]="CalendarIcon" [size]="20" />
+      <lucide-icon aria-hidden="true" [img]="CalendarIcon" [size]="20" />
       @if (showLabels()) {
-        <span>Calendario</span>
+        <span class="text-left">{{ i18n.t('sidebar.calendar') }}</span>
       }
     </a>
     <a
       routerLink="/charts"
       routerLinkActive="active"
-      class="btn btn-ghost btn-sm rounded-sm w-full gap-2"
+      class="btn btn-ghost btn-sm rounded-sm w-full gap-2 max-lg:min-h-11"
       [class.justify-center]="!showLabels()"
       [class.justify-start]="showLabels()"
-      title="Grafici"
+      [title]="i18n.t('sidebar.charts')"
+      [attr.aria-label]="showLabels() ? null : i18n.t('sidebar.charts')"
     >
-      <lucide-icon [img]="ChartsIcon" [size]="20" />
+      <lucide-icon aria-hidden="true" [img]="ChartsIcon" [size]="20" />
       @if (showLabels()) {
-        <span>Grafici</span>
+        <span class="text-left">{{ i18n.t('sidebar.charts') }}</span>
       }
     </a>
     <a
       routerLink="/settings"
       routerLinkActive="active"
-      class="btn btn-ghost btn-sm rounded-sm w-full gap-2"
+      class="btn btn-ghost btn-sm rounded-sm w-full gap-2 max-lg:min-h-11"
       [class.justify-center]="!showLabels()"
       [class.justify-start]="showLabels()"
-      title="Impostazioni"
+      [title]="i18n.t('sidebar.settings')"
+      [attr.aria-label]="showLabels() ? null : i18n.t('sidebar.settings')"
     >
-      <lucide-icon [img]="SettingsIcon" [size]="20" />
+      <lucide-icon aria-hidden="true" [img]="SettingsIcon" [size]="20" />
       @if (showLabels()) {
-        <span>Impostazioni</span>
+        <span class="text-left">{{ i18n.t('sidebar.settings') }}</span>
       }
     </a>
   </div>
 
+  </nav>
+
   <!-- maniglia di resize: trascina per allargare/stringere, doppio click per il toggle, frecce da tastiera -->
   <div
-    class="absolute top-0 right-0 h-full w-1.5 cursor-col-resize hover:bg-primary/40 focus-visible:bg-primary/60 outline-none touch-none"
+    class="max-lg:hidden absolute top-0 right-0 h-full w-1.5 cursor-col-resize hover:bg-primary/40 focus-visible:bg-primary/60 outline-none touch-none"
     [class.bg-primary]="dragging()"
     role="separator"
     aria-orientation="vertical"
-    aria-label="Ridimensiona sidebar"
+    [attr.aria-label]="i18n.t('sidebar.resizeAria')"
     tabindex="0"
     [attr.aria-valuemin]="MIN_WIDTH"
     [attr.aria-valuemax]="MAX_WIDTH"
