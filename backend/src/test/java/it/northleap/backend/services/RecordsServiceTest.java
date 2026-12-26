@@ -76,7 +76,8 @@ class RecordsServiceTest {
     void setUp() {
         service = new RecordsService(objectTypeRepository, recordRepository, recordLinkRepository,
                 new RecordValidator(), recordQueryService, rbacService, auditService, events,
-                documentNumberService, relationTitleService, documentLockGuard);
+                documentNumberService, relationTitleService, documentLockGuard,
+                new RecordAccessService(recordRepository, rbacService));
         objectType = new ObjectType();
         objectType.setId(UUID.randomUUID());
         objectType.setKey("lead");

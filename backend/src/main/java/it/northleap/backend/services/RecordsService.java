@@ -53,22 +53,24 @@ public class RecordsService {
     private final DocumentNumberService documentNumberService;
     private final RelationTitleService relationTitleService;
     private final DocumentLockGuard documentLockGuard;
+    private final RecordAccessService recordAccess;
 
     public RecordQueryResponse query(Actor actor, String key, QueryRecordsDto q) {
-        PermScope scope = authorize(actor, key, PermAction.READ);
+        PermScope scope = recordAccess.authorize(actor, key, PermAction.READ);
         ObjectType obj = objectOrThrow(key);
-        UUID ownerScopeId = actor.type() == ActorType.USER ? actor.id() : null;
 
-        RecordQueryService.QueryResult result = recordQueryService.query(obj, q, scope, ownerScopeId);
+        RecordQueryService.QueryResult result = recordQueryService.query(obj, q, scope,
+                RecordAccessService.ownerFilter(actor, scope));
         return new RecordQueryResponse(result.items(), result.total(), result.page(), result.pageSize(), obj,
                 relationTitleService.titlesFor(obj, result.items()));
     }
 
     public RecordDetailResponse findOne(Actor actor, String key, UUID id) {
         ObjectType obj = objectOrThrow(key);
-        authorize(actor, key, PermAction.READ);
+        PermScope scope = recordAccess.authorize(actor, key, PermAction.READ);
         Record record = recordRepository.findByIdAndIsDeletedFalse(id)
                 .filter(r -> r.getObjectType().getId().equals(obj.getId()))
+                .filter(r -> RecordAccessService.inScope(actor, scope, r))
                 .orElseThrow(() -> new NotFoundException("Record non trovato"));
         // i link verso/da record cestinati restano a DB ma non si mostrano (vedi RecordLinkRepository)
         List<RecordLink> outgoing = recordLinkRepository.findBySource_IdAndTarget_IsDeletedFalse(id);
@@ -78,7 +80,7 @@ public class RecordsService {
 
     @Transactional
     public Record create(Actor actor, String key, UpsertRecordDto dto, String ip) {
-        PermScope scope = authorize(actor, key, PermAction.WRITE);
+        PermScope scope = recordAccess.authorize(actor, key, PermAction.WRITE);
         ObjectType obj = objectOrThrow(key);
         Map<String, Object> data = recordValidator.validate(obj.getFields(), dto.getData());
         assertUniqueConstraints(obj, data, null);
@@ -118,7 +120,7 @@ public class RecordsService {
 
     @Transactional
     public Record update(Actor actor, String key, UUID id, UpsertRecordDto dto, String ip) {
-        PermScope scope = authorize(actor, key, PermAction.WRITE);
+        PermScope scope = recordAccess.authorize(actor, key, PermAction.WRITE);
         ObjectType obj = objectOrThrow(key);
         Record existing = recordRepository.findByIdAndIsDeletedFalse(id)
                 .filter(r -> r.getObjectType().getId().equals(obj.getId()))
@@ -148,7 +150,7 @@ public class RecordsService {
 
     @Transactional
     public void remove(Actor actor, String key, UUID id, String ip) {
-        PermScope scope = authorize(actor, key, PermAction.WRITE);
+        PermScope scope = recordAccess.authorize(actor, key, PermAction.WRITE);
         ObjectType obj = objectOrThrow(key);
         Record existing = recordRepository.findByIdAndIsDeletedFalse(id)
                 .filter(r -> r.getObjectType().getId().equals(obj.getId()))
@@ -168,7 +170,7 @@ public class RecordsService {
 
     @Transactional
     public BulkResult bulk(Actor actor, String key, BulkRecordsRequest req, String ip) {
-        PermScope scope = authorize(actor, key, PermAction.WRITE);
+        PermScope scope = recordAccess.authorize(actor, key, PermAction.WRITE);
         ObjectType obj = objectOrThrow(key);
         // tetto anti-abuso: oltre 500 id il resto viene scartato. Il numero scartato torna nella
         // risposta (BulkResult.skipped) invece di sparire, altrimenti chi chiama con 600 id vede
@@ -179,10 +181,10 @@ public class RecordsService {
             log.warn("bulk su '{}': ricevuti {} id, tetto {} - {} scartati", key, req.getIds().size(),
                     MAX_BULK_IDS, skipped);
         }
-        boolean ownScope = scope == PermScope.OWN && actor.type() == ActorType.USER;
+        UUID ownerId = RecordAccessService.ownerFilter(actor, scope);
 
-        List<Record> records = ownScope
-                ? recordRepository.findByIdInAndObjectType_IdAndOwnerIdAndIsDeletedFalse(ids, obj.getId(), actor.id())
+        List<Record> records = ownerId != null
+                ? recordRepository.findByIdInAndObjectType_IdAndOwnerIdAndIsDeletedFalse(ids, obj.getId(), ownerId)
                 : recordRepository.findByIdInAndObjectType_IdAndIsDeletedFalse(ids, obj.getId());
 
         // anche in bulk: una sola fattura trasmessa blocca tutta l'operazione, meglio di un "fatto" parziale
@@ -218,11 +220,12 @@ public class RecordsService {
 
     // cestino: gli ultimi 50 record soft-deleted del tipo (sotto scope OWN solo i propri)
     public List<Record> trash(Actor actor, String key) {
-        PermScope scope = authorize(actor, key, PermAction.READ);
+        PermScope scope = recordAccess.authorize(actor, key, PermAction.READ);
         ObjectType obj = objectOrThrow(key);
-        if (scope == PermScope.OWN && actor.type() == ActorType.USER) {
+        UUID ownerId = RecordAccessService.ownerFilter(actor, scope);
+        if (ownerId != null) {
             return recordRepository.findTop50ByObjectType_IdAndOwnerIdAndIsDeletedTrueOrderByUpdatedAtDesc(
-                    obj.getId(), actor.id());
+                    obj.getId(), ownerId);
         }
         return recordRepository.findTop50ByObjectType_IdAndIsDeletedTrueOrderByUpdatedAtDesc(obj.getId());
     }
@@ -231,7 +234,7 @@ public class RecordsService {
     // ripristinare non è creare (i workflow "record.created" non devono riscattare)
     @Transactional
     public Record restore(Actor actor, String key, UUID id, String ip) {
-        PermScope scope = authorize(actor, key, PermAction.WRITE);
+        PermScope scope = recordAccess.authorize(actor, key, PermAction.WRITE);
         ObjectType obj = objectOrThrow(key);
         Record record = recordRepository.findById(id)
                 .filter(Record::isDeleted)
@@ -260,8 +263,8 @@ public class RecordsService {
         for (ObjectType t : objectTypeRepository.findAll()) {
             RbacService.Resolution res = rbacService.resolve(actor.roleIds(), t.getKey(), PermAction.READ);
             if (!res.allowed()) continue;
-            // sotto scope OWN la ricerca non deve esporre i titoli dei record altrui
-            if (res.scope() == PermScope.OWN && actor.type() == ActorType.USER) own.add(t.getId());
+            // sotto scope OWN la ricerca non deve esporre i titoli dei record altrui, nemmeno a una API key
+            if (res.scope() == PermScope.OWN) own.add(t.getId());
             else all.add(t.getId());
         }
 
@@ -298,8 +301,10 @@ public class RecordsService {
     }
 
     private UUID resolveOwnerId(Actor actor, PermScope scope, UUID requestedOwnerId, UUID currentOwnerId) {
-        if (scope == PermScope.OWN && actor.type() == ActorType.USER) {
-            return actor.id();
+        if (scope == PermScope.OWN) {
+            // una API key non è una persona: quello che crea nasce senza proprietario, come con scope ALL, ma con OWN
+            // non può intestarlo a nessuno
+            return actor.type() == ActorType.USER ? actor.id() : currentOwnerId;
         }
         if (requestedOwnerId != null) {
             return requestedOwnerId;
@@ -310,21 +315,11 @@ public class RecordsService {
         return actor.type() == ActorType.USER ? actor.id() : null;
     }
 
-    // Enforcement record-level dello scope OWN: un attore USER con permesso solo OWN può agire
-    // solo sui propri record. Per scope ALL/TEAM (o attori non-USER) non si applica.
+    // Enforcement record-level dello scope OWN in scrittura, con il messaggio dell'operazione
     private void assertOwnership(PermScope scope, Actor actor, Record rec, String message) {
-        if (scope == PermScope.OWN && actor.type() == ActorType.USER
-                && !actor.id().equals(rec.getOwnerId())) {
+        if (!RecordAccessService.inScope(actor, scope, rec)) {
             throw new RbacDeniedException(message);
         }
-    }
-
-    private PermScope authorize(Actor actor, String key, PermAction action) {
-        RbacService.Resolution resolution = rbacService.resolve(actor.roleIds(), key, action);
-        if (!resolution.allowed()) {
-            throw new RbacDeniedException("Permesso negato: " + action + " su " + key);
-        }
-        return resolution.scope();
     }
 
     private ObjectType objectOrThrow(String key) {
