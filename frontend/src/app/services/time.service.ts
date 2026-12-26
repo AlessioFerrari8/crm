@@ -19,7 +19,7 @@ export class TimeService {
   }
 
   start(recordId: string): Observable<TimeEntry> {
-    return this.http.post<TimeEntry>(`${this.base}(start)`, {recordId}).pipe(tap((t) => this.running.set(t)));
+    return this.http.post<TimeEntry>(`${this.base}/start`, {recordId}).pipe(tap((t) => this.running.set(t)));
   }
 
   stop(): Observable<TimeEntry> {
