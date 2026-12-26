@@ -11,21 +11,21 @@
         <input formControlName="key" class="input rounded-sm w-full" [placeholder]="i18n.t('objects.keyPlaceholder')" />
       </div>
       <div>
-        <label class="block text-sm mb-1">i18n.t('common.label') <span class="text-error">*</span></label>
+        <label class="block text-sm mb-1">{{ i18n.t('common.label') }} <span class="text-error">*</span></label>
         <input formControlName="label" class="input rounded-sm w-full" [placeholder]="i18n.t('objects.labelPlaceholder')" />
       </div>
       <div>
-        <label class="block text-sm mb-1">i18n.t('objects.pluralLabel') <span class="text-error">*</span></label>
+        <label class="block text-sm mb-1">{{ i18n.t('objects.pluralLabel') }} <span class="text-error">*</span></label>
         <input formControlName="pluralLabel" class="input rounded-sm w-full" [placeholder]="i18n.t('objects.pluralPlaceholder')" />
       </div>
       <div>
-        <label class="block text-sm mb-1">i18n.t('common.color')</label>
+        <label class="block text-sm mb-1">{{ i18n.t('common.color') }}</label>
         <input type="color" formControlName="color" class="input rounded-sm w-full h-10 p-1" />
       </div>
       <div class="sm:col-span-2">
-        <label class="block text-sm mb-1">i18n.t('common.icon')</label>
+        <label class="block text-sm mb-1">{{ i18n.t('common.icon') }}</label>
         <div class="flex flex-wrap gap-1 max-h-40 overflow-y-auto p-0.5">
-          <button type="button" (click)="form.controls.icon.setValue('')" title="Nessuna"
+          <button type="button" (click)="form.controls.icon.setValue('')" [title]="i18n.t('objects.iconNone')"
                   class="w-8 h-8 flex items-center justify-center rounded-sm border transition text-xs text-base-content/40"
                   [class.border-primary]="!form.controls.icon.value"
                   [class.border-base-300]="!!form.controls.icon.value">∅</button>
@@ -44,7 +44,7 @@
         <div class="sm:col-span-2 alert alert-error rounded-sm py-2 text-sm">{{ error() }}</div>
       }
       <div class="sm:col-span-2 flex justify-end">
-        <ui-button type="submit" variant="primary" [loading]="submitting()">Crea</ui-button>
+        <ui-button type="submit" variant="primary" [loading]="submitting()">{{ i18n.t('common.create') }}</ui-button>
       </div>
     </form>
   }
@@ -59,32 +59,32 @@
             <button class="flex items-center gap-2 text-left" [class.opacity-40]="!obj.enabled" (click)="toggle(obj.key)">
               <span class="w-2 h-2 rounded-full" [style.backgroundColor]="obj.color"></span>
               <span class="font-medium">{{ obj.pluralLabel }}</span>
-              <span class="text-xs text-base-content/40">{{ obj.fields.length }} campi · {{ obj.key }}</span>
-              @if (obj.system) { <span class="badge badge-ghost badge-xs rounded-sm">sistema</span> }
-              @if (!obj.enabled) { <span class="badge badge-ghost badge-xs rounded-sm">disabilitato</span> }
+              <span class="text-xs text-base-content/40">{{ i18n.t('objects.fieldsCount', { n: obj.fields.length, key: obj.key }) }}</span>
+              @if (obj.system) { <span class="badge badge-ghost badge-xs rounded-sm">{{ i18n.t('common.system') }}</span> }
+              @if (!obj.enabled) { <span class="badge badge-ghost badge-xs rounded-sm">{{ i18n.t('common.disabled') }}</span> }
             </button>
             <div class="flex items-center gap-1">
-              <button class="btn btn-ghost btn-xs rounded-sm px-1" title="Sposta su" (click)="moveObject(obj, -1)">↑</button>
-              <button class="btn btn-ghost btn-xs rounded-sm px-1" title="Sposta giù" (click)="moveObject(obj, 1)">↓</button>
+              <button class="btn btn-ghost btn-xs rounded-sm px-1" [title]="i18n.t('objects.moveUp')" (click)="moveObject(obj, -1)">↑</button>
+              <button class="btn btn-ghost btn-xs rounded-sm px-1" [title]="i18n.t('objects.moveDown')" (click)="moveObject(obj, 1)">↓</button>
               <input type="checkbox" class="toggle toggle-primary toggle-xs mx-1" [checked]="obj.enabled"
-                     (change)="toggleEnabled(obj)" title="Visibile nella sidebar" />
-              <button class="btn btn-ghost btn-xs rounded-sm" (click)="startEditObject(obj)">Modifica</button>
+                     (change)="toggleEnabled(obj)" [title]="i18n.t('objects.visibleInSidebar')" />
+              <button class="btn btn-ghost btn-xs rounded-sm" (click)="startEditObject(obj)">{{ i18n.t('common.edit') }}</button>
               @if (!obj.system) {
-                <button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="remove(obj)">Elimina</button>
+                <button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="remove(obj)">{{ i18n.t('common.delete') }}</button>
               }
             </div>
           </div>
           @if (expanded() === obj.key) {
             <div class="px-3 pb-3">
               <div class="flex flex-wrap items-center gap-2 border border-base-300 rounded-sm px-3 py-2 mb-3 text-sm">
-                <span class="font-medium">Modulo pubblico</span>
-                <span class="text-xs text-base-content/40">(lead capture: chiunque col link può creare un record di questo tipo)</span>
+                <span class="font-medium">{{ i18n.t('objects.publicForm') }}</span>
+                <span class="text-xs text-base-content/40">{{ i18n.t('objects.publicFormHint') }}</span>
                 <input type="checkbox" class="toggle toggle-primary toggle-xs" [checked]="obj.publicForm"
                        (change)="togglePublicForm(obj)" />
                 @if (obj.publicForm) {
                   <code class="text-xs break-all">{{ publicFormLink(obj) }}</code>
                   <button class="btn btn-xs rounded-sm" (click)="copyFormLink(obj)">
-                    {{ formLinkCopied() === obj.key ? 'Copiato ✓' : 'Copia link' }}
+                    {{ formLinkCopied() === obj.key ? i18n.t('common.copied') : i18n.t('common.copyLink') }}
                   </button>
                 }
               </div>
@@ -92,21 +92,21 @@
                 <form [formGroup]="editForm" (ngSubmit)="saveObject(obj.key)"
                       class="border border-base-300 rounded-sm p-3 mb-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
-                    <label class="block text-xs mb-1">Etichetta <span class="text-error">*</span></label>
+                    <label class="block text-xs mb-1">{{ i18n.t('common.label') }} <span class="text-error">*</span></label>
                     <input formControlName="label" class="input input-sm rounded-sm w-full" />
                   </div>
                   <div>
-                    <label class="block text-xs mb-1">Etichetta plurale <span class="text-error">*</span></label>
+                    <label class="block text-xs mb-1">{{ i18n.t('objects.pluralLabel') }} <span class="text-error">*</span></label>
                     <input formControlName="pluralLabel" class="input input-sm rounded-sm w-full" />
                   </div>
                   <div>
-                    <label class="block text-xs mb-1">Colore</label>
+                    <label class="block text-xs mb-1">{{ i18n.t('common.color') }}</label>
                     <input type="color" formControlName="color" class="input input-sm rounded-sm w-full h-9 p-1" />
                   </div>
                   <div class="sm:col-span-2">
-                    <label class="block text-xs mb-1">Icona</label>
+                    <label class="block text-xs mb-1">{{ i18n.t('common.icon') }}</label>
                     <div class="flex flex-wrap gap-1 max-h-40 overflow-y-auto p-0.5">
-                      <button type="button" (click)="editForm.controls.icon.setValue('')" title="Nessuna"
+                      <button type="button" (click)="editForm.controls.icon.setValue('')" [title]="i18n.t('objects.iconNone')"
                               class="w-8 h-8 flex items-center justify-center rounded-sm border transition text-xs text-base-content/40"
                               [class.border-primary]="!editForm.controls.icon.value"
                               [class.border-base-300]="!!editForm.controls.icon.value">∅</button>
@@ -122,13 +122,13 @@
                     </div>
                   </div>
                   <div class="sm:col-span-2 flex justify-end gap-2">
-                    <button type="button" class="btn btn-ghost btn-sm rounded-sm" (click)="cancelEditObject()">Annulla</button>
-                    <ui-button type="submit" variant="primary" [loading]="editSubmitting()">Salva</ui-button>
+                    <button type="button" class="btn btn-ghost btn-sm rounded-sm" (click)="cancelEditObject()">{{ i18n.t('common.cancel') }}</button>
+                    <ui-button type="submit" variant="primary" [loading]="editSubmitting()">{{ i18n.t('common.save') }}</ui-button>
                   </div>
                 </form>
               }
               <table class="table table-xs">
-                <thead><tr><th>Campo</th><th>Chiave</th><th>Tipo</th><th>Obbl.</th><th></th></tr></thead>
+                <thead><tr><th>{{ i18n.t('objects.col.field') }}</th><th>{{ i18n.t('objects.col.key') }}</th><th>{{ i18n.t('objects.col.type') }}</th><th>{{ i18n.t('objects.col.required') }}</th><th></th></tr></thead>
                 <tbody>
                   @for (f of obj.fields; track f.id) {
                     <tr>
@@ -139,14 +139,14 @@
                         </span>
                       </td>
                       <td><code>{{ f.key }}</code></td>
-                      <td>{{ f.type }}</td>
+                      <td>{{ i18n.enumLabel('fieldType', f.type) }}</td>
                       <td>{{ f.required ? '✓' : '' }}</td>
                       <td class="text-right">
                         @if (f.required) {
-                          <span class="text-xs text-base-content/40">bloccato</span>
+                          <span class="text-xs text-base-content/40">{{ i18n.t('objects.locked') }}</span>
                         } @else {
-                          <button class="btn btn-ghost btn-xs rounded-sm" (click)="startEditField(f)">Modifica</button>
-                          <button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="removeField(obj.key, f)">Elimina</button>
+                          <button class="btn btn-ghost btn-xs rounded-sm" (click)="startEditField(f)">{{ i18n.t('common.edit') }}</button>
+                          <button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="removeField(obj.key, f)">{{ i18n.t('common.delete') }}</button>
                         }
                       </td>
                     </tr>
@@ -159,29 +159,29 @@
                       class="border border-base-300 rounded-sm p-3 mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <label class="block text-xs mb-1">
-                      Chiave <span class="text-error">*</span>
-                      @if (editingFieldKey()) { <span class="text-base-content/40">(non modificabile)</span> }
+                      {{ i18n.t('objects.col.key') }} <span class="text-error">*</span>
+                      @if (editingFieldKey()) { <span class="text-base-content/40">{{ i18n.t('objects.field.keyLocked') }}</span> }
                     </label>
-                    <input formControlName="key" class="input input-sm rounded-sm w-full" placeholder="es. budget" />
+                    <input formControlName="key" class="input input-sm rounded-sm w-full" [placeholder]="i18n.t('objects.field.keyPlaceholder')" />
                   </div>
                   <div>
-                    <label class="block text-xs mb-1">Etichetta <span class="text-error">*</span></label>
-                    <input formControlName="label" class="input input-sm rounded-sm w-full" placeholder="Budget" />
+                    <label class="block text-xs mb-1">{{ i18n.t('common.label') }} <span class="text-error">*</span></label>
+                    <input formControlName="label" class="input input-sm rounded-sm w-full" [placeholder]="i18n.t('objects.field.labelPlaceholder')" />
                   </div>
                   <div>
-                    <label class="block text-xs mb-1">Tipo</label>
+                    <label class="block text-xs mb-1">{{ i18n.t('objects.col.type') }}</label>
                     <select formControlName="type" class="select select-sm rounded-sm w-full">
-                      @for (t of fieldTypes; track t) { <option [value]="t">{{ t }}</option> }
+                      @for (t of fieldTypes; track t) { <option [value]="t">{{ i18n.enumLabel('fieldType', t) }}</option> }
                     </select>
                   </div>
                   <label class="flex items-center gap-2 text-sm sm:mt-6">
-                    <input type="checkbox" formControlName="required" class="checkbox checkbox-sm rounded-sm" /> Obbligatorio
+                    <input type="checkbox" formControlName="required" class="checkbox checkbox-sm rounded-sm" /> {{ i18n.t('objects.field.required') }}
                   </label>
                   <div class="sm:col-span-2">
-                    <label class="block text-xs mb-1">Icona</label>
+                    <label class="block text-xs mb-1">{{ i18n.t('common.icon') }}</label>
                     <div class="flex flex-wrap gap-1 max-h-40 overflow-y-auto p-0.5">
                       <!-- nessuna icona -->
-                      <button type="button" (click)="fieldForm.controls.icon.setValue('')" title="Nessuna"
+                      <button type="button" (click)="fieldForm.controls.icon.setValue('')" [title]="i18n.t('objects.iconNone')"
                               class="w-8 h-8 flex items-center justify-center rounded-sm border transition text-xs text-base-content/40"
                               [class.border-primary]="!fieldForm.controls.icon.value"
                               [class.border-base-300]="!!fieldForm.controls.icon.value">∅</button>
@@ -198,96 +198,96 @@
                   </div>
                   @if (selectTypes.includes(fieldForm.controls.type.value)) {
                     <div class="sm:col-span-2">
-                      <label class="block text-xs mb-1">Opzioni <span class="text-base-content/40">(una per riga: <code>valore</code> oppure <code>valore|etichetta</code>)</span></label>
-                      <textarea formControlName="optionsText" rows="3" class="textarea textarea-sm rounded-sm w-full font-mono" placeholder="basso|Bassa&#10;medio|Media&#10;alto|Alta"></textarea>
+                      <label class="block text-xs mb-1">{{ i18n.t('objects.field.options') }} <span class="text-base-content/40">{{ i18n.t('objects.optHint1') }} <code>{{ i18n.t('objects.optValue') }}</code> {{ i18n.t('objects.or') }} <code>{{ i18n.t('objects.optValueLabel') }}</code>)</span></label>
+                      <textarea formControlName="optionsText" rows="3" class="textarea textarea-sm rounded-sm w-full font-mono" [placeholder]="i18n.t('objects.optionsPh')"></textarea>
                     </div>
                   }
                   @if (relationTypes.includes(fieldForm.controls.type.value)) {
                     <div>
-                      <label class="block text-xs mb-1">Oggetto collegato</label>
+                      <label class="block text-xs mb-1">{{ i18n.t('objects.field.targetObject') }}</label>
                       <select formControlName="targetObject" class="select select-sm rounded-sm w-full">
                         <option value="">—</option>
                         @for (o of objects(); track o.id) { <option [value]="o.key">{{ o.pluralLabel }}</option> }
                       </select>
                     </div>
                     <label class="flex items-center gap-2 text-sm sm:mt-6">
-                      <input type="checkbox" formControlName="multiple" class="checkbox checkbox-sm rounded-sm" /> Selezione multipla
+                      <input type="checkbox" formControlName="multiple" class="checkbox checkbox-sm rounded-sm" /> {{ i18n.t('objects.field.multiple') }}
                     </label>
                   }
                   <details class="sm:col-span-2 border border-base-300 rounded-sm">
-                    <summary class="cursor-pointer select-none px-3 py-2 text-xs font-medium text-base-content/70">Opzioni avanzate</summary>
+                    <summary class="cursor-pointer select-none px-3 py-2 text-xs font-medium text-base-content/70">{{ i18n.t('objects.field.advanced') }}</summary>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 pt-0">
                       <div class="sm:col-span-2">
-                        <label class="block text-xs mb-1">Descrizione / aiuto</label>
-                        <input formControlName="description" class="input input-sm rounded-sm w-full" placeholder="Testo di aiuto mostrato nel form" />
+                        <label class="block text-xs mb-1">{{ i18n.t('objects.field.description') }}</label>
+                        <input formControlName="description" class="input input-sm rounded-sm w-full" [placeholder]="i18n.t('objects.field.descriptionPlaceholder')" />
                       </div>
                       <div class="sm:col-span-2">
-                        <label class="block text-xs mb-1">Placeholder</label>
+                        <label class="block text-xs mb-1">{{ i18n.t('objects.field.placeholder') }}</label>
                         <input formControlName="placeholder" class="input input-sm rounded-sm w-full" />
                       </div>
                       <div>
-                        <label class="block text-xs mb-1">Larghezza nel form</label>
+                        <label class="block text-xs mb-1">{{ i18n.t('objects.field.width') }}</label>
                         <select formControlName="width" class="select select-sm rounded-sm w-full">
-                          @for (w of widths; track w.value) { <option [value]="w.value">{{ w.label }}</option> }
+                          @for (w of widths; track w.value) { <option [value]="w.value">{{ i18n.t(w.labelKey) }}</option> }
                         </select>
                       </div>
                       <div>
-                        <label class="block text-xs mb-1">Sezione (raggruppamento)</label>
-                        <input formControlName="section" class="input input-sm rounded-sm w-full" placeholder="Generale" />
+                        <label class="block text-xs mb-1">{{ i18n.t('objects.field.section') }}</label>
+                        <input formControlName="section" class="input input-sm rounded-sm w-full" [placeholder]="i18n.t('objects.field.sectionPlaceholder')" />
                       </div>
 
                       @if (numericTypes.includes(fieldForm.controls.type.value)) {
                         <div class="sm:col-span-2 grid grid-cols-3 gap-2">
                           <div>
-                            <label class="block text-xs mb-1">Min</label>
+                            <label class="block text-xs mb-1">{{ i18n.t('objects.field.min') }}</label>
                             <input type="number" formControlName="min" class="input input-sm rounded-sm w-full" />
                           </div>
                           <div>
-                            <label class="block text-xs mb-1">Max</label>
+                            <label class="block text-xs mb-1">{{ i18n.t('objects.field.max') }}</label>
                             <input type="number" formControlName="max" class="input input-sm rounded-sm w-full" />
                           </div>
                           <div>
-                            <label class="block text-xs mb-1">Step</label>
+                            <label class="block text-xs mb-1">{{ i18n.t('objects.field.step') }}</label>
                             <input type="number" formControlName="step" class="input input-sm rounded-sm w-full" />
                           </div>
                         </div>
                       }
                       @if (textualTypes.includes(fieldForm.controls.type.value)) {
                         <div>
-                          <label class="block text-xs mb-1">Lunghezza min</label>
+                          <label class="block text-xs mb-1">{{ i18n.t('objects.field.minLength') }}</label>
                           <input type="number" formControlName="min" class="input input-sm rounded-sm w-full" />
                         </div>
                         <div>
-                          <label class="block text-xs mb-1">Lunghezza max</label>
+                          <label class="block text-xs mb-1">{{ i18n.t('objects.field.maxLength') }}</label>
                           <input type="number" formControlName="max" class="input input-sm rounded-sm w-full" />
                         </div>
                         <div class="sm:col-span-2">
-                          <label class="block text-xs mb-1">Pattern (regex)</label>
+                          <label class="block text-xs mb-1">{{ i18n.t('objects.field.pattern') }}</label>
                           <input formControlName="pattern" class="input input-sm rounded-sm w-full font-mono" placeholder="^[A-Z]{2,}$" />
                         </div>
                       }
 
                       <div class="sm:col-span-2 grid grid-cols-2 gap-1.5 rounded-sm border border-base-300 p-2">
                         <label class="flex items-center gap-2 text-xs">
-                          <input type="checkbox" formControlName="showInList" class="checkbox checkbox-xs rounded-sm" /> Mostra in tabella
+                          <input type="checkbox" formControlName="showInList" class="checkbox checkbox-xs rounded-sm" /> {{ i18n.t('objects.field.showInList') }}
                         </label>
                         <label class="flex items-center gap-2 text-xs">
-                          <input type="checkbox" formControlName="filterable" class="checkbox checkbox-xs rounded-sm" /> Filtrabile
+                          <input type="checkbox" formControlName="filterable" class="checkbox checkbox-xs rounded-sm" /> {{ i18n.t('objects.field.filterable') }}
                         </label>
                         <label class="flex items-center gap-2 text-xs">
-                          <input type="checkbox" formControlName="sortable" class="checkbox checkbox-xs rounded-sm" /> Ordinabile
+                          <input type="checkbox" formControlName="sortable" class="checkbox checkbox-xs rounded-sm" /> {{ i18n.t('objects.field.sortable') }}
                         </label>
                         <label class="flex items-center gap-2 text-xs">
-                          <input type="checkbox" formControlName="unique" class="checkbox checkbox-xs rounded-sm" /> Valore unico
+                          <input type="checkbox" formControlName="unique" class="checkbox checkbox-xs rounded-sm" /> {{ i18n.t('objects.field.unique') }}
                         </label>
                         <label class="flex items-center gap-2 text-xs">
-                          <input type="checkbox" formControlName="indexed" class="checkbox checkbox-xs rounded-sm" /> Indicizzato
+                          <input type="checkbox" formControlName="indexed" class="checkbox checkbox-xs rounded-sm" /> {{ i18n.t('objects.field.indexed') }}
                         </label>
                         <label class="flex items-center gap-2 text-xs">
-                          <input type="checkbox" formControlName="readonly" class="checkbox checkbox-xs rounded-sm" /> Sola lettura
+                          <input type="checkbox" formControlName="readonly" class="checkbox checkbox-xs rounded-sm" /> {{ i18n.t('objects.field.readonly') }}
                         </label>
                         <label class="flex items-center gap-2 text-xs">
-                          <input type="checkbox" formControlName="hidden" class="checkbox checkbox-xs rounded-sm" /> Nascosto nel form
+                          <input type="checkbox" formControlName="hidden" class="checkbox checkbox-xs rounded-sm" /> {{ i18n.t('objects.field.hidden') }}
                         </label>
                       </div>
                     </div>
@@ -297,12 +297,12 @@
                     <div class="sm:col-span-2 alert alert-error rounded-sm py-1 text-xs">{{ fieldError() }}</div>
                   }
                   <div class="sm:col-span-2 flex justify-end gap-2">
-                    <button type="button" class="btn btn-ghost btn-sm rounded-sm" (click)="closeFieldForm()">Annulla</button>
-                    <ui-button type="submit" variant="primary" [loading]="fieldSubmitting()">{{ editingFieldKey() ? 'Salva' : 'Aggiungi campo' }}</ui-button>
+                    <button type="button" class="btn btn-ghost btn-sm rounded-sm" (click)="closeFieldForm()">{{ i18n.t('common.cancel') }}</button>
+                    <ui-button type="submit" variant="primary" [loading]="fieldSubmitting()">{{ editingFieldKey() ? i18n.t('common.save') : i18n.t('objects.field.addSubmit') }}</ui-button>
                   </div>
                 </form>
               } @else {
-                <button class="btn btn-ghost btn-sm rounded-sm mt-2" (click)="startAddField()">+ Aggiungi campo</button>
+                <button class="btn btn-ghost btn-sm rounded-sm mt-2" (click)="startAddField()">{{ i18n.t('objects.field.addButton') }}</button>
               }
             </div>
           }

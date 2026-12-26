@@ -59,7 +59,6 @@ export const en = {
   // login
   'login.brand': 'CRM',
   'topbar.changePassword': 'Change password',
-  'legal.brand': 'CRM',
   'login.subtitle': 'Sign in to your workspace',
   'login.emailInvalid': 'Enter a valid email address',
   'login.passwordRequired': 'Password required',
@@ -118,7 +117,7 @@ export const en = {
   'sidebar.logoAlt': 'CRM',
   'sidebar.calendar': 'Calendar',
   'sidebar.charts': 'Charts',
-  'sidebar.settings': 'settings',
+  'sidebar.settings': 'Settings',
   'sidebar.resizeAria': 'Resize sidebar',
 
   'drawer.closeAria': 'Close',
@@ -701,7 +700,7 @@ export const en = {
   'actorType.SYSTEM': 'System',
 
   'common.total': 'Total',
-  'common.module': 'Module',
+  'common.module': 'Object type',
   'common.noData': 'No data',
   'common.pause': 'Pause',
   'common.resume': 'Resume',
@@ -1181,5 +1180,18 @@ export const en = {
   'pw.upper': 'An uppercase letter',
   'pw.lower': 'A lowercase letter',
   'pw.digit': 'A number',
-  'pw.special': 'A special character (!, @, #, …)'
+  'pw.special': 'A special character (!, @, #, …)',
+
+  'quick.created': '{label} created',
+  'reports.metricCount': 'Count',
+  'einv.toast.ready': 'Ready: download the XML and upload it to your provider’s portal',
+  'objects.loadFailed': 'Couldn’t load objects',
+  'wf.node.delayTitle': 'Wait {ms} ms',
+  'wf.node.loopTitle': 'Loop: {field}',
+  'wfEditor.recordPlaceholder': '{{record.field}}',
+  'campaigns.greeting': 'Hi',
+  'detail.editOf': 'Edit {what}',
+  'sidebar.navAria': 'Main navigation',
+  'sidebar.closeMenu': 'Close menu',
+  'topbar.menuAria': 'Open menu',
 }

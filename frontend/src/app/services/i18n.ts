@@ -20,7 +20,7 @@ const langSignal: WritableSignal<Lang> = signal(current);
 
 // 'en-GB' e non 'en-US': giorno/mese in ordine europeo, come in italiano
 export function currentLocale(): string {
-  return current === 'it' ? 'it-IT' : 'en-GB';
+  return langSignal() === 'it' ? 'it-IT' : 'en-GB';
 }
 
 // t() per le funzioni che non stanno in un componente (es. core/field-format.ts); legge il signal, quindi è reattiva
@@ -41,6 +41,11 @@ export class I18nService {
       localStorage.setItem('lang', lang);
     }
 
+    // locale per le pipe date/number (en-GB, non lo 'en' americano di default)
+    locale(): string {
+      return this.lang() === 'it' ? 'it-IT' : 'en-GB';
+    }
+
     toggle(): void {
       this.use(this.lang() === 'it' ? 'en' : 'it');
     }
@@ -56,7 +61,7 @@ export class I18nService {
     // il valore grezzo
     enumLabel(prefix: string, value: string | null | undefined): string {
       if (value == null || value == '') return '';
-      const text = (DICT[this.lang()] as Record<string, string>)[`${prefix}.$}value`];
+      const text = (DICT[this.lang()] as Record<string, string>)[`${prefix}.${value}`];
       return text ?? String(value);
     }
 }

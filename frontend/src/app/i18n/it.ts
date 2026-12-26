@@ -1152,5 +1152,18 @@ export const it = {
   'pw.upper': 'Una lettera maiuscola',
   'pw.lower': 'Una lettera minuscola',
   'pw.digit': 'Un numero',
-  'pw.special': 'Un carattere speciale (!, @, #, …)'
+  'pw.special': 'Un carattere speciale (!, @, #, …)',
+
+  'quick.created': '{label} creato',
+  'reports.metricCount': 'Numero',
+  'einv.toast.ready': 'Pronta: scarica l\'XML e caricalo sul portale del provider',
+  'objects.loadFailed': 'Errore nel caricamento degli oggetti',
+  'wf.node.delayTitle': 'Attesa {ms} ms',
+  'wf.node.loopTitle': 'Ciclo: {field}',
+  'wfEditor.recordPlaceholder': '{{record.campo}}',
+  'campaigns.greeting': 'Ciao',
+  'detail.editOf': 'Modifica {what}',
+  'sidebar.navAria': 'Navigazione principale',
+  'sidebar.closeMenu': 'Chiudi menu',
+  'topbar.menuAria': 'Apri menu',
 }
