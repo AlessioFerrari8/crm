@@ -1,16 +1,16 @@
 <div>
   <form [formGroup]="form" (ngSubmit)="invite()" class="border border-base-300 rounded-sm p-4 mb-4 flex flex-wrap items-end gap-3">
     <div class="flex-1 min-w-48">
-      <label class="block text-sm mb-1">Email <span class="text-error">*</span></label>
-      <input type="email" formControlName="email" class="input rounded-sm w-full" placeholder="nuovo@azienda.com" />
+      <label class="block text-sm mb-1">{{ i18n.t('common.email') }} <span class="text-error">*</span></label>
+      <input type="email" formControlName="email" class="input rounded-sm w-full" [placeholder]="i18n.t('users.emailPlaceholder')" />
     </div>
     <div>
-      <label class="block text-sm mb-1">Ruolo</label>
+      <label class="block text-sm mb-1">{{ i18n.t('common.role') }}</label>
       <select formControlName="roleKey" class="select rounded-sm">
-        @for (r of roleKeys; track r) { <option [value]="r">{{ r }}</option> }
+        @for (r of roleKeys; track r) { <option [value]="r">{{ i18n.enumLabel('role', r) }}</option> }
       </select>
     </div>
-    <ui-button type="submit" variant="primary" [loading]="submitting()">Invita</ui-button>
+    <ui-button type="submit" variant="primary" [loading]="submitting()">{{ i18n.t('users.invite') }}</ui-button>
   </form>
 
   @if (error()) {
@@ -18,11 +18,11 @@
   }
   @if (inviteToken(); as token) {
     <div class="alert alert-info rounded-sm py-2 text-sm mb-4 flex-col items-start gap-2">
-      <p class="font-medium">Invito creato. Manda questo link all'invitato (mostrato una sola volta):</p>
+      <p class="font-medium">{{ i18n.t('users.inviteCreated') }}</p>
       <div class="flex items-center gap-2 w-full">
         <code class="break-all flex-1 text-xs">{{ inviteLink(token) }}</code>
         <button class="btn btn-xs rounded-sm shrink-0" (click)="copyInviteLink(token)">
-          {{ copied() ? 'Copiato ✓' : 'Copia' }}
+          {{ copied() ? i18n.t('common.copied') : i18n.t('common.copy') }}
         </button>
       </div>
     </div>
@@ -32,26 +32,26 @@
     <div class="flex justify-center py-8"><ui-spinner /></div>
   } @else {
     <table class="table table-sm border border-base-300 rounded-sm">
-      <thead><tr><th>Nome</th><th>Email</th><th>Ruoli</th><th>Stato</th><th></th></tr></thead>
+      <thead><tr><th>{{ i18n.t('common.name') }}</th><th>{{ i18n.t('common.email') }}</th><th>{{ i18n.t('users.col.roles') }}</th><th>{{ i18n.t('common.status') }}</th><th></th></tr></thead>
       <tbody>
         @for (u of users(); track u.id) {
           <tr>
             <td>{{ u.name }}</td>
             <td>{{ u.email }}</td>
             <td>
-              @for (r of u.roles; track r) { <span class="badge badge-ghost badge-sm rounded-sm mr-1">{{ r }}</span> }
+              @for (r of u.roles; track r) { <span class="badge badge-ghost badge-sm rounded-sm mr-1">{{ i18n.enumLabel('role', r) }}</span> }
             </td>
             <td>
-              @if (u.isActive) { <span class="badge badge-success badge-sm rounded-sm">attivo</span> }
-              @else { <span class="badge badge-error badge-sm rounded-sm">disattivo</span> }
+              @if (u.isActive) { <span class="badge badge-success badge-sm rounded-sm">{{ i18n.t('common.active') }}</span> }
+              @else { <span class="badge badge-error badge-sm rounded-sm">{{ i18n.t('common.inactive') }}</span> }
             </td>
             <td class="text-right whitespace-nowrap">
               @if (resetDoneId() === u.id) {
-                <span class="text-success text-xs mr-2">password aggiornata ✓</span>
+                <span class="text-success text-xs mr-2">{{ i18n.t('users.pwUpdated') }}</span>
               }
               @if (u.isActive) {
-                <button class="btn btn-ghost btn-xs rounded-sm" (click)="openReset(u)">Reset password</button>
-                <button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="deactivate(u)">Disattiva</button>
+                <button class="btn btn-ghost btn-xs rounded-sm" (click)="openReset(u)">{{ i18n.t('users.resetPassword') }}</button>
+                <button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="deactivate(u)">{{ i18n.t('users.deactivate') }}</button>
               }
             </td>
           </tr>
@@ -63,18 +63,18 @@
   @if (resetTarget(); as target) {
     <div class="fixed inset-0 z-[90] bg-black/40 flex items-start justify-center p-4 pt-24" (click)="resetTarget.set(null)">
       <div class="w-full max-w-sm bg-base-100 border border-base-300 rounded-sm shadow-xl p-4" (click)="$event.stopPropagation()">
-        <h3 class="font-semibold mb-1">Reset password</h3>
+        <h3 class="font-semibold mb-1">{{ i18n.t('users.resetPassword') }}</h3>
         <p class="text-xs text-base-content/60 mb-3">
-          Nuova password per <span class="font-medium">{{ target.email }}</span>. Le sue sessioni attive verranno disconnesse.
+          {{ i18n.t('users.resetFor1') }} <span class="font-medium">{{ target.email }}</span>{{ i18n.t('users.resetFor2') }}
         </p>
-        <input type="password" class="input input-sm rounded-sm w-full" placeholder="Nuova password" autofocus
+        <input type="password" class="input input-sm rounded-sm w-full" [placeholder]="i18n.t('users.newPasswordPlaceholder')" autofocus
                [value]="resetPw()" (input)="resetPw.set($any($event.target).value)"
                (keyup.enter)="confirmReset()" />
         <ui-password-rules [password]="resetPw()" />
         <div class="flex justify-end gap-2 mt-3">
-          <button class="btn btn-ghost btn-sm rounded-sm" (click)="resetTarget.set(null)">Annulla</button>
+          <button class="btn btn-ghost btn-sm rounded-sm" (click)="resetTarget.set(null)">{{ i18n.t('common.cancel') }}</button>
           <button class="btn btn-primary btn-sm rounded-sm" [disabled]="!resetPwOk() || resetSubmitting()"
-                  (click)="confirmReset()">Imposta password</button>
+                  (click)="confirmReset()">{{ i18n.t('users.setPassword') }}</button>
         </div>
       </div>
     </div>

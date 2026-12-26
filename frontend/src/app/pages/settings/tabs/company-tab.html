@@ -58,55 +58,54 @@
     </div>
 
     <div>
-      <label class="block text-sm mb-1">Riga contatti</label>
+      <label class="block text-sm mb-1">{{ i18n.t('company.contactsLine') }}</label>
       <input type="text" formControlName="contactLine" class="input rounded-sm w-full"
-        placeholder="tel. 0464 000000 - info@miaazienda.it - www.miaazienda.it" />
+        [placeholder]="i18n.t('company.contactsLinePh')" />
     </div>
 
-    <div class="divider text-xs uppercase tracking-wide text-base-content/50">Fattura elettronica</div>
+    <div class="divider text-xs uppercase tracking-wide text-base-content/50">{{ i18n.t('detail.einvoice') }}</div>
 
     <div class="grid grid-cols-1 sm:grid-cols-6 gap-3">
       <div class="sm:col-span-4">
-        <label class="block text-sm mb-1">Via e civico</label>
-        <input type="text" formControlName="street" class="input rounded-sm w-full" placeholder="Via Roma 1" />
+        <label class="block text-sm mb-1">{{ i18n.t('company.street') }}</label>
+        <input type="text" formControlName="street" class="input rounded-sm w-full" [placeholder]="i18n.t('company.streetPh')" />
       </div>
 
       <div class="sm:col-span-2">
-        <label class="block text-sm mb-1">CAP</label>
+        <label class="block text-sm mb-1">{{ i18n.t('company.zip') }}</label>
         <input type="text" formControlName="zipCode" inputmode="numeric" maxlength="5" class="input rounded-sm w-full" />
       </div>
 
       <div class="sm:col-span-3">
-        <label class="block text-sm mb-1">Comune</label>
+        <label class="block text-sm mb-1">{{ i18n.t('company.city') }}</label>
         <input type="text" formControlName="city" class="input rounded-sm w-full" />
       </div>
 
       <div>
-        <label class="block text-sm mb-1">Prov.</label>
+        <label class="block text-sm mb-1">{{ i18n.t('company.province') }}</label>
         <input type="text" formControlName="province" maxlength="2" class="input rounded-sm w-full uppercase" />
       </div>
 
       <div>
-        <label class="block text-sm mb-1">Nazione</label>
+        <label class="block text-sm mb-1">{{ i18n.t('company.country') }}</label>
         <input type="text" formControlName="countryCode" maxlength="2" class="input rounded-sm w-full uppercase" />
       </div>
 
       <div>
-        <label class="block text-sm mb-1">Regime</label>
+        <label class="block text-sm mb-1">{{ i18n.t('company.regime') }}</label>
         <input type="text" formControlName="fiscalRegime" maxlength="4" class="input rounded-sm w-full" />
       </div>
     </div>
 
-    <p class="text-xs text-base-content/50">RF01 = ordinario, RF19 = forfettario. Senza via, CAP e comune la fattura
-      elettronica non si genera.</p>
+    <p class="text-xs text-base-content/50">{{ i18n.t('company.regimeHint') }}</p>
 
-    <ui-button type="submit" variant="primary" [loading]="submitting()">Salva</ui-button>
+    <ui-button type="submit" variant="primary" [loading]="submitting()">{{ i18n.t('common.save') }}</ui-button>
   </form>
 
   @if (error()) {
   <div class="alert alert-error rounded-sm py-2 text-sm mt-4 max-w-xl">{{ error() }}</div>
   }
   @if (saved()) {
-  <div class="alert alert-success rounded-sm py-2 text-sm mt-4 max-w-xl">Impostazioni azienda salvate.</div>
+  <div class="alert alert-success rounded-sm py-2 text-sm mt-4 max-w-xl">{{ i18n.t('company.saved') }}</div>
   }
 </div>

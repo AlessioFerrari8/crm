@@ -48,7 +48,7 @@ export class Settings {
       { id: 'webhooks', label: this.i18n.t('settings.tab.webhooks') },
       { id: 'audit', label: this.i18n.t('settings.tab.audit') },
       { id: 'roles', label: this.i18n.t('settings.tab.roles') },
-      { id: 'pdf', label: 'Pdf' },
+      { id: 'pdf', label: 'PDF' },
       { id: 'mailboxes', label: this.i18n.t('settings.tab.mailboxes') }
     ];
     if (this.isOrgAdmin()) {

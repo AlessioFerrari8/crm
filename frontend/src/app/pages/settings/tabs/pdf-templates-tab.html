@@ -14,12 +14,12 @@
             <span class="text-xs text-base-content/50">{{ t.objectKey }}</span>
           </span>
           @if(t.system) {
-          <span class="badge badge-sm rounded-sm">sistema</span>
+          <span class="badge badge-sm rounded-sm">{{ i18n.t('common.system') }}</span>
           }
         </button>
       </li>
       } @empty {
-      <li class="p-4 text-sm text-base-content/60">Nessun template</li>
+      <li class="p-4 text-sm text-base-content/60">{{ i18n.t('common.sampleEmpty') }}</li>
       }
     </ul>
     }
@@ -30,19 +30,18 @@
 
     @if (t.system) {
     <div class="alert alert-info rounded-sm py-2 text-sm">
-      Questo è un template di sistema: non si modifica, si duplica.
-      Il seeder lo riscrive a ogni avvio.
+      {{ i18n.t('pdfTpl.systemNote') }}
     </div>
     }
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <div class="sm:col-span-1">
-        <label class="block text-sm mb-1">Nome</label>
+        <label class="block text-sm mb-1">{{ i18n.t('common.name') }}</label>
         <input type="text" class="input rounded-sm w-full" [disabled]="t.system" [ngModel]="label()"
           (ngModelChange)="label.set($event)" />
       </div>
       <div>
-        <label class="block text-sm mb-1">Formato</label>
+        <label class="block text-sm mb-1">{{ i18n.t('common.format') }}</label>
         <select class="select rounded-sm w-full" [disabled]="t.system" [ngModel]="pageSize()"
           (ngModelChange)="pageSize.set($event)">
           @for(p of pageSizes; track p) {
@@ -51,28 +50,27 @@
         </select>
       </div>
       <div>
-        <label class="block text-sm mb-1">Margine (mm)</label>
+        <label class="block text-sm mb-1">{{ i18n.t('pdfTpl.margin') }}</label>
         <input type="number" min="0" max="60" class="input rounded-sm w-full" [disabled]="t.system"
           [ngModel]="marginMm()" (ngModelChange)="marginMm.set(+$event)" />
       </div>
     </div>
     <div>
-      <label class="block text-sm mb-1">HTML del template</label>
+      <label class="block text-sm mb-1">{{ i18n.t('pdfTpl.html') }}</label>
       <textarea class="textarea rounded-sm w-full font-mono text-xs" rows="18" spellcheck="false" [disabled]="t.system"
         [ngModel]="html()" (ngModelChange)="html.set($event)"></textarea>
       <p class="text-xs text-base-content/50 mt-1">
         Thymeleaf: <code>{{ '${doc.number}' }}</code>, <code>{{ '${company.vatNumber}' }}</code>,
-        <code>{{ '${totals.total}' }}</code>. I numeri arrivano gia' formattati.
-        Le risorse esterne (immagini remote, file locali) sono bloccate: il logo e' gia'
-        un data: URI dentro <code>company.logo</code>.
+        <code>{{ '${totals.total}' }}</code>. {{ i18n.t('pdfTpl.numbersFormatted') }}
+        {{ i18n.t('pdfTpl.externalBlocked') }} <code>company.logo</code>.
       </p>
     </div>
 
     <div class="flex flex-wrap gap-2">
-      <ui-button variant="primary" [disabled]="t.system" [loading]="saving()" (click)="save()">Salva</ui-button>
-      <ui-button variant="ghost" [loading]="previewing()" (click)="refreshPreview()">Anteprima</ui-button>
-      <ui-button variant="ghost" (click)="duplicate()">Duplica</ui-button>
-      <ui-button variant="danger" [disabled]="t.system" (click)="remove()">Elimina</ui-button>
+      <ui-button variant="primary" [disabled]="t.system" [loading]="saving()" (click)="save()">{{ i18n.t('common.save') }}</ui-button>
+      <ui-button variant="ghost" [loading]="previewing()" (click)="refreshPreview()">{{ i18n.t('prefs.preview') }}</ui-button>
+      <ui-button variant="ghost" (click)="duplicate()">{{ i18n.t('detail.duplicate') }}</ui-button>
+      <ui-button variant="danger" [disabled]="t.system" (click)="remove()">{{ i18n.t('common.delete') }}</ui-button>
     </div>
 
     @if (error()) {
@@ -81,17 +79,16 @@
 
     @if (previewUrl(); as url) {
     <iframe [src]="url" class="w-full h-[700px] border border-base-300 rounded-sm bg-base-100"
-      title="Anteprima del template"></iframe>
+      [title]="i18n.t('pdfTpl.previewTitle')"></iframe>
     } @else {
     <div class="border border-dashed border-base-300 rounded-sm p-8 text-center text-sm text-base-content/60">
-      Premi "Anteprima" per vedere il PDF vero, generato dal server sull'ultimo
-      documento di questo modulo.
+      {{ i18n.t('pdfTpl.previewHint') }}
     </div>
     }
   </div>
   } @else {
   <div class="border border-dashed border-base-300 rounded-sm p-8 text-center text-sm text-base-content/60">
-    Scegli un template dall'elenco.
+    {{ i18n.t('pdfTpl.pick') }}
   </div>
   }
 </div>

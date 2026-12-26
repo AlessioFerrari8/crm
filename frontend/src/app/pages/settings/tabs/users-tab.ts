@@ -10,6 +10,7 @@ import { ROLE_KEYS } from '../../../core/roles';
 import { UserSummary } from '../../../models/admin';
 import { AdminService } from '../../../services/admin.service';
 import { ConfirmService } from '../../../services/confirm.service';
+import { I18nService } from '../../../services/i18n';
 
 @Component({
   selector: 'app-users-tab',
@@ -18,6 +19,7 @@ import { ConfirmService } from '../../../services/confirm.service';
   templateUrl: './users-tab.html'
 })
 export class UsersTab {
+  protected readonly i18n = inject(I18nService);
   private readonly fb = inject(FormBuilder);
   private readonly admin = inject(AdminService);
   private readonly confirmService = inject(ConfirmService);
@@ -80,13 +82,13 @@ export class UsersTab {
         },
         error: (err) => {
           this.submitting.set(false);
-          this.error.set(err?.error?.message ?? 'Errore nell\'invito');
+          this.error.set(err?.error?.message ?? this.i18n.t('users.inviteFailed'));
         }
       });
   }
 
   protected deactivate(user: UserSummary): void {
-    this.confirmService.ask(`Disattivare ${user.email}?`).then((ok) => {
+    this.confirmService.ask(this.i18n.t('users.confirmDeactivate', { email: user.email })).then((ok) => {
       if (!ok) return;
       this.admin
         .deactivateUser(user.id)
@@ -125,7 +127,7 @@ export class UsersTab {
         },
         error: (err) => {
           this.resetSubmitting.set(false);
-          this.error.set(err?.error?.message ?? 'Errore nel reset della password');
+          this.error.set(err?.error?.message ?? this.i18n.t('users.resetFailed'));
         }
       });
   }

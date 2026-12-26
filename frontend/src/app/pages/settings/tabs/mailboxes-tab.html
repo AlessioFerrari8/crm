@@ -66,7 +66,7 @@
       <label class="flex items-center gap-2"><input type="checkbox" formControlName="active" class="checkbox checkbox-sm"> {{ i18n.t('mailbox.activate') }}</label>
 
       <div class="sm:col-span-2 flex gap-2">
-        <ui-button type="submit" variant="primary">Salva</ui-button>
+        <ui-button type="submit" variant="primary">{{ i18n.t('common.save') }}</ui-button>
         <ui-button variant="ghost" (click)="editing.set(undefined)">{{ i18n.t('common.cancel') }}</ui-button>
       </div>
 

@@ -2,41 +2,40 @@
   @if (openWf(); as wf) {
     <!-- editor visuale del workflow aperto -->
     <div class="mb-4 flex items-center gap-2">
-      <button class="btn btn-ghost btn-sm rounded-sm" (click)="closeEditor()">← Indietro</button>
+      <button class="btn btn-ghost btn-sm rounded-sm" (click)="closeEditor()">{{ i18n.t('workflows.backToList') }}</button>
       <h2 class="text-lg font-semibold">{{ wf.name }}</h2>
       <div class="ml-auto flex items-center gap-2">
-        <span class="text-xs text-base-content/60">Attivo</span>
+        <span class="text-xs text-base-content/60">{{ i18n.t('workflows.activeToggle') }}</span>
         <input type="checkbox" class="toggle toggle-primary toggle-sm" [checked]="wf.active" (change)="toggleOpen()" />
-        <button class="btn btn-ghost btn-sm rounded-sm" (click)="runOpen()">Esegui</button>
-        <button class="btn btn-primary btn-sm rounded-sm" (click)="save()">Salva</button>
-        @if (saved()) { <span class="text-success text-xs">salvato ✓</span> }
+        <button class="btn btn-ghost btn-sm rounded-sm" (click)="runOpen()">{{ i18n.t('common.run') }}</button>
+        <button class="btn btn-primary btn-sm rounded-sm" (click)="save()">{{ i18n.t('common.save') }}</button>
+        @if (saved()) { <span class="text-success text-xs">{{ i18n.t('workflows.savedMark') }}</span> }
       </div>
     </div>
 
     <app-workflow-editor [(value)]="graph" />
 
     <p class="mt-2 text-[11px] text-base-content/40">
-      Trascina i blocchi per spostarli. Clicca un handle (es. ● out) e poi un altro blocco per collegarli.
-      Il trigger è il punto di partenza.
+      {{ i18n.t('workflows.dragHint') }}
     </p>
 
     <div class="mt-4">
       <div class="flex items-center gap-2 mb-2">
-        <h3 class="font-semibold text-sm">Esecuzioni recenti</h3>
+        <h3 class="font-semibold text-sm">{{ i18n.t('workflows.recentRuns') }}</h3>
         <button class="btn btn-ghost btn-xs rounded-sm" [disabled]="runsLoading()" (click)="loadRuns(wf.id)">
-          {{ runsLoading() ? '…' : 'Aggiorna' }}
+          {{ runsLoading() ? '…' : i18n.t('common.update') }}
         </button>
       </div>
       @if (runs().length === 0 && !runsLoading()) {
-        <p class="text-xs text-base-content/50">Nessuna esecuzione registrata.</p>
+        <p class="text-xs text-base-content/50">{{ i18n.t('workflows.noRuns') }}</p>
       } @else {
         <table class="table table-xs border border-base-300 rounded-sm">
-          <thead><tr><th>Avviata</th><th>Stato</th><th>Errore</th></tr></thead>
+          <thead><tr><th>{{ i18n.t('workflows.col.startedAt') }}</th><th>{{ i18n.t('common.status') }}</th><th>{{ i18n.t('workflows.col.error') }}</th></tr></thead>
           <tbody>
             @for (r of runs(); track r.id) {
               <tr>
                 <td class="whitespace-nowrap">{{ runDate(r) }}</td>
-                <td><span class="badge badge-sm rounded-sm" [class]="runStatusClass(r)">{{ r.status }}</span></td>
+                <td><span class="badge badge-sm rounded-sm" [class]="runStatusClass(r)">{{ i18n.enumLabel('runStatus', r.status) }}</span></td>
                 <td class="text-xs text-error truncate max-w-md">{{ r.error ?? '' }}</td>
               </tr>
             }
@@ -48,30 +47,30 @@
     <!-- lista workflow -->
     <div class="flex items-center justify-between mb-3">
       <p class="text-sm text-base-content/60">
-        Automazioni. Crea o apri un workflow per modificarlo nell'editor visuale a grafo.
+        {{ i18n.t('workflows.intro') }}
       </p>
       @if (!creating()) {
-        <button class="btn btn-primary btn-sm rounded-sm" (click)="startCreate()">+ Nuovo workflow</button>
+        <button class="btn btn-primary btn-sm rounded-sm" (click)="startCreate()">{{ i18n.t('workflows.new') }}</button>
       }
     </div>
 
     @if (creating()) {
       <div class="flex items-center gap-2 mb-3">
-        <input class="input input-bordered input-sm flex-1" placeholder="Nome del workflow"
+        <input class="input input-bordered input-sm flex-1" [placeholder]="i18n.t('workflows.namePlaceholder')"
                [value]="newName()" (input)="newName.set(val($event))"
                (keyup.enter)="confirmCreate()" />
-        <button class="btn btn-primary btn-sm rounded-sm" [disabled]="!newName().trim()" (click)="confirmCreate()">Crea</button>
-        <button class="btn btn-ghost btn-sm rounded-sm" (click)="creating.set(false)">Annulla</button>
+        <button class="btn btn-primary btn-sm rounded-sm" [disabled]="!newName().trim()" (click)="confirmCreate()">{{ i18n.t('common.create') }}</button>
+        <button class="btn btn-ghost btn-sm rounded-sm" (click)="creating.set(false)">{{ i18n.t('common.cancel') }}</button>
       </div>
     }
 
     @if (loading()) {
       <div class="flex justify-center py-8"><ui-spinner /></div>
     } @else if (workflows().length === 0) {
-      <div class="text-center py-8 text-base-content/50">Nessun workflow. Creane uno con "+ Nuovo workflow".</div>
+      <div class="text-center py-8 text-base-content/50">{{ i18n.t('workflows.empty') }}</div>
     } @else {
       <table class="table table-sm border border-base-300 rounded-sm">
-        <thead><tr><th>Nome</th><th>Trigger</th><th>Blocchi</th><th>Attivo</th><th></th></tr></thead>
+        <thead><tr><th>{{ i18n.t('common.name') }}</th><th>{{ i18n.t('workflows.col.trigger') }}</th><th>{{ i18n.t('workflows.col.blocks') }}</th><th>{{ i18n.t('workflows.activeToggle') }}</th><th></th></tr></thead>
         <tbody>
           @for (w of workflows(); track w.id) {
             <tr>
@@ -86,11 +85,11 @@
               </td>
               <td class="text-right whitespace-nowrap">
                 @if (ranId() === w.id) {
-                  <span class="text-success text-xs mr-2">in coda ✓</span>
+                  <span class="text-success text-xs mr-2">{{ i18n.t('workflows.queued') }}</span>
                 }
-                <button class="btn btn-ghost btn-xs rounded-sm" (click)="openEditor(w)">Apri editor</button>
-                <button class="btn btn-ghost btn-xs rounded-sm" (click)="run(w)">Esegui</button>
-                <button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="remove(w)">Elimina</button>
+                <button class="btn btn-ghost btn-xs rounded-sm" (click)="openEditor(w)">{{ i18n.t('workflows.openEditor') }}</button>
+                <button class="btn btn-ghost btn-xs rounded-sm" (click)="run(w)">{{ i18n.t('common.run') }}</button>
+                <button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="remove(w)">{{ i18n.t('common.delete') }}</button>
               </td>
             </tr>
           }

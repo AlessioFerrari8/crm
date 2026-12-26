@@ -9,6 +9,7 @@ import { UiSpinner } from '../../../components/ui/spinner';
 import { Webhook, WebhookDirection } from '../../../models/admin';
 import { AdminService } from '../../../services/admin.service';
 import { ConfirmService } from '../../../services/confirm.service';
+import { I18nService } from '../../../services/i18n';
 
 const DIRECTIONS: WebhookDirection[] = ['OUTBOUND', 'INBOUND'];
 
@@ -19,6 +20,7 @@ const DIRECTIONS: WebhookDirection[] = ['OUTBOUND', 'INBOUND'];
   templateUrl: './webhooks-tab.html'
 })
 export class WebhooksTab {
+  protected readonly i18n = inject(I18nService);
   private readonly fb = inject(FormBuilder);
   private readonly admin = inject(AdminService);
   private readonly confirmService = inject(ConfirmService);
@@ -74,13 +76,13 @@ export class WebhooksTab {
         },
         error: (err) => {
           this.submitting.set(false);
-          this.error.set(err?.error?.message ?? 'Errore nella creazione del webhook');
+          this.error.set(err?.error?.message ?? this.i18n.t('webhooks.createFailed'));
         }
       });
   }
 
   protected remove(webhook: Webhook): void {
-    this.confirmService.ask(`Eliminare il webhook "${webhook.name}"?`).then((ok) => {
+    this.confirmService.ask(this.i18n.t('webhooks.confirmDelete', { name: webhook.name })).then((ok) => {
       if (!ok) return;
       this.admin
         .removeWebhook(webhook.id)

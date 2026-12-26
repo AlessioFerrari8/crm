@@ -9,6 +9,7 @@ import { ObjectType } from '../../../models/object-type';
 import { AdminService } from '../../../services/admin.service';
 import { ObjectTypeService } from '../../../services/object-type.service';
 import { ConfirmService } from '../../../services/confirm.service';
+import { I18nService } from '../../../services/i18n';
 
 // risorse di sistema fisse (oltre alle key degli ObjectType), come nel riferimento
 const SYS_RESOURCES = ['page', 'chart', 'workflow', 'user', 'apikey'];
@@ -22,6 +23,7 @@ const SYS_RESOURCES = ['page', 'chart', 'workflow', 'user', 'apikey'];
   templateUrl: './roles-tab.html'
 })
 export class RolesTab {
+  protected readonly i18n = inject(I18nService);
   private readonly admin = inject(AdminService);
   private readonly objectTypeService = inject(ObjectTypeService);
   private readonly confirmService = inject(ConfirmService);
@@ -159,7 +161,7 @@ export class RolesTab {
 
   protected remove(role: Role): void {
     if (role.system) return;
-    this.confirmService.ask(`Eliminare il ruolo "${role.label}"?`).then((ok) => {
+    this.confirmService.ask(this.i18n.t('roles.confirmDelete', { label: role.label })).then((ok) => {
       if (!ok) return;
       this.admin
         .removeRole(role.id)

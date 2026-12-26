@@ -35,7 +35,7 @@
           <tr>
             <td>{{ k.name }}</td>
             <td><code>{{ k.prefix }}…</code></td>
-            <td>{{ k.lastUsedAt ? (k.lastUsedAt | date:'short' : undefined : i18n.lang() ) : 'mai' }}</td>
+            <td>{{ k.lastUsedAt ? (k.lastUsedAt | date:'short' : undefined : i18n.locale() ) : i18n.t('common.never') }}</td>
             <td><button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="revoke(k)">{{ i18n.t('apikeys.revoke') }}</button></td>
           </tr>
         }

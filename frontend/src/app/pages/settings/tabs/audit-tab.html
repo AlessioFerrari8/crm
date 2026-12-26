@@ -24,7 +24,7 @@
       <tbody>
         @for (l of logs(); track l.id) {
           <tr>
-            <td class="whitespace-nowrap text-xs">{{ l.createdAt | date:'short' : undefined : i18n.lang() }}</td>
+            <td class="whitespace-nowrap text-xs">{{ l.createdAt | date:'short' : undefined : i18n.locale() }}</td>
             <td class="text-xs"><span class="badge badge-ghost badge-xs rounded-sm">{{ i18n.enumLabel('actorType', l.actorType) }}</span></td>
             <td><code>{{ i18n.enumLabel('auditAction', l.action) }}</code></td>
             <td>{{ l.resource }}</td>

@@ -49,7 +49,7 @@ export class ObjectsTab {
       switchMap(() =>
         this.objectTypeService.load().pipe(
           catchError((err) => {
-            this.error.set(err?.error?.message ?? 'Errore nel caricamento degli oggetti');
+            this.error.set(err?.error?.message ?? this.i18n.t('objects.loadFailed'));
             return of<ObjectType[]>([]);
           }),
         ),

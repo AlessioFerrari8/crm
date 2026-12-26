@@ -8,6 +8,7 @@ import { ConfirmService } from '../../../services/confirm.service';
 import { ToastService } from '../../../services/toast.service';
 import { PdfTemplate } from '../../../models/pdf-template';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { I18nService } from '../../../services/i18n';
 
 // Tab "stampe": lista dei template a sinistra, editor a destra
 // Nessun editor di codice e nessuna dipendenza nuova: una textarea. Chi scrive un template HTML sa già cos'è l'HTML
@@ -19,6 +20,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
   templateUrl: './pdf-templates-tab.html',
 })
 export class PdfTemplatesTab implements OnDestroy {
+  protected readonly i18n = inject(I18nService);
   // services
   private readonly pdf = inject(PdfService);
   private readonly sanitizer = inject(DomSanitizer);
@@ -96,12 +98,12 @@ export class PdfTemplatesTab implements OnDestroy {
       .subscribe({
         next: () => {
           this.saving.set(false);
-          this.toasts.success('Template salvato');
+          this.toasts.success(this.i18n.t('pdfTpl.saved'));
           this.reload();
         },
         error: (e) => {
           this.saving.set(false);
-          this.error.set(e?.error?.message ?? 'Errore nel salvataggio');
+          this.error.set(e?.error?.message ?? this.i18n.t('company.saveFailed'));
         }
       });
   }
@@ -117,7 +119,7 @@ export class PdfTemplatesTab implements OnDestroy {
           this.selected.set(copy);
           this.reload();
         },
-        error: (e) => this.error.set(e?.error?.message ?? 'Errore nella duplicazione')
+        error: (e) => this.error.set(e?.error?.message ?? this.i18n.t('pdfTpl.dupFailed'))
       });
   }
 
@@ -126,7 +128,7 @@ export class PdfTemplatesTab implements OnDestroy {
     if (!t) return;
     // ConfirmService.ask restituisce una promise, non un Observable. .then, come fanno gli altri tre
     // punti di record-detail.ts
-    this.confirm.ask(`Eliminare il template "${t.label}"?`).then((ok) => {
+    this.confirm.ask(this.i18n.t('pdfTpl.confirmDelete', { name: t.label })).then((ok) => {
       if (!ok) return;
       this.pdf
         .removeTemplate(t.id)
@@ -136,7 +138,7 @@ export class PdfTemplatesTab implements OnDestroy {
             this.selected.set(null);
             this.reload();
           },
-          error: (e) => this.error.set(e?.error?.message ?? 'Errore nell\'eliminazione')
+          error: (e) => this.error.set(e?.error?.message ?? this.i18n.t('pdfTpl.deleteFailed'))
         });
     });
   }
@@ -186,7 +188,7 @@ export class PdfTemplatesTab implements OnDestroy {
       });
       return;
     }
-    this.error.set('Errore nel template');
+    this.error.set(this.i18n.t('pdfTpl.error'));
   }
 
   // senza revoke ogni anteprima lascia un pdf in memoria finché non ricarichi la pagina

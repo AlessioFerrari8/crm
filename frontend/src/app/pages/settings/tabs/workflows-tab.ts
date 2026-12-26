@@ -8,7 +8,7 @@ import { Workflow, WorkflowRun } from '../../../models/admin';
 import { WfGraph, synthGraph } from '../../../models/workflow-graph';
 import { AdminService } from '../../../services/admin.service';
 import { ConfirmService } from '../../../services/confirm.service';
-import { currentLocale } from '../../../services/i18n';
+import { currentLocale, I18nService } from '../../../services/i18n';
 
 @Component({
   selector: 'app-workflows-tab',
@@ -17,6 +17,7 @@ import { currentLocale } from '../../../services/i18n';
   templateUrl: './workflows-tab.html'
 })
 export class WorkflowsTab {
+  protected readonly i18n = inject(I18nService);
   private readonly admin = inject(AdminService);
   private readonly confirmService = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
@@ -72,7 +73,7 @@ export class WorkflowsTab {
   }
 
   protected remove(w: Workflow): void {
-    this.confirmService.ask(`Eliminare il workflow "${w.name}"?`).then((ok) => {
+    this.confirmService.ask(this.i18n.t('workflows.confirmDelete', { name: w.name })).then((ok) => {
       if (!ok) return;
       this.admin
         .removeWorkflow(w.id)
