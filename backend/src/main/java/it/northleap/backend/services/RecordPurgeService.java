@@ -1,12 +1,15 @@
 package it.northleap.backend.services;
 
 
+import it.northleap.backend.entities.PermScope;
 import it.northleap.backend.entities.Record;
 import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.exceptions.NotFoundException;
+import it.northleap.backend.exceptions.RbacDeniedException;
 import it.northleap.backend.repositories.CampaignRecipientRepository;
 import it.northleap.backend.repositories.RecordRepository;
 import it.northleap.backend.security.Actor;
+import it.northleap.backend.security.PermAction;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -23,6 +26,7 @@ public class RecordPurgeService {
 
     private final RecordRepository recordRepository;
     private final RecordsService recordsService;
+    private final RecordAccessService recordAccess;
     private final CampaignRecipientRepository campaignRecipientRepository;
     private final FileStorageService fileStorageService;
     private final AuditService auditService;
@@ -30,9 +34,12 @@ public class RecordPurgeService {
 
     @Transactional
     public void purge(Actor actor, String key, UUID id, String ip) {
-        // stessi permessi e scope della cancellazione normale: passa da trash()
+        // stessi permessi e scope della cancellazione normale. trash() da solo non basta: chiede READ, e chi può leggere il
+        // cestino non per questo può distruggere i record
+        PermScope scope = recordAccess.authorize(actor, key, PermAction.WRITE);
         Record r = recordsService.trash(actor, key).stream().filter(x -> x.getId().equals(id)).findFirst()
                 .orElseThrow(() -> new NotFoundException("Record non nel cestino"));
+        if (!RecordAccessService.inScope(actor, scope, r)) throw new RbacDeniedException("Puoi eliminare solo i tuoi record");
         // un documento fiscale non si distrugge: la legge vuole che resti dieci anni
         Integer fiscal = jdbc.queryForObject("select count(*) from e_invoice where invoice_id = ?", Integer.class, id);
         if (fiscal != null && fiscal > 0) throw new BadRequestException("Fattura con fattura elettronica: non si elimina definitvamente");
