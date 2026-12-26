@@ -8,6 +8,7 @@ import { ToastService } from '../../../services/toast.service';
 import { Mailbox } from '../../../models/models';
 import { UserSummary } from '../../../models/admin';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { I18nService } from '../../../services/i18n';
 
 
 // caselle IMAP da cui nascono i ticket. Le due cose che contano: "prova connessione" in vista, e lastError mostrato in chiaro
@@ -24,6 +25,7 @@ export class MailboxesTab {
   private readonly admin = inject(AdminService);
   private readonly toasts = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly i18n = inject(I18nService);
 
   protected readonly rows: WritableSignal<Mailbox[]> = signal([]);
   protected readonly users: WritableSignal<UserSummary[]> = signal([]);
@@ -64,7 +66,7 @@ export class MailboxesTab {
     const body = password ? { ...rest, password } : rest;
     this.service.save(this.editing() ?? null, body).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.editing.set(undefined);
-      this.toasts.success('Casella salvata');
+      this.toasts.success(this.i18n.t('mailbox.saved'));
       this.load();
     });
   }
@@ -82,7 +84,7 @@ export class MailboxesTab {
 
   protected scan(m: Mailbox): void {
     this.service.scan(m.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.toasts.info('Scansione avviata');
+      this.toasts.info(this.i18n.t('mailbox.scanStarted'));
       this.load();
     });
   }

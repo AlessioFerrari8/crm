@@ -1,23 +1,21 @@
 <div class="space-y-4 max-w-3xl">
   <div class="flex justify-between items-center">
-    <p class="text-sm text-base-content/70">Ogni mail in arrivo diventa un ticket. Le risposte con [#NL-...] nell'oggetto
-      finiscono sul ticket originale.</p>
-    <ui-button variant="primary" (click)="edit(null)">Nuova casella</ui-button>
+    <p class="text-sm text-base-content/70">{{ i18n.t('mailbox.intro') }}</p>
+    <ui-button variant="primary" (click)="edit(null)">{{ i18n.t('mailbox.new') }}</ui-button>
   </div>
 
   @for (m of rows(); track m.id) {
     <div class="border border-base-300 rounded-sm p-3 space-y-2">
       <div class="flex justify-between items-center">
         <div>
-          <p class="font-medium">{{ m.label }} @if (!m.active) { <span class="badge badge-ghost badge-sm">spenta</span> }</p>
+          <p class="font-medium">{{ m.label }} @if (!m.active) { <span class="badge badge-ghost badge-sm">{{ i18n.t('common.off') }}</span> }</p>
           <p class="text-xs text-base-content/60">{{ m.username }} &middot; {{ m.host }}:{{ m.port }} &middot; {{ m.folder }}</p>
-          <p class="text-xs text-base-content/60">Ultima scansione: {{ m.lastScanAt ? (m.lastScanAt | date: 'dd/MM HH:mm') : 'mai' }}</p>
-        </div>
+          <p class="text-xs text-base-content/60">{{ i18n.t('mailbox.lastScan', { when: m.lastScanAt ? ((m.lastScanAt | date: 'dd/MM HH:mm') ?? '') : i18n.t('common.never') }) }}</p>        </div>
         <div class="flex gap-1">
-          <ui-button variant="accent" [loading]="busy() === m.id" (click)="test(m)">Prova connessione</ui-button>
-          <ui-button variant="ghost" (click)="scan(m)">Scarica ora</ui-button>
-          <ui-button variant="ghost" (click)="edit(m)">Modifica</ui-button>
-          <ui-button variant="danger" (click)="remove(m)">Elimina</ui-button>
+          <ui-button variant="accent" [loading]="busy() === m.id" (click)="test(m)">{{ i18n.t('mailbox.test') }}</ui-button>
+          <ui-button variant="ghost" (click)="scan(m)">{{ i18n.t('mailbox.fetch') }}</ui-button>
+          <ui-button variant="ghost" (click)="edit(m)">{{ i18n.t('common.edit') }}</ui-button>
+          <ui-button variant="danger" (click)="remove(m)">{{ i18n.t('common.delete') }}</ui-button>
         </div>
       </div>
       @if (m.lastError) {
@@ -25,37 +23,37 @@
       }
     </div>
   } @empty {
-    <p class="text-sm text-base-content/60">Nessuna casella configurata.</p>
+    <p class="text-sm text-base-content/60">{{ i18n.t('mailbox.none') }}</p>
   }
 
   @if (editing() !== undefined) {
     <form [formGroup]="form" (ngSubmit)="save()" class="border border-base-300 rounded-sm p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <label class="sm:col-span-2"><span class="block text-sm mb-1">Nome</span>
-        <input formControlName="label" class="input rounded-sm w-full" placeholder="Assistenza" />
+      <label class="sm:col-span-2"><span class="block text-sm mb-1">{{ i18n.t('common.name') }}</span>
+        <input formControlName="label" class="input rounded-sm w-full" [placeholder]="i18n.t('mailbox.labelPh')" />
       </label>
 
-      <label><span class="block text-sm mb-1">Server IMAP</span>
+      <label><span class="block text-sm mb-1">{{ i18n.t('mailbox.imap') }}</span>
         <input formControlName="host" class="input rounded-sm w-full" placeholder="imap.gmail.com" />
       </label>
 
-      <label><span class="block text-sm mb-1">Porta</span>
+      <label><span class="block text-sm mb-1">{{ i18n.t('common.port') }}</span>
         <input type="number" formControlName="port" class="input rounded-sm w-full" />
       </label>
 
-      <label><span class="block text-sm mb-1">Utente</span>
+      <label><span class="block text-sm mb-1">{{ i18n.t('common.user') }}</span>
         <input formControlName="username" autocomplete="off" class="input rounded-sm w-full" />
       </label>
 
-      <label><span class="block text-sm mb-1">Password</span>
+      <label><span class="block text-sm mb-1">{{ i18n.t('common.password') }}</span>
         <input type="password" formControlName="password" autocomplete="new-password" class="input rounded-sm w-full"
-        [placeholder]="editing() ? 'lascia vuoto per non cambiarla' : ''" />
+        [placeholder]="editing() ? i18n.t('mailbox.keepPassword') : ''" />
       </label>
 
-      <label><span class="block text-sm mb-1">Cartella</span>
+      <label><span class="block text-sm mb-1">{{ i18n.t('common.folder') }}</span>
         <input formControlName="folder" class="input rounded-sm w-full" />
       </label>
 
-      <label><span class="block text-sm mb-1">Assegna i ticket a</span>
+      <label><span class="block text-sm mb-1">{{ i18n.t('mailbox.assignTo') }}</span>
         <select formControlName="defaultOwnerId" class="select rounded-sm w-full">
           <!-- senza, il browser mostra il primo utente ma il valore resta "" e Salva non parte -->
           <option value="" disabled>—</option>
@@ -65,11 +63,11 @@
 
       <label class="flex items-center gap-2"><input type="checkbox" formControlName="ssl" class="checkbox checkbox-sm" /> SSL</label>
 
-      <label class="flex items-center gap-2"><input type="checkbox" formControlName="active" class="checkbox checkbox-sm"> Attiva</label>
+      <label class="flex items-center gap-2"><input type="checkbox" formControlName="active" class="checkbox checkbox-sm"> {{ i18n.t('mailbox.activate') }}</label>
 
       <div class="sm:col-span-2 flex gap-2">
         <ui-button type="submit" variant="primary">Salva</ui-button>
-        <ui-button variant="ghost" (click)="editing.set(undefined)">Annulla</ui-button>
+        <ui-button variant="ghost" (click)="editing.set(undefined)">{{ i18n.t('common.cancel') }}</ui-button>
       </div>
 
     </form>

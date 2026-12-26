@@ -16,6 +16,7 @@ import {
 } from '../../../models/object-type';
 import { FieldUpsert, ObjectTypeService } from '../../../services/object-type.service';
 import { ConfirmService } from '../../../services/confirm.service';
+import { I18nService, TranslationKey } from '../../../services/i18n';
 
 @Component({
   selector: 'app-objects-tab',
@@ -28,6 +29,7 @@ export class ObjectsTab {
   private readonly objectTypeService = inject(ObjectTypeService);
   private readonly confirmService = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly i18n = inject(I18nService);
 
   protected readonly loading: WritableSignal<boolean> = signal(true);
   protected readonly expanded: WritableSignal<string | null> = signal(null);
@@ -115,11 +117,13 @@ export class ObjectsTab {
     'RATING',
     'DURATION',
   ];
+
   protected readonly textualTypes: FieldType[] = ['TEXT', 'VARCHAR', 'LONGTEXT', 'RICHTEXT'];
-  protected readonly widths = [
-    { value: 'full', label: 'Intera' },
-    { value: 'half', label: 'Metà' },
-    { value: 'third', label: 'Un terzo' },
+
+  protected readonly widths: { value: string, labelKey: TranslationKey }[] = [
+    { value: 'full', labelKey: 'objects.field.widthFull' },
+    { value: 'half', labelKey: 'objects.field.widthHalf' },
+    { value: 'third', labelKey: 'objects.field.widthThird' },
   ];
 
   // chiave del campo in modifica (null = stiamo aggiungendo un campo nuovo)
@@ -238,7 +242,7 @@ export class ObjectsTab {
       },
       error: (err) => {
         this.fieldSubmitting.set(false);
-        this.fieldError.set(err?.error?.message ?? 'Errore nel salvataggio del campo');
+        this.fieldError.set(err?.error?.message ?? this.i18n.t('objects.saveFieldFailed'));
       },
     });
   }
@@ -264,7 +268,7 @@ export class ObjectsTab {
 
   protected removeField(objKey: string, field: FieldDef): void {
     if (field.required) return; // bloccati, non eliminabili
-    this.confirmService.ask(`Eliminare il campo "${field.label}"?`).then((ok) => {
+    this.confirmService.ask(this.i18n.t('objects.confirm.deleteField', { label: field.label })).then((ok) => {
       if (!ok) return;
       this.objectTypeService
         .removeField(objKey, field.key)
@@ -272,7 +276,7 @@ export class ObjectsTab {
         .subscribe({
           next: () => this.reload$.next(),
           error: (err) =>
-            this.fieldError.set(err?.error?.message ?? 'Errore nella rimozione del campo'),
+            this.fieldError.set(err?.error?.message ?? this.i18n.t('objects.removeFieldFailed')),
         });
     });
   }
@@ -296,7 +300,7 @@ export class ObjectsTab {
         },
         error: (err) => {
           this.submitting.set(false);
-          this.error.set(err?.error?.message ?? 'Errore nella creazione');
+          this.error.set(err?.error?.message ?? this.i18n.t('objects.createFailed'));
         },
       });
   }
@@ -304,7 +308,7 @@ export class ObjectsTab {
   protected remove(obj: ObjectType): void {
     if (obj.system) return;
     this.confirmService
-      .ask(`Eliminare l'oggetto "${obj.label}" e tutti i suoi record?`)
+      .ask(this.i18n.t('objects.confirm.deleteObject', { label: obj.label }))
       .then((ok) => {
         if (!ok) return;
         this.objectTypeService

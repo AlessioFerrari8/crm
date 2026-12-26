@@ -1,29 +1,29 @@
 <div>
   <div class="flex justify-between items-center mb-3">
-    <p class="text-sm text-base-content/60">Tipi di oggetto e relativi campi.</p>
-    <ui-button variant="primary" (click)="creating.set(!creating())">{{ creating() ? 'Chiudi' : '+ Nuovo oggetto' }}</ui-button>
+    <p class="text-sm text-base-content/60">{{ i18n.t('objects.intro') }}</p>
+    <ui-button variant="primary" (click)="creating.set(!creating())">{{ creating() ? i18n.t('common.close') : i18n.t('objects.new') }}</ui-button>
   </div>
 
   @if (creating()) {
     <form [formGroup]="form" (ngSubmit)="create()" class="border border-base-300 rounded-sm p-4 mb-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
-        <label class="block text-sm mb-1">Chiave <span class="text-error">*</span></label>
-        <input formControlName="key" class="input rounded-sm w-full" placeholder="es. project" />
+        <label class="block text-sm mb-1">{{ i18n.t('objects.col.key') }} <span class="text-error">*</span></label>
+        <input formControlName="key" class="input rounded-sm w-full" [placeholder]="i18n.t('objects.keyPlaceholder')" />
       </div>
       <div>
-        <label class="block text-sm mb-1">Etichetta <span class="text-error">*</span></label>
-        <input formControlName="label" class="input rounded-sm w-full" placeholder="Progetto" />
+        <label class="block text-sm mb-1">i18n.t('common.label') <span class="text-error">*</span></label>
+        <input formControlName="label" class="input rounded-sm w-full" [placeholder]="i18n.t('objects.labelPlaceholder')" />
       </div>
       <div>
-        <label class="block text-sm mb-1">Etichetta plurale <span class="text-error">*</span></label>
-        <input formControlName="pluralLabel" class="input rounded-sm w-full" placeholder="Progetti" />
+        <label class="block text-sm mb-1">i18n.t('objects.pluralLabel') <span class="text-error">*</span></label>
+        <input formControlName="pluralLabel" class="input rounded-sm w-full" [placeholder]="i18n.t('objects.pluralPlaceholder')" />
       </div>
       <div>
-        <label class="block text-sm mb-1">Colore</label>
+        <label class="block text-sm mb-1">i18n.t('common.color')</label>
         <input type="color" formControlName="color" class="input rounded-sm w-full h-10 p-1" />
       </div>
       <div class="sm:col-span-2">
-        <label class="block text-sm mb-1">Icona</label>
+        <label class="block text-sm mb-1">i18n.t('common.icon')</label>
         <div class="flex flex-wrap gap-1 max-h-40 overflow-y-auto p-0.5">
           <button type="button" (click)="form.controls.icon.setValue('')" title="Nessuna"
                   class="w-8 h-8 flex items-center justify-center rounded-sm border transition text-xs text-base-content/40"
