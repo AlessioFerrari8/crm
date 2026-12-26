@@ -1,8 +1,10 @@
 package it.northleap.backend.security;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -38,5 +40,16 @@ class RateLimiterTest {
         assertTrue(limiter.allow("ip-a", t0));
         assertTrue(limiter.allow("ip-b", t0), "una chiave diversa (es. IP diverso) non deve essere influenzata");
         assertFalse(limiter.allow("ip-a", t0));
+    }
+
+    // tutti gli indirizzi dentro la stessa finestra: niente è scaduto, e la mappa cresceva senza limite
+    @Test
+    void memoryStaysBoundedWhenNothingHasExpired() {
+        RateLimiter limiter = new RateLimiter(1, 60);
+        Instant t0 = Instant.now();
+
+        for (int i = 0; i < 25_000; i++) assertTrue(limiter.allow("ip-" + i, t0));
+
+        assertTrue(((Map<?, ?>) ReflectionTestUtils.getField(limiter, "buckets")).size() <= 10_000);
     }
 }
