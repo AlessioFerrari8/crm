@@ -28,7 +28,7 @@ public class CalendarController {
     }
 
     // ci arriva il browser da google (navigazione top-level GET: il cookie SameSite=Lax viaggia)
-    @GetMapping("(google/callback")
+    @GetMapping("/google/callback")
     public ResponseEntity<Void> callback(@CurrentActor Actor actor, @RequestParam(required = false) String code,
                                          @RequestParam(required = false) String state,
                                          @RequestParam(required = false) String error) {
@@ -44,7 +44,7 @@ public class CalendarController {
                 .map(a -> new AccountView(a.getId(), a.getAccountEmail(), a.getLastSyncAt(), a.getLastError())).toList();
     }
 
-    @DeleteMapping("/accoumts/{id}")
+    @DeleteMapping("/accounts/{id}")
     public ResponseEntity<Void> disconnect(@CurrentActor Actor actor, @PathVariable UUID id) {
         service.disconnect(actor, id);
         return ResponseEntity.noContent().build();
