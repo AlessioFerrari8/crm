@@ -41,20 +41,21 @@ public class EInvoiceController {
     // il filtro per stato è la funzione principale: "fammi vedere quelle non consegnate"
     @GetMapping("/e-invoices")
     @RequirePerm(resource = "invoice", action = PermAction.READ)
-    public ResponseEntity<List<EInvoiceDto>> list(@RequestParam(required = false) EInvoiceStatus status) {
-        return ResponseEntity.ok(eInvoiceService.list(status));
+    public ResponseEntity<List<EInvoiceDto>> list(@CurrentActor Actor actor,
+                                                  @RequestParam(required = false) EInvoiceStatus status) {
+        return ResponseEntity.ok(eInvoiceService.list(actor, status));
     }
 
     @GetMapping("/e-invoices/{id}")
     @RequirePerm(resource = "invoice", action = PermAction.READ)
-    public ResponseEntity<EInvoiceDto> one(@PathVariable UUID id) {
-        return ResponseEntity.ok(eInvoiceService.one(id));
+    public ResponseEntity<EInvoiceDto> one(@CurrentActor Actor actor, @PathVariable UUID id) {
+        return ResponseEntity.ok(eInvoiceService.one(actor, id));
     }
 
     @GetMapping("/e-invoices/{id}/xml")
     @RequirePerm(resource = "invoice", action = PermAction.READ)
-    public ResponseEntity<byte[]> xml(@PathVariable UUID id) {
-        EInvoice e = eInvoiceService.raw(id);
+    public ResponseEntity<byte[]> xml(@CurrentActor Actor actor, @PathVariable UUID id) {
+        EInvoice e = eInvoiceService.raw(actor, id);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_XML)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
@@ -66,7 +67,7 @@ public class EInvoiceController {
     @GetMapping("/e-invoices/{id}/pdf")
     @RequirePerm(resource = "invoice", action = PermAction.READ)
     public ResponseEntity<byte[]> pdf(@CurrentActor Actor actor, @PathVariable UUID id) {
-        PdfService.Rendered r = pdfService.printOne(actor, eInvoiceService.raw(id).getInvoice().getId(), null);
+        PdfService.Rendered r = pdfService.printOne(actor, eInvoiceService.raw(actor, id).getInvoice().getId(), null);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(r.filename(),
