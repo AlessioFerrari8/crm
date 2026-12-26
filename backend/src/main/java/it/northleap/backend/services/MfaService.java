@@ -10,6 +10,7 @@ import it.northleap.backend.entities.User;
 import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.repositories.UserRepository;
+import it.northleap.backend.security.AttemptGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,7 @@ public class MfaService {
     private final TotpService totpService;
     private final SecretCipher secretCipher;
     private final PasswordEncoder passwordEncoder;
+    private final AttemptGuard attemptGuard;
 
     private static final int RECOVERY_CODES = 10;
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -87,9 +89,11 @@ public class MfaService {
     @Transactional
     public void disable(UUID userId, String currentPassword) {
         User user = user(userId);
+        attemptGuard.attempt(AttemptGuard.currentPassword(userId));
         if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
             throw new BadRequestException("Invalid credentials");
         }
+        attemptGuard.clear(AttemptGuard.currentPassword(userId));
         user.setMfaEnabled(false);
         user.setMfaSecret(null);
         user.setMfaRecoveryCodes(null);

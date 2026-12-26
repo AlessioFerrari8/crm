@@ -15,6 +15,7 @@ import it.northleap.backend.repositories.UserRepository;
 import it.northleap.backend.repositories.UserRoleRepository;
 import it.northleap.backend.security.Actor;
 import it.northleap.backend.security.ActorType;
+import it.northleap.backend.security.AttemptGuard;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -66,7 +67,7 @@ class UserServiceTest {
     @BeforeEach
     void setUp() {
         service = new UserService(userRepository, roleRepository, inviteRepository, userRoleRepository,
-                sessionRepository, passwordEncoder, auditService, emailService);
+                sessionRepository, passwordEncoder, auditService, emailService, new AttemptGuard());
         // frontendBaseUrl e' iniettato con @Value: in un test Mockito puro resterebbe null e il
         // link finirebbe "null/invite?token=..."
         ReflectionTestUtils.setField(service, "frontendBaseUrl", "http://localhost:4200");

@@ -15,6 +15,7 @@ import it.northleap.backend.repositories.SessionRepository;
 import it.northleap.backend.repositories.UserRepository;
 import it.northleap.backend.repositories.UserRoleRepository;
 import it.northleap.backend.repositories.WorkspaceRepository;
+import it.northleap.backend.security.AttemptGuard;
 import it.northleap.backend.security.JwtService;
 import it.northleap.backend.security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
@@ -74,7 +75,8 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         service = new AuthService(authenticationManager, jwtService, userRepository, workspaceRepository,
-                sessionRepository, roleRepository, userRoleRepository, passwordEncoder, mfaService, emailService);
+                sessionRepository, roleRepository, userRoleRepository, passwordEncoder, mfaService, emailService,
+                new AttemptGuard());
     }
 
     // principal e' null quando la richiesta arriva autenticata via X-Api-Key invece che JWT

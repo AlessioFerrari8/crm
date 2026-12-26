@@ -14,6 +14,7 @@ import it.northleap.backend.repositories.SessionRepository;
 import it.northleap.backend.repositories.UserRepository;
 import it.northleap.backend.repositories.UserRoleRepository;
 import it.northleap.backend.repositories.WorkspaceRepository;
+import it.northleap.backend.security.AttemptGuard;
 import it.northleap.backend.security.IssuedTokens;
 import it.northleap.backend.security.JwtService;
 import it.northleap.backend.security.UserPrincipal;
@@ -62,6 +63,7 @@ public class AuthService {
     private final MfaService mfaService;
 
     private final EmailService emailService;
+    private final AttemptGuard attemptGuard;
 
     // origin del frontend: finisce nel link della mail (stessa proprietà di UserService)
     @Value("${app.frontend.base-url:http://localhost:4200}")
@@ -221,9 +223,12 @@ public class AuthService {
     public record LoginOutcome(IssuedTokens tokens, String mfaToken) { }
 
     public LoginOutcome login(LoginRequest request, HttpServletRequest httpRequest) {
+        String attempts = AttemptGuard.login(request.email());
+        attemptGuard.attempt(attempts);
         var authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.email(), request.password())
         );
+        attemptGuard.clear(attempts);
 
         UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
         User user = userPrincipal.getUser();
@@ -258,7 +263,9 @@ public class AuthService {
                 .filter(u -> u.isActive() && u.isMfaEnabled() && u.getTokenVersion() == jwtService.extractVersion(dto.mfaToken()))
                 .orElseThrow(() -> new BadRequestException("Invalid or expired MFA challenge"));
 
+        attemptGuard.attempt(AttemptGuard.secondFactor(userId));
         mfaService.assertSecondFactor(user, dto.code(), dto.recoveryCode());
+        attemptGuard.clear(AttemptGuard.secondFactor(userId));
 
         return issueTokens(user, httpServletRequest.getHeader("User-Agent"),
                 httpServletRequest.getRemoteAddr());
@@ -344,9 +351,11 @@ public class AuthService {
         // riletto qui: quello nel principal l'ha caricato il filtro, fuori da questa transazione
         User user = userRepository.findForUpdate(principal.getUser().getId())
                 .orElseThrow(() -> new NotFoundException("Utente non trovato"));
+        attemptGuard.attempt(AttemptGuard.currentPassword(user.getId()));
         if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
             throw new BadRequestException("La password attuale non è corretta", ErrorCodes.CURRENT_PASSWORD_INVALID);
         }
+        attemptGuard.clear(AttemptGuard.currentPassword(user.getId()));
         PasswordPolicy.assertValid(newPassword);
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         user.revokeTokens();

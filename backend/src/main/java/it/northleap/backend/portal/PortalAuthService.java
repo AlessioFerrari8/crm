@@ -5,6 +5,7 @@ import it.northleap.backend.entities.Record;
 import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.repositories.RecordRepository;
+import it.northleap.backend.security.AttemptGuard;
 import it.northleap.backend.services.EmailService;
 import it.northleap.backend.services.HashUtil;
 import it.northleap.backend.services.PasswordPolicy;
@@ -35,6 +36,8 @@ public class PortalAuthService {
     private final RecordRepository recordRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final AttemptGuard attemptGuard;
+    private String nobodysHash;
 
     @Value("${app.frontend.base-url}")
     private String frontendBaseUrl;
@@ -83,15 +86,29 @@ public class PortalAuthService {
         u.setTokensValidAfter(Instant.now());
     }
 
-    // stesso messaggio per email sconosciuta e password sbagliata: la differenza dice chi è cliente
+    // stesso messaggio e stesso tempo per email sconosciuta e password sbagliata: la differenza dice chi è cliente
     @Transactional
     public PortalUser login(String email, String password) {
+        String attempts = AttemptGuard.portalLogin(email == null ? "" : email);
+        attemptGuard.attempt(attempts);
         PortalUser u = users.findByEmailIgnoreCase(email == null ? "" : email.trim())
                 .filter(PortalUser::isActive)
-                .filter(x -> x.getPasswordHash() != null && passwordEncoder.matches(password, x.getPasswordHash()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenziali non valide"));
+                .filter(x -> x.getPasswordHash() != null)
+                .orElse(null);
+        // bcrypt lavora sempre, anche quando non c'è niente da confrontare
+        boolean matches = passwordEncoder.matches(password == null ? "" : password, u != null ? u.getPasswordHash() : nobodysHash());
+        if (u == null || !matches) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenziali non valide");
+        }
+        attemptGuard.clear(attempts);
         u.setLastLoginAt(Instant.now());
         return u;
+    }
+
+    // hash di una password che non ha nessuno, con lo stesso costo di quelli veri
+    private synchronized String nobodysHash() {
+        if (nobodysHash == null) nobodysHash = passwordEncoder.encode(UUID.randomUUID().toString());
+        return nobodysHash;
     }
 
     // cambio password = tutte le sessioni aperte muoiono (tokensValidAfter)

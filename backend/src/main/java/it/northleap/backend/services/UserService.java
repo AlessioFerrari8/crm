@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Value;
 import it.northleap.backend.exceptions.ErrorCodes;
+import it.northleap.backend.security.AttemptGuard;
 
 import java.security.SecureRandom;
 import java.time.Instant;
@@ -51,6 +52,7 @@ public class UserService {
     private final AuditService auditService;
 
     private final EmailService emailService;
+    private final AttemptGuard attemptGuard;
 
     @Value("${app.frontend.base-url:http://localhost:4200}")
     private String frontendBaseUrl;
@@ -188,6 +190,8 @@ public class UserService {
         userRepository.save(user);
 
         revokeActiveSessions(id);
+        // chi si è chiuso fuori a forza di tentativi rientra subito con la password nuova
+        attemptGuard.clear(AttemptGuard.login(user.getEmail()));
         auditService.log(actor, "password_reset", "user", id.toString(), null, null);
     }
 
