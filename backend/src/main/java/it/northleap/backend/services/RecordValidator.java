@@ -5,6 +5,8 @@ import it.northleap.backend.entities.FieldType;
 import it.northleap.backend.exceptions.RecordValidationException;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.DateTimeException;
@@ -18,7 +20,6 @@ import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -55,6 +56,11 @@ public class RecordValidator {
                 return String.valueOf(val);
             }
         }
+        // prima del primo campo di testo, che in un contatto è il nome: dieci "Marco" in un elenco non dicono chi è chi
+        String person = personName(data);
+        if (!person.isBlank()) {
+            return person;
+        }
         for (FieldDef f : fields) {
             if ((f.getType() == FieldType.TEXT || f.getType() == FieldType.VARCHAR)) {
                 Object val = data.get(f.getKey());
@@ -63,30 +69,18 @@ public class RecordValidator {
                 }
             }
         }
-        Object firstName = data.get("firstName");
-        Object lastName = data.get("lastName");
-        if (firstName != null || lastName != null) {
-            String joined = Stream.of(firstName, lastName)
-                    .filter(Objects::nonNull)
-                    .map(String::valueOf)
-                    .collect(Collectors.joining(" "));
-            if (!joined.isBlank()) {
-                return joined;
-            }
-        }
         return "Senza titolo";
     }
 
+    private String personName(Map<String, Object> data) {
+        return Stream.of(data.get("firstName"), data.get("lastName"))
+                .filter(v -> !isEmpty(v))
+                .map(v -> String.valueOf(v).strip())
+                .collect(Collectors.joining(" "));
+    }
+
     public String deriveStatus(List<FieldDef> fields, Map<String, Object> data) {
-        FieldDef statusField = fields.stream()
-                .filter(f -> f.getType() == FieldType.STATUS)
-                .findFirst()
-                .orElseGet(() -> fields.stream().filter(f -> f.getKey().equals("status")).findFirst().orElse(null));
-        if (statusField == null) {
-            return null;
-        }
-        Object val = data.get(statusField.getKey());
-        return val != null ? String.valueOf(val) : null;
+        return RecordStatus.field(fields).map(f -> data.get(f.getKey())).map(String::valueOf).orElse(null);
     }
 
     private boolean isEmpty(Object v) {
@@ -97,7 +91,8 @@ public class RecordValidator {
         return switch (f.getType()) {
             case TEXT, VARCHAR, LONGTEXT, RICHTEXT, PHONE, ICON -> str(f, v);
             case COLOR -> coerceColor(f, v);
-            case NUMBER, DECIMAL, FLOAT, CURRENCY, PERCENT, DURATION, RATING -> num(f, v);
+            case CURRENCY -> money(f, v);
+            case NUMBER, DECIMAL, FLOAT, PERCENT, DURATION, RATING -> num(f, v);
             case INTEGER, BIGINT, AUTONUMBER, TIMESTAMP -> integerNum(f, v);
             case BOOLEAN -> coerceBoolean(v);
             case EMAIL -> coerceEmail(f, v);
@@ -112,43 +107,63 @@ public class RecordValidator {
         };
     }
 
-    private double parseNumber(FieldDef f, Object v) {
-        double n;
-        try {
-            n = (v instanceof Number num) ? num.doubleValue() : Double.parseDouble(String.valueOf(v));
-        } catch (NumberFormatException e) {
-            throw new RecordValidationException(f.getLabel() + ": numero non valido");
-        }
-        if (Double.isNaN(n)) {
-            throw new RecordValidationException(f.getLabel() + ": numero non valido");
-        }
-        return n;
+    // l'importo come lo scrive una persona ("1.234,56", "€ 90") o un programma (1234.56), sempre a due decimali. Mai
+    // double: 0.1 + 0.2 non fa 0.3, e una fattura lo stampa
+    private BigDecimal money(FieldDef f, Object v) {
+        return bounded(f, parseNumber(f, v, true)).setScale(2, RoundingMode.HALF_UP);
     }
 
     private Double num(FieldDef f, Object v) {
-        double n = parseNumber(f, v);
-        if (f.getMin() != null && n < f.getMin()) {
+        return bounded(f, parseNumber(f, v, false)).doubleValue();
+    }
+
+    private Long integerNum(FieldDef f, Object v) {
+        BigDecimal n = parseNumber(f, v, false);
+        if (n.stripTrailingZeros().scale() > 0) {
+            throw new RecordValidationException(f.getLabel() + ": deve essere intero");
+        }
+        return bounded(f, n).longValue();
+    }
+
+    private BigDecimal bounded(FieldDef f, BigDecimal n) {
+        if (f.getMin() != null && n.compareTo(new BigDecimal(f.getMin().toString())) < 0) {
             throw new RecordValidationException(f.getLabel() + ": minimo " + f.getMin());
         }
-        if (f.getMax() != null && n > f.getMax()) {
+        if (f.getMax() != null && n.compareTo(new BigDecimal(f.getMax().toString())) > 0) {
             throw new RecordValidationException(f.getLabel() + ": massimo " + f.getMax());
         }
         return n;
     }
 
-    private Long integerNum(FieldDef f, Object v) {
-        double n = parseNumber(f, v);
-        if (n != Math.rint(n)) {
-            throw new RecordValidationException(f.getLabel() + ": deve essere intero");
+    private BigDecimal parseNumber(FieldDef f, Object v, boolean money) {
+        try {
+            BigDecimal n = new BigDecimal(v instanceof Number ? v.toString() : plainNumber(String.valueOf(v), money));
+            // oltre non sta né in numeric(19,2) né in un long, e "1e999999999" riempirebbe la memoria all'arrotondamento
+            long integerDigits = (long) n.precision() - n.scale();
+            if (integerDigits <= (money ? 17 : 18) && n.scale() <= 30) {
+                return n;
+            }
+        } catch (NumberFormatException ignored) {
+            // stesso esito di un numero troppo grande
         }
-        long l = (long) n;
-        if (f.getMin() != null && l < f.getMin()) {
-            throw new RecordValidationException(f.getLabel() + ": minimo " + f.getMin());
+        throw new RecordValidationException(f.getLabel() + ": numero non valido");
+    }
+
+    // riporta a 1234.56 i modi in cui una persona scrive un numero. Le migliaia valgono solo a gruppi di tre: una data
+    // finita nella colonna sbagliata di un file ("01.02.2026") deve restare un errore, non diventare un milione
+    private String plainNumber(String raw, boolean money) {
+        String s = raw.replaceAll(money ? "[\\h'€]" : "[\\h']", "");
+        if (s.matches("[+-]?[1-9]\\d{0,2}(\\.\\d{3})+,\\d+") || s.matches("[+-]?[1-9]\\d{0,2}(\\.\\d{3}){2,}")) {
+            return s.replace(".", "").replace(',', '.');
         }
-        if (f.getMax() != null && l > f.getMax()) {
-            throw new RecordValidationException(f.getLabel() + ": massimo " + f.getMax());
+        if (s.matches("[+-]?[1-9]\\d{0,2}(,\\d{3})+\\.\\d+") || s.matches("[+-]?[1-9]\\d{0,2}(,\\d{3}){2,}")) {
+            return s.replace(",", "");
         }
-        return l;
+        // un punto solo e tre cifre: in un importo sono migliaia (1.234 euro), in un peso o in una quantità decimali
+        if (money && s.matches("[+-]?[1-9]\\d{0,2}\\.\\d{3}")) {
+            return s.replace(".", "");
+        }
+        return s.matches("[+-]?\\d+,\\d+") ? s.replace(',', '.') : s;
     }
 
     private String str(FieldDef f, Object v) {
