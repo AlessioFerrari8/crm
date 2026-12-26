@@ -6,8 +6,8 @@
       @if(!selected()) {
         <h3 class="font-semibold mb-3">{{ i18n.t('quick.prompt') }}</h3>
         <div class="grid grid-cols-2 gap-2">
-          @for(o of quick(); track o.id) {
-            <button class="btn btn-ghost justify-start rounded-sm" (click)="pick(o)">{{ labelOf(o) }}</button>
+          @for(e of entries(); track e.entry.id) {
+            <button class="btn btn-ghost justify-start rounded-sm" (click)="pick(e.entry)">{{ e.label }}</button>
           }
         </div>
       } @else {

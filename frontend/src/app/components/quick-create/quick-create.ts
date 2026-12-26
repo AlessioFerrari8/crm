@@ -1,6 +1,6 @@
 import { FieldDef, ObjectType } from './../../models/object-type';
-import { Toast, ToastService } from './../../services/toast.service';
-import { Component, computed, DestroyRef, inject, signal, WritableSignal } from '@angular/core';
+import { ToastService } from './../../services/toast.service';
+import { Component, computed, DestroyRef, inject, Injector, runInInjectionContext, signal, WritableSignal } from '@angular/core';
 import { DynamicForm } from '../dynamic-form/dynamic-form';
 import { UiButton } from '../ui/button';
 import { ObjectTypeService } from '../../services/object-type.service';
@@ -9,10 +9,12 @@ import { Router } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { labelOf } from '../../core/label';
+import { PermissionService } from '../../core/permissions';
+import { QUICK_CREATE, QuickCreateContext, QuickCreateEntry } from '../../core/quick-create';
 import { I18nService } from '../../services/i18n';
 
 
-// Pannello a due colonne dei moduli più usati + modal con i soli campi obbligatori
+// Pannello a due colonne delle voci di core/quick-create.ts + modal con i soli campi obbligatori
 // È tutto grazie all'architettura metadata-driven: non c'è un form per modulo da scrivere,
 // si filtrano i FieldDef che ci sono già
 @Component({
@@ -29,14 +31,10 @@ export class QuickCreate {
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly permissions = inject(PermissionService);
   protected readonly i18n = inject(I18nService);
   protected readonly labelOf = labelOf;
-
-  // l'ordine è quello del pannello della demo, due colonne da quattro
-  private static readonly QUICK_KEYS = [
-    'lead', 'company', 'ticket', 'calendar_event', 'contact',
-    'opportunity', 'project', 'todo'
-  ];
 
   protected readonly open: WritableSignal<boolean> = signal(false);
   protected readonly selected: WritableSignal<ObjectType | null> = signal(null);
@@ -47,10 +45,16 @@ export class QuickCreate {
     { initialValue: [] as ObjectType[] }
   );
 
-  protected readonly quick = computed(() =>
-    QuickCreate.QUICK_KEYS
-      .map((k) => this.all().find((o) => o.key === k))
-      .filter((o): o is ObjectType => !!o && o.enabled)
+  private readonly ctx: QuickCreateContext = {
+    type: (key) => this.all().find((o) => o.key === key && o.enabled && this.permissions.can(key, 'write')) ?? null,
+    openForm: (key) => this.selected.set(this.ctx.type(key))
+  };
+
+  protected readonly entries = computed(() =>
+    QUICK_CREATE.filter((e) => e.when(this.ctx)).map((entry) => ({
+      entry,
+      label: entry.labelKey ? this.i18n.t(entry.labelKey) : labelOf(this.ctx.type(entry.type ?? entry.id))
+    }))
   );
 
   // solo i campi obbligatori e visibili: il form intero lo si compila dopo, sul dettaglio
@@ -60,8 +64,9 @@ export class QuickCreate {
       .sort((a, b) => a.sortOrder - b.sortOrder)
   );
 
-  protected pick(obj: ObjectType): void {
-    this.selected.set(obj);
+  protected pick(entry: QuickCreateEntry): void {
+    runInInjectionContext(this.injector, () => entry.open(this.ctx));
+    if (!this.selected()) this.open.set(false);
   }
 
   protected create(data: Record<string, unknown>): void {
