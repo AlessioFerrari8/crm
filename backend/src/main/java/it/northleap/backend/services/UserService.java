@@ -131,7 +131,7 @@ public class UserService {
 
     @Transactional
     public void update(UUID id, UpdateUserDto dto) {
-        User user = userRepository.findById(id)
+        User user = userRepository.findForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Utente non trovato"));
 
         // i token emessi prima di una disattivazione o di un cambio di ruolo smettono di valere subito, non fra 15 minuti
@@ -166,7 +166,7 @@ public class UserService {
 
     @Transactional
     public void deactivate(UUID id) {
-        User user = userRepository.findById(id)
+        User user = userRepository.findForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Utente non trovato"));
         user.setActive(false);
         user.revokeTokens();
@@ -180,7 +180,7 @@ public class UserService {
     // refresh token in mano a terzi smettono di valere subito.
     @Transactional
     public void resetPassword(Actor actor, UUID id, String newPassword) {
-        User user = userRepository.findById(id)
+        User user = userRepository.findForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Utente non trovato"));
         PasswordPolicy.assertValid(newPassword);
         user.setPasswordHash(passwordEncoder.encode(newPassword));

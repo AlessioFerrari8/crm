@@ -229,7 +229,7 @@ class UserServiceTest {
         UUID userId = UUID.randomUUID();
         User user = new User();
         user.setId(userId);
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.findForUpdate(userId)).thenReturn(Optional.of(user));
         when(roleRepository.findByKey("manager")).thenReturn(Optional.of(role("manager")));
 
         UpdateUserDto dto = new UpdateUserDto();
@@ -245,7 +245,7 @@ class UserServiceTest {
         UUID userId = UUID.randomUUID();
         User user = new User();
         user.setId(userId);
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.findForUpdate(userId)).thenReturn(Optional.of(user));
 
         UpdateUserDto dto = new UpdateUserDto();
         dto.setName("Nuovo Nome");
@@ -261,7 +261,7 @@ class UserServiceTest {
         User user = new User();
         user.setId(userId);
         user.setActive(true);
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.findForUpdate(userId)).thenReturn(Optional.of(user));
 
         Session s1 = new Session();
         Session s2 = new Session();
