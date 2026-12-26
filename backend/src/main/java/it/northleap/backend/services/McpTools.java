@@ -45,8 +45,8 @@ public class McpTools {
                                 + "Usalo SEMPRE prima di search_records, create_record o update_record: i nomi dei campi non si indovinano.",
                         Map.of("objectKey", prop("string", "chiave del tipo, da list_objects"))),
                 tool("search_records", "Cerca record di un tipo. `query` e' testo libero sul titolo; `filter` e' un gruppo "
-                                + "{combinator:'and'|'or', conditions:[{field, op, value}]} con op fra eq, neq, contains, gt, gte, lt, lte, "
-                                + "is_empty, is_not_empty. Restituisce id, titolo, stato e i campi chiesti in `fields`. Massimo 50 risultati.",
+                                + "{combinator:'and'|'or', conditions:[{field, op, value}]} con op fra eq, ne, contains, gt, gte, lt, lte, "
+                                + "isEmpty, isNotEmpty. Restituisce id, titolo, stato e i campi chiesti in `fields`. Massimo 50 risultati.",
                         Map.of("objectKey", prop("string", "chiave del tipo"),
                                 "query", prop("string", "testo da cercare nel titolo (facoltativo)"),
                                 "filter", Map.of("type", "object", "description", "filtro strutturato (facoltativo)"),

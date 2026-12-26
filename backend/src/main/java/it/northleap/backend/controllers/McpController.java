@@ -1,12 +1,17 @@
 package it.northleap.backend.controllers;
 
 
+import it.northleap.backend.exceptions.BadRequestException;
+import it.northleap.backend.exceptions.NotFoundException;
+import it.northleap.backend.exceptions.RbacDeniedException;
+import it.northleap.backend.exceptions.RecordValidationException;
 import it.northleap.backend.security.Actor;
 import it.northleap.backend.security.CurrentActor;
 import it.northleap.backend.security.RateLimiter;
 import it.northleap.backend.services.McpTools;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
 // Actor APIKEY in JwtAuthenticationFilter), l'autorizzazione quella di ReocrdsService.
 // Due errori strutturali da non fare: HTTP 500 su un errore applicativo (in JSON-RPC l'errore sta nel body, con HTTP
 // 200) e rispondere a una notifica (una richiesta senza id)
+@Slf4j
 @RestController
 @RequestMapping("/api/mcp")
 @RequiredArgsConstructor
@@ -55,8 +61,11 @@ public class McpController {
         if (id == null) return ResponseEntity.accepted().build(); // notifica: 202, nessun corpo
 
         if ("initialize".equals(method)) {
+            Instant now = Instant.now();
+            // chi non manda mai DELETE lascerebbe qui la sua sessione per sempre
+            sessions.values().removeIf(started -> started.plus(SESSION_TTL).isBefore(now));
             String sid = UUID.randomUUID().toString();
-            sessions.put(sid, Instant.now());
+            sessions.put(sid, now);
             return ResponseEntity.ok().header("Mcp-Session-Id", sid).body(result(id, Map.of(
                     "protocolVersion", PROTOCOL,
                     "capabilities", Map.of("tools", Map.of()),
@@ -94,11 +103,18 @@ public class McpController {
         try {
             Object out = tools.call(actor, String.valueOf(params.get("name")), args);
             return result(id, Map.of("content", List.of(Map.of("type", "text", "text", objectMapper.writeValueAsString(out))), "isError", false));
-        } catch (RuntimeException e) {
+        } catch (BadRequestException | NotFoundException | RbacDeniedException | RecordValidationException e) {
             // un errore del tool (403, campo mancante, 404) è un risultato con isError: il modello lo legge e corregge
-            return result(id, Map.of("contet", List.of(Map.of("type", "text", "text", e.getMessage() == null
-            ? e.getClass().getSimpleName() : e.getMessage())), "isError", true));
+            return toolError(id, e.getMessage());
+        } catch (RuntimeException e) {
+            // tutto il resto resta nel log: il messaggio può contenere SQL, host interni o valori di altri record
+            log.error("MCP: errore imprevisto nel tool {}", params.get("name"), e);
+            return toolError(id, "Errore interno del CRM: il dettaglio e' nei log del server");
         }
+    }
+
+    private static Map<String, Object> toolError(Object id, String message) {
+        return result(id, Map.of("content", List.of(Map.of("type", "text", "text", message)), "isError", true));
     }
 
     private static Map<String, Object> result(Object id, Object result) {
