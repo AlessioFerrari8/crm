@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import it.northleap.backend.entities.Record;
 import it.northleap.backend.entities.ObjectType;
+import it.northleap.backend.security.ActorType;
 
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -30,6 +31,7 @@ public class DocumentConversionService {
     private final DocumentLineService documentLineService;
     private final DocumentNumberService documentNumberService;
     private final RbacService rbacService;
+    private final RecordAccessService recordAccess;
     private final RecordQueryService recordQueryService;
 
     // i campi che si travasano dal preventivo all'ordine
@@ -40,8 +42,8 @@ public class DocumentConversionService {
 
     @Transactional
     public Record quoteToOrder(Actor actor, UUID quoteId) {
-        Record quote = recordRepository.findById(quoteId)
-                .orElseThrow(() -> new NotFoundException("Quote not found"));
+        // l'ordine copia cliente, righe e importi: chi converte deve poter leggere il preventivo
+        Record quote = recordAccess.assertReadable(actor, quoteId);
 
         if (!"quote".equals(quote.getObjectType().getKey())) {
             throw new BadRequestException("Not a quote");
@@ -74,7 +76,8 @@ public class DocumentConversionService {
 
         Record order = new Record();
         order.setObjectType(orderType);
-        order.setOwnerId(actor.id());
+        // una API key non è una persona: l'ordine resta a chi aveva il preventivo
+        order.setOwnerId(actor.type() == ActorType.USER ? actor.id() : quote.getOwnerId());
         order.setTitle(String.valueOf(data.getOrDefault("subject", "Ordine")));
         order.setStatus("created");
         order.setData(data);
