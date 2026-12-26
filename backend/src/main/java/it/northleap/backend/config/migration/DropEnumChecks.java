@@ -8,10 +8,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class DropEnumChecks implements DataMigration {
 
-    // CHECK (((type)::text = ANY ((ARRAY['LIST'::character varying, ...])::text[])))
-    private static final String LITERAL = "'([^']|'')*'::(character varying|text)";
-    private static final String LIST_OF_LITERALS = "^CHECK \\(\\(\\(\\S+\\)::text = (ANY \\(\\(ARRAY\\["
-            + LITERAL + "(, " + LITERAL + ")*\\]\\)::text\\[\\]\\)|" + LITERAL + ")\\)\\)$";
+    // via i valori ammessi e la punteggiatura, di un elenco generato resta solo "CHECK colonna =". Si confronta quello e
+    // non il testo intero perché dopo un pg_dump e un ripristino lo stesso controllo è scritto in un altro modo. Un
+    // CHECK messo a mano su altro (una lunghezza, un numero) lascia di più, e non si tocca
+    private static final String VALUES = "'([^']|'')*'::(character varying|text)";
+    private static final String PUNCTUATION = "::text(\\[\\])?|ANY|ARRAY|[()\\[\\], ]";
 
     @Override
     public String key() {
@@ -38,7 +39,8 @@ public class DropEnumChecks implements DataMigration {
                 WHERE c.contype = 'c' AND r.relnamespace = current_schema()::regnamespace
                   AND array_length(c.conkey, 1) = 1
                   AND c.conname LIKE r.relname || '_' || a.attname || '_check%'
-                  AND pg_get_constraintdef(c.oid) ~ ?
-                """, String.class, LIST_OF_LITERALS).forEach(jdbc::execute);
+                  AND regexp_replace(regexp_replace(pg_get_constraintdef(c.oid), ?, '', 'g'), ?, '', 'g')
+                      = 'CHECK' || quote_ident(a.attname) || '='
+                """, String.class, VALUES, PUNCTUATION).forEach(jdbc::execute);
     }
 }
