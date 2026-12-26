@@ -14,17 +14,18 @@ import java.util.Map;
 
 // @Order dopo i seeder esistenti (1 Role, 2 ObjectType, 3 Permission, 4 Workflow,
 // 5 Inventory, 6 PdfTemplate)
-// idempotente sul titolo, al riavvio non duplica e un report che l'utente ha cancellato apposta non torna in vita
+// ogni report si crea una volta sola: al riavvio non duplica, e uno che l'utente ha rinominato o cancellato non torna in vita
 @Component
 @Order(7)
 @RequiredArgsConstructor
 public class ReportSeeder implements ApplicationRunner {
 
     private final ReportRepository reportRepository;
+    private final SeedLedger ledger;
 
     @Override
     public void run(ApplicationArguments args) {
-        seed("TICKET - Aperti per mese (ultimi 12 mesi)", Report.ReportRender.BAR, "ticket", "Supporto",
+        seed("ticket-open-by-month", "TICKET - Aperti per mese (ultimi 12 mesi)", Report.ReportRender.BAR, "ticket", "Supporto",
                 Map.of("objectKey", "ticket",
                         "filter", group("and", List.of(
                                 cond("status", "eq", "open"))),
@@ -32,27 +33,27 @@ public class ReportSeeder implements ApplicationRunner {
                         "metrics", List.of(metric("COUNT", null, null, "Numero")),
                         "orderDesc", false));
 
-        seed("TICKET - Non chiusi per assegnatario", Report.ReportRender.GRID, "ticket", "Supporto",
+        seed("ticket-open-by-assignee", "TICKET - Non chiusi per assegnatario", Report.ReportRender.GRID, "ticket", "Supporto",
                 Map.of("objectKey", "ticket",
                         "filter", group("and", List.of(cond("status", "ne", "closed"))),
                         "rows", List.of(dim("assignee", "NONE")),
                         "metrics", List.of(metric("COUNT", null, null, "Numero")),
                         "orderBy", "met0", "orderDesc", true));
 
-        seed("TICKET - Giorni medi per chiusura (ultimi 12 mesi)", Report.ReportRender.LINE, "ticket", "Supporto",
+        seed("ticket-days-to-close", "TICKET - Giorni medi per chiusura (ultimi 12 mesi)", Report.ReportRender.LINE, "ticket", "Supporto",
                 Map.of("objectKey", "ticket",
                         "rows", List.of(dim("createdAt", "MONTH")),
                         "metrics", List.of(metric("AVG_DAYS_BETWEEN", "createdAt", "closedAt", "Giorni")),
                         "orderDesc", false));
 
-        seed("OPPORTUNITA' - Numero e valore per stadio", Report.ReportRender.BAR, "opportunity", "Vendite",
+        seed("opportunity-by-stage", "OPPORTUNITA' - Numero e valore per stadio", Report.ReportRender.BAR, "opportunity", "Vendite",
                 Map.of("objectKey", "opportunity",
                         "rows", List.of(dim("stage", "NONE")),
                         "metrics", List.of(metric("COUNT", null, null, "Numero"),
                                 metric("SUM", "amount", null, "Importo")),
                         "orderDesc", false));
 
-        seed("OPPORTUNITA' - Stadio per mese di chiusura attesa", Report.ReportRender.GRID, "opportunity", "Vendite",
+        seed("opportunity-stage-by-month", "OPPORTUNITA' - Stadio per mese di chiusura attesa", Report.ReportRender.GRID, "opportunity", "Vendite",
                 Map.of("objectKey", "opportunity",
                         "rows", List.of(dim("stage", "NONE")),
                         "columns", List.of(dim("closeDate", "MONTH")),
@@ -60,24 +61,26 @@ public class ReportSeeder implements ApplicationRunner {
                                 metric("SUM", "amount", null, "Importo")),
                         "orderDesc", false));
 
-        seed("LEAD - Per fonte", Report.ReportRender.PIE, "lead", "Vendite",
+        seed("lead-by-source", "LEAD - Per fonte", Report.ReportRender.PIE, "lead", "Vendite",
                 Map.of("objectKey", "lead",
                         "rows", List.of(dim("source", "NONE")),
                         "metrics", List.of(metric("COUNT", null, null, "Numero")),
                         "orderBy", "met0", "orderDesc", true));
     }
 
-    private void seed(String title, Report.ReportRender render, String objectKey, String folder,
+    private void seed(String seedKey, String title, Report.ReportRender render, String objectKey, String folder,
                       Map<String, Object> query) {
-        if (reportRepository.existsByTitle(title)) return;
-        Report r = new Report();
-        r.setTitle(title);
-        r.setRender(render);
-        r.setObjectKey(objectKey);
-        r.setFolder(folder);
-        r.setOwnerId(null); // condivisi, report di sistema
-        r.setQuery(query);
-        reportRepository.save(r);
+        ledger.once(SeedLedger.report(seedKey), () -> {
+            Report r = new Report();
+            r.setSeedKey(seedKey);
+            r.setTitle(title);
+            r.setRender(render);
+            r.setObjectKey(objectKey);
+            r.setFolder(folder);
+            r.setOwnerId(null); // condivisi, report di sistema
+            r.setQuery(query);
+            reportRepository.save(r);
+        });
     }
 
     // helper per non riscrivere le Map a mano, rendono le righe sopra leggibili

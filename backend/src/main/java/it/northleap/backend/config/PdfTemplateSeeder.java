@@ -21,6 +21,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class PdfTemplateSeeder implements ApplicationRunner {
     private final PdfTemplateRepository pdfTemplateRepository;
+    private final SeedLedger ledger;
 
     private static final Map<String, String> MODULES = Map.of(
             "quote", "Preventivo standard",
@@ -36,17 +37,19 @@ public class PdfTemplateSeeder implements ApplicationRunner {
 
         MODULES.forEach((objectKey, label) -> {
             String key = objectKey + "-default";
-            if (pdfTemplateRepository.findByKey(key).isPresent()) return;
-            PdfTemplate t = new PdfTemplate();
-            t.setKey(key);
-            t.setLabel(label);
-            t.setObjectKey(objectKey);
-            t.setHtml(html);
-            t.setPageSize("A4");
-            t.setMarginMm(15);
-            t.setSystem(true);
-            pdfTemplateRepository.save(t);
-            log.info("Seeded PDF template {}", key);
+            ledger.once(SeedLedger.pdfTemplate(key), () -> {
+                PdfTemplate t = new PdfTemplate();
+                t.setKey(key);
+                t.setSeedKey(key);
+                t.setLabel(label);
+                t.setObjectKey(objectKey);
+                t.setHtml(html);
+                t.setPageSize("A4");
+                t.setMarginMm(15);
+                t.setSystem(true);
+                pdfTemplateRepository.save(t);
+                log.info("Seeded PDF template {}", key);
+            });
         });
 
     }

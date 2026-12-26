@@ -12,7 +12,4 @@ public interface ReportRepository extends JpaRepository<Report, UUID> {
     List<Report> findByOwnerIdIsNullOrOwnerIdOrderByFolderAscTitleAsc(UUID ownerId);
 
     List<Report> findByObjectKeyOrderByTitleAsc(String objectKey);
-
-    // idempotenza del seeder
-    boolean existsByTitle(String title);
 }
