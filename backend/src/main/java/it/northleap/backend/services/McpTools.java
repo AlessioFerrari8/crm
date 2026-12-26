@@ -10,9 +10,11 @@ import it.northleap.backend.entities.Record;
 import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.exceptions.RbacDeniedException;
+import it.northleap.backend.repositories.ApiKeyRepository;
 import it.northleap.backend.repositories.ObjectTypeRepository;
 import it.northleap.backend.repositories.RecordRepository;
 import it.northleap.backend.security.Actor;
+import it.northleap.backend.security.ActorType;
 import it.northleap.backend.security.PermAction;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,7 @@ import java.util.*;
 public class McpTools {
 
     private static final int MAX_LIMIT = 50;
+    private static final Set<String> WRITE_TOOLS = Set.of("create_record", "update_record");
 
     private final ObjectTypeRepository objectTypeRepository;
     private final RecordRepository recordRepository;
@@ -35,9 +38,16 @@ public class McpTools {
     private final ReportService reportService;
     private final RbacService rbacService;
     private final ObjectMapper objectMapper;
+    private final ApiKeyRepository apiKeyRepository;
+
+    // una chiave in sola lettura non vede nemmeno i tool di scrittura: il modello non ci prova
+    public List<Map<String, Object>> definitions(Actor actor) {
+        boolean write = canWrite(actor);
+        return allDefinitions().stream().filter(t -> write || !WRITE_TOOLS.contains(String.valueOf(t.get("name")))).toList();
+    }
 
     // le descrizioni sono l'interfaccia utente di questa fase: è da qui che il modello capisce cosa fare
-    public List<Map<String, Object>> definitions() {
+    private static List<Map<String, Object>> allDefinitions() {
         return List.of(
                 tool("list_objects", "Elenca i tipi di record del CRM visibili con questa chiave (chiave e nome). Parti da qui.",
                         Map.of()),
@@ -64,6 +74,9 @@ public class McpTools {
     }
 
     public Object call(Actor actor, String name, Map<String, Object> args) {
+        if (WRITE_TOOLS.contains(name) && !canWrite(actor)) {
+            throw new RbacDeniedException("Chiave in sola lettura per MCP: per scrivere ne serve una creata con la scrittura abilitata");
+        }
         return switch (name) {
             case "list_objects" -> objectTypeRepository.findAllByOrderBySortOrderAsc().stream()
                     .filter(t -> can(actor, t.getKey()))
@@ -75,10 +88,11 @@ public class McpTools {
                 Record r = recordsService.findOne(actor, keyOf(uuid(args, "recordId")), uuid(args, "recordId")).record();
                 yield full(r);
             }
-            case "create_record" -> full(recordsService.create(actor, str(args, "objectKey"), dto(args), "mcp"));
+            // McpOrigin: i workflow partono, ma senza send_email, send_webhook e gli altri invii verso l'esterno
+            case "create_record" -> full(McpOrigin.call(() -> recordsService.create(actor, str(args, "objectKey"), dto(args), "mcp")));
             case "update_record" -> {
                 UUID id = uuid(args, "recordId");
-                yield full(recordsService.update(actor, keyOf(id), id, dto(args), "mcp"));
+                yield full(McpOrigin.call(() -> recordsService.update(actor, keyOf(id), id, dto(args), "mcp")));
             }
             case "run_report" -> reportService.run(actor, uuid(args, "reportId"));
             default -> throw new BadRequestException("Tool sconosciuto: " + name);
@@ -145,6 +159,12 @@ public class McpTools {
         return recordRepository.findByIdAndIsDeletedFalse(id)
                 .map(r -> r.getObjectType().getKey())
                 .orElseThrow(() -> new NotFoundException("Record non trovato"));
+    }
+
+    // solo le chiavi hanno questo limite: chi arriva col suo utente ha già gli stessi permessi dall'interfaccia
+    private boolean canWrite(Actor actor) {
+        return actor.type() != ActorType.APIKEY
+                || apiKeyRepository.findById(actor.id()).map(k -> !Boolean.FALSE.equals(k.getMcpWrite())).orElse(false);
     }
 
     private boolean can(Actor actor, String key) {

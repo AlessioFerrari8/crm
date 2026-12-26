@@ -18,6 +18,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 // Porting di WorkflowEngine.execute() (workflow.engine.ts): un'azione di workflow alla volta,
@@ -31,6 +32,9 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class WorkflowActionExecutor {
+
+    // azioni che portano dati fuori dal CRM: saltate se il record è stato scritto via MCP (vedi McpOrigin)
+    private static final Set<String> OUTBOUND = Set.of("send_email", "send_webhook", "call_api", "create_nps_response");
 
     private final ObjectTypeRepository objectTypeRepository;
     private final RecordRepository recordRepository;
@@ -47,6 +51,9 @@ public class WorkflowActionExecutor {
     @Transactional
     public Map<String, Object> execute(Map<String, Object> action, Record record) {
         String type = String.valueOf(action.get("type"));
+        if (McpOrigin.isActive() && OUTBOUND.contains(type)) {
+            return Map.of("skipped", "record scritto via MCP: nessun invio all'esterno");
+        }
         return switch (type) {
             case "update_record" -> updateRecord(action, record);
             case "create_record" -> createRecord(action, record);

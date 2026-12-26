@@ -30,7 +30,8 @@ public class ApiKeyService {
 
     public List<ApiKeySummary> list() {
         return apiKeyRepository.findByRevokedAtIsNullOrderByCreatedAtDesc().stream()
-                .map(k -> new ApiKeySummary(k.getId(), k.getName(), k.getPrefix(), k.getLastUsedAt(), k.getCreatedAt()))
+                .map(k -> new ApiKeySummary(k.getId(), k.getName(), k.getPrefix(), !Boolean.FALSE.equals(k.getMcpWrite()),
+                        k.getLastUsedAt(), k.getCreatedAt()))
                 .toList();
     }
 
@@ -55,6 +56,7 @@ public class ApiKeyService {
         key.setKeyHash(HashUtil.sha256Hex(raw));
         key.setPrefix(raw.substring(0, 10));
         key.setRole(role);
+        key.setMcpWrite(dto.isMcpWrite());
         apiKeyRepository.save(key);
 
         return new ApiKeyCreatedResponse(raw);

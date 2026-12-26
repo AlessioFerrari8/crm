@@ -60,6 +60,8 @@ public class WorkflowEngine {
 
     @SuppressWarnings("unchecked")
     private void dispatch(String eventType, String objectKey, Record record, Map<String, Object> before, String beforeStatus) {
+        // si legge qui, nel thread che ha pubblicato l'evento: in quello di runAsync il segno non ci sarebbe più
+        boolean fromMcp = McpOrigin.isActive();
         for (Workflow wf : workflowRepository.findByIsActiveTrue()) {
             Map<String, Object> trigger = wf.getTrigger();
             String triggerType = String.valueOf(trigger.get("type"));
@@ -82,7 +84,7 @@ public class WorkflowEngine {
                     continue;
                 }
             }
-            runAsync(wf.getId(), record);
+            runAsync(wf.getId(), record, fromMcp);
         }
     }
 
@@ -103,7 +105,7 @@ public class WorkflowEngine {
                 records.add(null);
             }
             for (Record record : records) {
-                runAsync(wf.getId(), record);
+                runAsync(wf.getId(), record, false);
             }
         }
     }
@@ -111,13 +113,20 @@ public class WorkflowEngine {
     /** Esecuzione manuale di un workflow su un record. */
     public Map<String, Object> runManual(UUID workflowId, UUID recordId) {
         Record record = recordId != null ? recordRepository.findById(recordId).orElse(null) : null;
-        runAsync(workflowId, record);
+        runAsync(workflowId, record, false);
         return Map.of("queued", true);
     }
 
     @Async("workflowTaskExecutor")
-    public void runAsync(UUID workflowId, Record record) {
-        runWorkflow(workflowId, record);
+    public void runAsync(UUID workflowId, Record record, boolean fromMcp) {
+        if (!fromMcp) {
+            runWorkflow(workflowId, record);
+            return;
+        }
+        McpOrigin.call(() -> {
+            runWorkflow(workflowId, record);
+            return null;
+        });
     }
 
     // seam di testabilità: i test chiamano questo metodo direttamente, bypassando il proxy

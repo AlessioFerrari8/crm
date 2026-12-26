@@ -13,4 +13,7 @@ public class CreateApiKeyDto {
     private String name;
 
     private String roleKey;
+
+    // la scrittura via MCP si chiede in modo esplicito
+    private boolean mcpWrite;
 }
