@@ -29,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 // Porting di records.service.ts: CRUD generico su Record, qualunque sia l'ObjectType. L'RBAC qui
 // NON passa da @RequirePerm (la risorsa è il {key} dinamico, non noto a tempo di annotazione) —
@@ -72,9 +73,13 @@ public class RecordsService {
                 .filter(r -> r.getObjectType().getId().equals(obj.getId()))
                 .filter(r -> RecordAccessService.inScope(actor, scope, r))
                 .orElseThrow(() -> new NotFoundException("Record non trovato"));
-        // i link verso/da record cestinati restano a DB ma non si mostrano (vedi RecordLinkRepository)
-        List<RecordLink> outgoing = recordLinkRepository.findBySource_IdAndTarget_IsDeletedFalse(id);
-        List<RecordLink> incoming = recordLinkRepository.findByTarget_IdAndSource_IsDeletedFalse(id);
+        // i link verso/da record cestinati restano a DB ma non si mostrano (vedi RecordLinkRepository), e nemmeno quelli
+        // verso record che chi chiede non potrebbe aprire: la risposta li porta per intero
+        Predicate<Record> readable = recordAccess.readable(actor);
+        List<RecordLink> outgoing = recordLinkRepository.findBySource_IdAndTarget_IsDeletedFalse(id).stream()
+                .filter(l -> readable.test(l.getTarget())).toList();
+        List<RecordLink> incoming = recordLinkRepository.findByTarget_IdAndSource_IsDeletedFalse(id).stream()
+                .filter(l -> readable.test(l.getSource())).toList();
         return new RecordDetailResponse(record, outgoing, incoming, relationTitleService.titlesFor(obj, List.of(record)));
     }
 
@@ -84,6 +89,7 @@ public class RecordsService {
         ObjectType obj = objectOrThrow(key);
         Map<String, Object> data = recordValidator.validate(obj.getFields(), dto.getData());
         assertUniqueConstraints(obj, data, null);
+        assertRelations(actor, obj, data, Map.of());
 
         // numerazione automatica: solo se il tipo la prevede e il campo è vuoto (se l'utente
         // ha scritto un numero a mano, quello vince: capita di dover inserire un documento vecchio
@@ -133,6 +139,7 @@ public class RecordsService {
         merged.putAll(dto.getData());
         Map<String, Object> data = recordValidator.validate(obj.getFields(), merged);
         assertUniqueConstraints(obj, data, existing.getId());
+        assertRelations(actor, obj, data, existing.getData());
 
         Map<String, Object> before = existing.getData();
         String beforeStatus = existing.getStatus();
@@ -207,6 +214,7 @@ public class RecordsService {
             // anche in bulk: impostare un campo unico allo stesso valore su piu' record deve
             // fallire dal secondo in poi, non creare duplicati in silenzio
             assertUniqueConstraints(obj, data, r.getId());
+            assertRelations(actor, obj, data, r.getData());
             r.setData(data);
             r.setTitle(recordValidator.deriveTitle(obj.getFields(), data));
             r.setStatus(recordValidator.deriveStatus(obj.getFields(), data));
@@ -325,6 +333,25 @@ public class RecordsService {
     private ObjectType objectOrThrow(String key) {
         return objectTypeRepository.findByKey(key)
                 .orElseThrow(() -> new NotFoundException("Object type '" + key + "' non trovato"));
+    }
+
+    // un collegamento aggiunto deve puntare a un record che esiste, del tipo dichiarato nel campo e leggibile da chi
+    // scrive: il dettaglio mostra il record collegato, quindi bastava scrivere un id per leggerlo. Un solo messaggio per
+    // tutti i casi, altrimenti si potrebbe chiedere quali id esistono. Quelli che c'erano già non si ricontrollano: chi
+    // non vede l'azienda deve comunque poter correggere il telefono del contatto
+    private void assertRelations(Actor actor, ObjectType obj, Map<String, Object> data, Map<String, Object> before) {
+        Predicate<Record> readable = recordAccess.readable(actor);
+        for (FieldDef f : obj.getFields()) {
+            if (f.getType() != FieldType.RELATION) continue;
+            List<UUID> known = extractIds(before.get(f.getKey()));
+            for (UUID targetId : extractIds(data.get(f.getKey()))) {
+                if (known.contains(targetId)) continue;
+                recordRepository.findByIdAndIsDeletedFalse(targetId)
+                        .filter(target -> RelationsService.acceptsTarget(f, target))
+                        .filter(readable)
+                        .orElseThrow(() -> new RecordValidationException(f.getLabel() + ": record collegato non trovato"));
+            }
+        }
     }
 
     private void syncRelationLinks(ObjectType obj, Record record, Map<String, Object> data) {
