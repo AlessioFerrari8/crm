@@ -3,6 +3,7 @@ package it.northleap.backend.controllers;
 import it.northleap.backend.entities.FileObject;
 import it.northleap.backend.security.Actor;
 import it.northleap.backend.security.CurrentActor;
+import it.northleap.backend.services.FileAccessService;
 import it.northleap.backend.services.FileStorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
@@ -17,13 +18,14 @@ import org.springframework.web.multipart.MultipartFile;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
-// Porting di FilesController (files.module.ts). Niente @RequirePerm: l'originale non ne ha,
-// l'upload è gated solo da autenticazione (anyRequest().authenticated() in SecurityConfig).
+// Porting di FilesController (files.module.ts). Niente @RequirePerm: la risorsa è il tipo del record a cui il file è
+// allegato, quindi i permessi li controlla FileAccessService (l'originale chiedeva solo di essere autenticati)
 @RestController
 @RequestMapping("/api/files")
 @RequiredArgsConstructor
 public class FileController {
 
+    private final FileAccessService fileAccessService;
     private final FileStorageService fileStorageService;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -32,19 +34,18 @@ public class FileController {
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "recordId", required = false) UUID recordId
     ) {
-        UUID actorId = actor != null ? actor.id() : null;
-        return ResponseEntity.ok(fileStorageService.store(file, actorId, recordId));
+        return ResponseEntity.ok(fileAccessService.upload(actor, file, recordId));
     }
 
     // allegati di un record (per la sezione "Allegati" del dettaglio record)
     @GetMapping
-    public ResponseEntity<java.util.List<FileObject>> listByRecord(@RequestParam("recordId") UUID recordId) {
-        return ResponseEntity.ok(fileStorageService.listByRecord(recordId));
+    public ResponseEntity<java.util.List<FileObject>> listByRecord(@CurrentActor Actor actor, @RequestParam("recordId") UUID recordId) {
+        return ResponseEntity.ok(fileAccessService.listByRecord(actor, recordId));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Resource> download(@PathVariable UUID id) {
-        FileObject file = fileStorageService.get(id);
+    public ResponseEntity<Resource> download(@CurrentActor Actor actor, @PathVariable UUID id) {
+        FileObject file = fileAccessService.get(actor, id);
         Resource resource = new FileSystemResource(fileStorageService.resolveOnDisk(file));
 
         ContentDisposition disposition = ContentDisposition.attachment()
