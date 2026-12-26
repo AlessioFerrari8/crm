@@ -7,16 +7,17 @@ import it.northleap.backend.repositories.ObjectTypeRepository;
 import it.northleap.backend.repositories.RecordLinkRepository;
 import it.northleap.backend.repositories.RecordRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.MediaType;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestClient;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -29,6 +30,7 @@ import java.util.UUID;
 // come l'originale che scrive via Prisma diretto invece che tramite il service applicativo - un
 // workflow non fa scatenare a cascata altri workflow sullo stesso evento, limite consapevole
 // dell'originale, non un bug del porting).
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class WorkflowActionExecutor {
@@ -42,7 +44,7 @@ public class WorkflowActionExecutor {
     private final RecordValidator recordValidator;
     private final ConditionEvaluator conditionEvaluator;
     // niente ApplicationEventPublisher qui: NotifyEvent lo pubblica NotificationService.create()
-    private final RestClient restClient = RestClient.create();
+    private final SafeHttpClient safeHttpClient;
     private final ObjectMapper objectMapper;
     private final EmailService emailService;
     private final NotificationService notificationService;
@@ -248,22 +250,24 @@ public class WorkflowActionExecutor {
         if (url == null) {
             return Map.of("skipped", true);
         }
-        String urlStr = String.valueOf(url);
-        if (!SafeUrlValidator.isSafe(urlStr)) {
-            return Map.of("skipped", "url non consentito (SSRF)");
-        }
-        Map<String, Object> payload = Map.of("event", action.getOrDefault("event", "workflow"), "record", record);
+        // non Map.of: con un trigger schedulato senza tipo il record è null
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("event", action.getOrDefault("event", "workflow"));
+        payload.put("record", record);
         String bodyJson = objectMapper.writeValueAsString(payload);
-        String method = action.get("method") != null ? String.valueOf(action.get("method")) : "POST";
-
-        RestClient.RequestBodySpec req = restClient.method(org.springframework.http.HttpMethod.valueOf(method))
-                .uri(urlStr)
-                .contentType(MediaType.APPLICATION_JSON);
+        String method = String.valueOf(action.getOrDefault("method", "POST")).toUpperCase(Locale.ROOT);
         Object secret = action.get("secret");
-        if (secret != null) {
-            req = req.header("X-Signature", HmacUtil.sha256Hex(String.valueOf(secret), bodyJson));
+        Map<String, String> headers = secret == null ? Map.of()
+                : Map.of("X-Signature", HmacUtil.sha256Hex(String.valueOf(secret), bodyJson));
+        try {
+            return Map.of("status", safeHttpClient.send(method, String.valueOf(url), bodyJson, headers));
+        } catch (SafeUrlValidator.BlockedUrlException e) {
+            return Map.of("skipped", "url non consentito (SSRF)");
+        } catch (IOException e) {
+            // non si rilancia: l'azione gira nella transazione di chi sta salvando il record, e un destinatario spento
+            // impedirebbe di salvarlo
+            log.warn("Webhook di un workflow non consegnato: {}", e.toString());
+            return Map.of("error", "destinatario non raggiungibile");
         }
-        int status = req.body(bodyJson).exchange((rq, resp) -> resp.getStatusCode().value());
-        return Map.of("status", status);
     }
 }

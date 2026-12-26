@@ -46,6 +46,8 @@ class WorkflowActionExecutorTest {
 
     @Mock
     private NpsService npsService;
+    @Mock
+    private SafeHttpClient safeHttpClient;
 
     private WorkflowActionExecutor executor;
 
@@ -61,9 +63,13 @@ class WorkflowActionExecutorTest {
             }
             return r;
         });
-        executor = new WorkflowActionExecutor(
+        executor = executorWith(safeHttpClient);
+    }
+
+    private WorkflowActionExecutor executorWith(SafeHttpClient http) {
+        return new WorkflowActionExecutor(
                 objectTypeRepository, recordRepository, recordLinkRepository,
-                new RecordValidator(), new ConditionEvaluator(), JsonMapper.builder().build(),
+                new RecordValidator(), new ConditionEvaluator(), http, JsonMapper.builder().build(),
                 emailService, notificationService, npsService);
     }
 
@@ -268,8 +274,30 @@ class WorkflowActionExecutorTest {
     @Test
     void sendWebhookBlockedBySsrfGuard() {
         Map<String, Object> action = Map.of("type", "send_webhook", "url", "http://169.254.169.254/latest/meta-data");
-        Map<String, Object> result = executor.execute(action, record(Map.of()));
+        Map<String, Object> result = executorWith(new SafeHttpClient()).execute(action, record(Map.of()));
         assertEquals("url non consentito (SSRF)", result.get("skipped"));
+    }
+
+    // un destinatario spento non deve annullare il salvataggio del record che ha fatto partire il workflow
+    @Test
+    void sendWebhookReportsAnUnreachableTargetInsteadOfFailing() throws Exception {
+        when(safeHttpClient.send(any(), any(), any(), any())).thenThrow(new java.net.ConnectException("refused"));
+        Map<String, Object> result = executor.execute(Map.of("type", "send_webhook", "url", "https://hooks.example.test/x"), record(Map.of()));
+        assertEquals("destinatario non raggiungibile", result.get("error"));
+    }
+
+    @Test
+    void sendWebhookSignsTheExactBodyAndUppercasesTheMethod() throws Exception {
+        when(safeHttpClient.send(any(), any(), any(), any())).thenReturn(200);
+        Map<String, Object> action = Map.of("type", "call_api", "url", "https://hooks.example.test/x", "method", "put", "secret", "s3cret");
+
+        // record null: trigger schedulato senza tipo
+        assertEquals(200, executor.execute(action, null).get("status"));
+
+        org.mockito.ArgumentCaptor<String> body = org.mockito.ArgumentCaptor.forClass(String.class);
+        org.mockito.ArgumentCaptor<Map<String, String>> headers = org.mockito.ArgumentCaptor.captor();
+        verify(safeHttpClient).send(eq("PUT"), eq("https://hooks.example.test/x"), body.capture(), headers.capture());
+        assertEquals(HmacUtil.sha256Hex("s3cret", body.getValue()), headers.getValue().get("X-Signature"));
     }
 
     @Test
