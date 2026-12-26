@@ -6,11 +6,9 @@ import it.northleap.backend.entities.RecordNote;
 import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.exceptions.RbacDeniedException;
 import it.northleap.backend.repositories.RecordNoteRepository;
-import it.northleap.backend.repositories.RecordRepository;
 import it.northleap.backend.repositories.UserRepository;
 import it.northleap.backend.security.Actor;
 import it.northleap.backend.security.ActorType;
-import it.northleap.backend.security.PermAction;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,24 +24,37 @@ import java.util.UUID;
 public class NotesService {
 
     private final RecordNoteRepository recordNoteRepository;
-    private final RecordRepository recordRepository;
     private final UserRepository userRepository;
-    private final RbacService rbacService;
+    private final RecordAccessService recordAccess;
 
     public List<RecordNote> list(Actor actor, UUID recordId) {
-        assertPerm(actor, recordId, PermAction.READ);
+        recordAccess.assertReadable(actor, recordId);
         return recordNoteRepository.findByRecordIdOrderByCreatedAtDesc(recordId);
     }
 
     @Transactional
     public RecordNote create(Actor actor, UUID recordId, CreateNoteDto dto) {
-        assertPerm(actor, recordId, PermAction.WRITE);
+        recordAccess.assertWritable(actor, recordId);
+        return save(actor, recordId, dto, dto.isCustomerVisible());
+    }
+
+    // una risposta arrivata per mail non passa dai permessi: il ticket può essere passato a un collega, e rifiutarla
+    // vorrebbe dire perdere il messaggio. Nel portale la rivede il cliente solo se l'ha scritta lui: chiunque abbia
+    // l'oggetto giusto può scrivere alla casella, un collega in copia compreso
+    @Transactional
+    public RecordNote createFromMail(Actor actor, Record ticket, String from, CreateNoteDto dto) {
+        Object requester = ticket.getData() == null ? null : ticket.getData().get("fromEmail");
+        boolean fromRequester = from != null && requester != null && from.equalsIgnoreCase(requester.toString());
+        return save(actor, ticket.getId(), dto, fromRequester);
+    }
+
+    private RecordNote save(Actor actor, UUID recordId, CreateNoteDto dto, boolean customerVisible) {
         RecordNote note = new RecordNote();
         note.setRecordId(recordId);
         note.setAuthorId(actor.id());
         note.setAuthorName(resolveAuthorName(actor));
         note.setBody(dto.getBody().trim());
-        note.setCustomerVisible(dto.isCustomerVisible());
+        note.setCustomerVisible(customerVisible);
         return recordNoteRepository.save(note);
     }
 
@@ -55,16 +66,6 @@ public class NotesService {
             throw new RbacDeniedException("Puoi eliminare solo le tue note");
         }
         recordNoteRepository.delete(note);
-    }
-
-    private void assertPerm(Actor actor, UUID recordId, PermAction action) {
-        Record record = recordRepository.findByIdAndIsDeletedFalse(recordId)
-                .orElseThrow(() -> new NotFoundException("Record non trovato"));
-        RbacService.Resolution resolution =
-                rbacService.resolve(actor.roleIds(), record.getObjectType().getKey(), action);
-        if (!resolution.allowed()) {
-            throw new RbacDeniedException();
-        }
     }
 
     // nome visualizzato: nome dell'utente se attore USER, altrimenti email o etichetta API key
