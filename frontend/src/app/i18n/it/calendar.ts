@@ -1,0 +1,26 @@
+export const calendarIt = {
+  'calendar.title': 'Calendario',
+  'calendar.more': '+{n} altri',
+  'calendar.book': 'Prenota un appuntamento',
+  'calendar.openCalcom': 'Apri Cal.com',
+  'calendar.iframeTitle': 'Prenotazione Cal.com',
+  'calendar.iframeHint': 'Se il calendario non si carica qui, usa "Apri Cal.com" qui sopra.',
+  'calendar.notCalcom': 'Il link configurato non è su cal.com: per sicurezza non viene incorporato.',
+  'calendar.openNewTab': 'Aprilo in una nuova scheda',
+  'calendar.connectHint': 'Collega il tuo Cal.com per far prenotare appuntamenti direttamente da qui: imposta il link in Impostazioni → Azienda (es. https://cal.com/tuonome).',
+
+  'cal.cal1': 'Collega il tuo',
+  'cal.cal2': 'per far prenotare appuntamenti direttamente da qui:',
+  'cal.cal3': 'imposta il link in',
+  'cal.settingsCompany': 'Impostazioni → Azienda',
+  'cal.cal4': '(es.',
+
+  'gcal.title': 'Calendario Google',
+  'gcal.unlink': 'Scollega',
+  'gcal.unlinkHint': 'Scollegando, gli eventi importati da quel calendario vengono tolti dal CRM.',
+  'gcal.link': 'Collega Google Calendar',
+  'gcal.connected': 'Calendario collegato: i tuoi eventi arrivano entro 15 minuti.',
+  'gcal.denied': 'Collegamento annullato su Google.',
+  'gcal.lastSync': 'Ultimo aggiornamento: {when}',
+  'gcal.waiting': 'in attesa',
+};

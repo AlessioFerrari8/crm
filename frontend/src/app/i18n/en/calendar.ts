@@ -1,0 +1,26 @@
+export const calendarEn = {
+  'calendar.title': 'Calendar',
+  'calendar.more': '+{n} more',
+  'calendar.book': 'Book an appointment',
+  'calendar.openCalcom': 'Open Cal.com',
+  'calendar.iframeTitle': 'Cal.com booking',
+  'calendar.iframeHint': 'If the calendar does not load here, use "Open Cal.com" above.',
+  'calendar.notCalcom': 'The configured link is not on cal.com: for security it is not embedded.',
+  'calendar.openNewTab': 'Open it in a new tab',
+  'calendar.connectHint': 'Connect your Cal.com to let people book appointments right from here: set the link in Settings → Company (e.g. https://cal.com/yourname).',
+
+  'cal.cal1': 'Connect your',
+  'cal.cal2': 'to let people book appointments directly from here:',
+  'cal.cal3': 'set the link in',
+  'cal.settingsCompany': 'Settings → Company',
+  'cal.cal4': '(e.g.',
+
+  'gcal.title': 'Google Calendar',
+  'gcal.unlink': 'Unlink',
+  'gcal.unlinkHint': 'Unlinking removes the events imported from that calendar from the CRM.',
+  'gcal.link': 'Connect Google Calendar',
+  'gcal.connected': 'Calendar connected: your events arrive within 15 minutes.',
+  'gcal.denied': 'Connection cancelled on Google.',
+  'gcal.lastSync': 'Last update: {when}',
+  'gcal.waiting': 'waiting',
+};
