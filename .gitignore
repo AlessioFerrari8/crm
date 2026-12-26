@@ -16,3 +16,8 @@ SESSION-CONTEXT.md
 
 md/
 AURANIO.md
+
+# segreti: i valori veri stanno in backend/.env, anche una copia alla radice resta fuori da git
+.env
+# permessi locali di Claude Code: possono contenere token
+.claude/settings.local.json
