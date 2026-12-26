@@ -20,6 +20,7 @@ import {
   Clock,
   Coffee,
   Compass,
+  Copy,
   Cpu,
   CreditCard,
   Crown,
@@ -62,10 +63,12 @@ import {
   Navigation,
   Package,
   PackageCheck,
+  Pencil,
   Percent,
   Phone,
   Pin,
   Plane,
+  Printer,
   Receipt,
   Repeat,
   Rocket,
@@ -85,6 +88,7 @@ import {
   ThumbsUp,
   Ticket,
   Timer,
+  Trash2,
   TrendingUp,
   Trophy,
   Truck,
@@ -202,11 +206,15 @@ const ICONS = {
   wallet: Wallet,
   wrench: Wrench,
   zap: Zap,
-  // voci del menu
+  // voci del menu e azioni della scheda
   'calendar-days': CalendarDays,
   'chart-column': ChartColumn,
   'file-code': FileCode,
-  'layout-dashboard': LayoutDashboard
+  'layout-dashboard': LayoutDashboard,
+  copy: Copy,
+  pencil: Pencil,
+  printer: Printer,
+  trash: Trash2
 } satisfies Record<string, LucideIconData>;
 
 // i nomi usabili nei registri (menu, azioni, creazione veloce): uno sbagliato non compila
