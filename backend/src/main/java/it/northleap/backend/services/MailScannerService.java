@@ -5,7 +5,6 @@ import it.northleap.backend.repositories.MailboxConfigRepository;
 import jakarta.mail.Folder;
 import jakarta.mail.Message;
 import jakarta.mail.MessagingException;
-import jakarta.mail.Session;
 import jakarta.mail.Store;
 import jakarta.mail.UIDFolder;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +15,6 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
-import java.util.Properties;
 import java.util.UUID;
 
 @Service
@@ -25,7 +23,7 @@ import java.util.UUID;
 public class MailScannerService {
     private final MailboxConfigRepository mailboxConfigRepository;
     private final MailMessageImporter mailMessageImporter;
-    private final SecretCipher secretCipher;
+    private final ImapConnector imapConnector;
 
     // il lock dura 5 minuti: più del giro più lungo plausibile, ma sempre meno dell'intervallo tra
     // due giri consecutivi bloccati
@@ -47,7 +45,7 @@ public class MailScannerService {
             } catch (Exception e) {
                 // un errore su una casella non deve fermare le altre
                 log.warn("Mailbox scan failed for {}", box.getLabel(), e);
-                box.setLastError(e.getMessage());
+                box.setLastError(ImapConnector.describe(e));
             } finally {
                 box.setLockedUntil(null);
                 box.setLastScanAt(Instant.now());
@@ -70,20 +68,7 @@ public class MailScannerService {
 
 
     void scan(MailboxConfig box) throws MessagingException {
-        String protocol = box.isSsl() ? "imaps" : "imap";
-        Properties props = new Properties();
-        props.put("mail.store.protocol", protocol);
-        // senza questi due un server che accetta la connessione e poi tace tiene il thread dello scheduler per sempre,
-        // e non da nessun errore. Il prefisso deve essere quello del protocollo scelto, non "imaps" fisso:
-        // con ssl=false le due proprietà sarebbero ignorate
-        props.put("mail." + protocol + ".connectiontimeout", "10000");
-        props.put("mail." + protocol + ".timeout", "30000");
-
-        Session session = Session.getInstance(props);
-        try (Store store = session.getStore()) {
-            store.connect(box.getHost(), box.getPort(), box.getUsername(),
-                    secretCipher.decrypt(box.getPasswordEnc()));
-
+        try (Store store = imapConnector.open(box, Duration.ofSeconds(30))) {
             Folder folder = store.getFolder(box.getFolder());
             folder.open(Folder.READ_ONLY);        // vedi la nota sotto
             UIDFolder uf = (UIDFolder) folder;

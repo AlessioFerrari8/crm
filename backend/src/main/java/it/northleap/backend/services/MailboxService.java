@@ -7,17 +7,18 @@ import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.repositories.MailboxConfigRepository;
 import jakarta.mail.Folder;
-import jakarta.mail.Session;
 import jakarta.mail.Store;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Properties;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MailboxService {
@@ -25,6 +26,7 @@ public class MailboxService {
     private final MailboxConfigRepository mailboxConfigRepository;
     private final SecretCipher secretCipher;
     private final MailScannerService mailScannerService;
+    private final ImapConnector imapConnector;
 
     public List<MailboxDto> list() {
         return mailboxConfigRepository.findAll().stream().map(MailboxDto::of).toList();
@@ -43,6 +45,12 @@ public class MailboxService {
     @Transactional
     public MailboxDto update(UUID id, UpsertMailboxDto dto) {
         MailboxConfig m = find(id);
+        // la password salvata vale per il server per cui è stata scritta: riusarla su un altro (o senza SSL) la consegnerebbe
+        // a chiunque possa modificare la casella
+        boolean serverChanged = !m.getHost().equalsIgnoreCase(dto.getHost()) || m.getPort() != dto.getPort() || m.isSsl() != dto.isSsl();
+        if (serverChanged && (dto.getPassword() == null || dto.getPassword().isBlank())) {
+            throw new BadRequestException("Hai cambiato host, porta o SSL: reinserisci la password della casella");
+        }
         apply(m, dto);
         return MailboxDto.of(mailboxConfigRepository.save(m));
     }
@@ -57,22 +65,15 @@ public class MailboxService {
     // Questo è metà dell'usabilità della pagina
     public String test(UUID id) {
         MailboxConfig m = find(id);
-        String protocol = m.isSsl() ? "imaps" : "imap";
-        Properties props = new Properties();
-        props.put("mail.store.protocol", protocol);
-        props.put("mail." + protocol + ".connectiontimeout", "10000");
-        props.put("mail." + protocol + ".timeout", "10000");
-
-        try (Store store = Session.getInstance(props).getStore()) {
-            store.connect(m.getHost(), m.getPort(), m.getUsername(), secretCipher.decrypt(m.getPasswordEnc()));
+        try (Store store = imapConnector.open(m, Duration.ofSeconds(10))) {
             Folder f = store.getFolder(m.getFolder());
             f.open(Folder.READ_ONLY);
             int count = f.getMessageCount();
             f.close(false);
             return "OK: " + count + " messaggi in " + m.getFolder();
         } catch (Exception e) {
-            // messaggio vero, non "errore di connessione"
-            throw new BadRequestException(e.getMessage());
+            log.warn("Prova di connessione fallita per la casella {}", m.getLabel(), e);
+            throw new BadRequestException(ImapConnector.describe(e));
         }
     }
 
@@ -88,8 +89,9 @@ public class MailboxService {
             mailScannerService.scan(m);
             m.setLastError(null);
         } catch (Exception e) {
-            m.setLastError(e.getMessage());
-            throw new BadRequestException(e.getMessage());
+            log.warn("Mailbox scan failed for {}", m.getLabel(), e);
+            m.setLastError(ImapConnector.describe(e));
+            throw new BadRequestException(m.getLastError());
         } finally {
             m.setLockedUntil(null);
             m.setLastScanAt(Instant.now());
