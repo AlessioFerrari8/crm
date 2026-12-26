@@ -1,10 +1,10 @@
 {
-  "name": "NorthLeap CRM",
-  "short_name": "NorthLeap",
+  "name": "Bandolo",
+  "short_name": "Bandolo",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#111827",
+  "theme_color": "#111827",
   "orientation": "any",
   "icons": [
     {
@@ -16,6 +16,12 @@
       "src": "web-app-manifest-512x512.png",
       "sizes": "512x512",
       "type": "image/png"
+    },
+    {
+      "src": "web-app-manifest-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

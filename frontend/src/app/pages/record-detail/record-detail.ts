@@ -27,6 +27,7 @@ import { Drawer } from '../../components/drawer/drawer';
 import { DynamicForm } from '../../components/dynamic-form/dynamic-form';
 import { UiButton } from '../../components/ui/button';
 import { UiSpinner } from '../../components/ui/spinner';
+import { pageTitle } from '../../core/brand';
 import { FieldCell, fieldCell } from '../../core/field-format';
 import { FieldDef, ObjectType } from '../../models/object-type';
 import { FileObject } from '../../models/file-object';
@@ -152,7 +153,7 @@ export class RecordDetail {
     // titolo della tab del browser: il titolo del record corrente
     effect(() => {
       const t = this.record()?.title;
-      if (t) this.title.setTitle(`${t} · NorthLeap`);
+      if (t) this.title.setTitle(pageTitle(t));
     });
     // stessa route, altro record: aggiorna i campi e rilancia gli stream dipendenti
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((p) => {

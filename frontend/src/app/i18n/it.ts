@@ -1,3 +1,5 @@
+import { APP_NAME } from '../core/brand';
+
 export const it = {
   // across the whole CRM
   'common.save': 'Salva',
@@ -56,7 +58,7 @@ export const it = {
   'common.placeholderEmail': 'tu@azienda.com',
   'common.placeholderPerson': 'Mario Rossi',
 
-  'login.brand': 'CRM',
+  'login.brand': APP_NAME,
   'login.subtitle': 'Accedi al tuo workspace',
   'login.emailInvalid': 'Inserisci un\'email valida',
   'login.passwordRequired': 'Password richiesta',
@@ -108,7 +110,7 @@ export const it = {
   'topbar.cp.confirm': 'Conferma nuova password',
   'topbar.cp.submit': 'Aggiorna',
 
-  'sidebar.logoAlt': 'CRM',
+  'sidebar.logoAlt': APP_NAME,
   'sidebar.calendar': 'Calendario',
   'sidebar.charts': 'Grafici',
   'sidebar.settings': 'Impostazioni',
@@ -1092,15 +1094,15 @@ export const it = {
   'weekday.sat': 'Sab',
   'weekday.sun': 'Dom',
 
-  'route.nps': 'Un minuto per noi · NorthLeap',
-  'route.quote': 'Preventivo · NorthLeap',
+  'route.nps': 'Un minuto per noi',
+  'route.quote': 'Preventivo',
   'route.portal': 'Area clienti',
-  'route.einvoices': 'Fatture elettroniche · NorthLeap',
-  'route.npsSurveys': 'Sondaggi NPS · NorthLeap',
-  'route.campaigns': 'Campagne · NorthLeap',
-  'route.reports': 'Report · NorthLeap',
-  'route.duplicates': 'Duplicati · NorthLeap',
-  'route.tags': 'Tag · NorthLeap',
+  'route.einvoices': 'Fatture elettroniche',
+  'route.npsSurveys': 'Sondaggi NPS',
+  'route.campaigns': 'Campagne',
+  'route.reports': 'Report',
+  'route.duplicates': 'Duplicati',
+  'route.tags': 'Tag',
 
   'auditAction.create': 'Creato',
   'auditAction.update': 'Modificato',

@@ -22,6 +22,7 @@ import { DynamicForm } from '../../components/dynamic-form/dynamic-form';
 import { UiButton } from '../../components/ui/button';
 import { UiSpinner } from '../../components/ui/spinner';
 import { FilterGroup } from '../../models/filter';
+import { pageTitle } from '../../core/brand';
 import { FieldCell, fieldCell, formatFieldValue } from '../../core/field-format';
 import { FieldDef } from '../../models/object-type';
 import { RecordItem, SortSpec } from '../../models/record';
@@ -153,7 +154,7 @@ export class RecordList {
     // titolo della tab del browser: il plurale del tipo corrente
     effect(() => {
       const label = this.object()?.pluralLabel;
-      if (label) this.title.setTitle(`${label} · NorthLeap`);
+      if (label) this.title.setTitle(pageTitle(label));
     });
     // pagina rimasta oltre l'ultima (es. filtro ristretto o record eliminati): torna alla prima
     effect(() => {

@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, Service, signal, WritableSignal } from '@angular/core';
 import { catchError, Observable, of, tap } from 'rxjs';
 import { API_BASE_URL } from '../core/api-config';
+import { APP_NAME } from '../core/brand';
 import { IWorkspace, IWorkspaceProfile, IWorkspaceUpdate } from '../models/IWorkspace';
 
 @Service()
@@ -13,8 +14,8 @@ export class Workspace {
     // --- brand (topbar): leggibile da tutti ---
     private readonly _workspace: WritableSignal<IWorkspace | null> = signal(null);
     readonly workspace = this._workspace.asReadonly();
-    // fallback a 'NorthLeap' finché non è caricato o se vuoto
-    readonly displayName = computed(() => this._workspace()?.name || 'NorthLeap');
+    // il nome del prodotto fa da ripiego finché non è caricato o se vuoto
+    readonly displayName = computed(() => this._workspace()?.name || APP_NAME);
 
     // --- profilo (tab Azienda): solo admin ---
     private readonly _profile: WritableSignal<IWorkspaceProfile | null> = signal(null);

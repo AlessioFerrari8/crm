@@ -5,8 +5,8 @@ directory.
 
 ## What this is
 
-Angular frontend for NorthLeap CRM, consuming the Spring Boot backend in `../backend`. It is a
-**from-scratch port** of a React 19 + Vite reference frontend (`crm_geck/apps/frontend`, not in
+Angular frontend for Bandolo, a self-hosted CRM, consuming the Spring Boot backend in `../backend`. It is a
+**from-scratch port** of an earlier React 19 + Vite frontend (not in
 this repo) — not a 1:1 translation: the target backend (Spring) is not the same backend the React
 app was built against, and the UI framework/stack also changes deliberately (see Stack below).
 

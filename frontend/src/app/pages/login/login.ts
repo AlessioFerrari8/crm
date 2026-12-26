@@ -6,6 +6,7 @@ import { Router, RouterLink } from '@angular/router';
 import { UiButton } from '../../components/ui/button';
 import { UiCard } from '../../components/ui/card';
 import { UiLabel } from '../../components/ui/label';
+import { AppLogo } from '../../components/ui/logo';
 import { AuthService } from '../../services/auth.service';
 import { I18nService } from '../../services/i18n';
 import { catchError, of } from 'rxjs';
@@ -13,7 +14,7 @@ import { catchError, of } from 'rxjs';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, UiButton, UiCard, UiLabel],
+  imports: [ReactiveFormsModule, RouterLink, UiButton, UiCard, UiLabel, AppLogo],
   templateUrl: './login.html'
 })
 export class Login {

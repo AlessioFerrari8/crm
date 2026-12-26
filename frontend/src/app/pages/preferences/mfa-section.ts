@@ -1,4 +1,5 @@
 import { Component, computed, DestroyRef, inject, signal, WritableSignal } from '@angular/core';
+import { APP_NAME } from '../../core/brand';
 import { UiButton } from '../../components/ui/button';
 import { AuthService } from '../../services/auth.service';
 import { MfaSetup } from '../../models/mfa';
@@ -54,7 +55,7 @@ export class MfaSection {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'northleap-codici-recupero.txt';
+    a.download = `${APP_NAME.toLowerCase()}-codici-recupero.txt`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }

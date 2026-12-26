@@ -1,12 +1,14 @@
 import { Component, DestroyRef, NgZone, Renderer2, WritableSignal, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { CalendarDays, ChartColumn, LucideAngularModule, Settings, Copy, FileText, LayoutDashboard, FileCode, Megaphone } from 'lucide-angular';
 
+import { APP_NAME } from '../../core/brand';
 import { resolveObjectIcon } from '../../core/object-icons';
 import { ObjectType } from '../../models/object-type';
 import { ObjectTypeService } from '../../services/object-type.service';
 import { I18nService } from '../../services/i18n';
+import { AppLogo } from '../ui/logo';
 
 const MIN_WIDTH = 64;        // rail con sole icone
 const MAX_WIDTH = 200;
@@ -22,11 +24,12 @@ const STORAGE_KEY = 'sidebar-width';
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, LucideAngularModule],
+  imports: [RouterLink, RouterLinkActive, LucideAngularModule, AppLogo],
   templateUrl: './sidebar.html',
   host: { class: 'drawer-side z-30' }
 })
 export class Sidebar {
+  protected readonly appName = APP_NAME;
 
   // servizi
   private readonly objectTypeService = inject(ObjectTypeService);
@@ -36,7 +39,6 @@ export class Sidebar {
   private readonly destroyRef = inject(DestroyRef);
 
   // navigazione + zona/renderer per il drag fuori da Angular
-  private readonly router = inject(Router);
   private readonly zone = inject(NgZone);
   private readonly renderer = inject(Renderer2);
 
@@ -197,9 +199,6 @@ export class Sidebar {
   }
 
   // metodo che torna alla dashboard
-  toDashboard(): void {
-    this.router.navigateByUrl('');
-  }
 }
 
 function clamp(value: number): number {

@@ -2,6 +2,10 @@ import { effect, inject, Injectable } from "@angular/core";
 import { Title } from "@angular/platform-browser";
 import { RouterStateSnapshot, TitleStrategy } from "@angular/router";
 import { I18nService, TranslationKey } from "../services/i18n";
+import { pageTitle } from "./brand";
+
+// pagine aperte dai clienti dell'azienda: il nome del gestionale non li riguarda
+const CUSTOMER_PAGES = new Set(['route.nps', 'route.quote', 'route.portal', 'route.publicForm']);
 
 // le rotte hanno title: 'route.login' (una chiave); qui la chiave diventa il titolo della scheda e si riscrive da sola quando
 // l'utente cambia lingua
@@ -26,7 +30,8 @@ export class I18nTitleStrategy extends TitleStrategy {
   }
 
   private apply(): void {
-    this.title.setTitle(this.key ? this.i18n.t(this.key as TranslationKey) : 'CRM');
+    const page = this.key ? this.i18n.t(this.key as TranslationKey) : null;
+    this.title.setTitle(page && CUSTOMER_PAGES.has(this.key!) ? page : pageTitle(page));
   }
 }
 

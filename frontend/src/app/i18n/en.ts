@@ -1,3 +1,5 @@
+import { APP_NAME } from '../core/brand';
+
 export const en = {
   // diffused across the whole APP
   'common.save': 'Save',
@@ -57,7 +59,7 @@ export const en = {
   'common.placeholderPerson': 'John Smith',
 
   // login
-  'login.brand': 'CRM',
+  'login.brand': APP_NAME,
   'topbar.changePassword': 'Change password',
   'login.subtitle': 'Sign in to your workspace',
   'login.emailInvalid': 'Enter a valid email address',
@@ -114,7 +116,7 @@ export const en = {
   'topbar.cp.submit': 'Update',
 
   // sidebar
-  'sidebar.logoAlt': 'CRM',
+  'sidebar.logoAlt': APP_NAME,
   'sidebar.calendar': 'Calendar',
   'sidebar.charts': 'Charts',
   'sidebar.settings': 'Settings',
@@ -1120,15 +1122,15 @@ export const en = {
   'weekday.sat': 'Sat',
   'weekday.sun': 'Sun',
 
-  'route.nps': 'One minute for us · NorthLeap',
-  'route.quote': 'Quote · NorthLeap',
+  'route.nps': 'One minute for us',
+  'route.quote': 'Quote',
   'route.portal': 'Customer area',
-  'route.einvoices': 'Electronic invoices · NorthLeap',
-  'route.npsSurveys': 'NPS surveys · NorthLeap',
-  'route.campaigns': 'Campaigns · NorthLeap',
-  'route.reports': 'Reports · NorthLeap',
-  'route.duplicates': 'Duplicates · NorthLeap',
-  'route.tags': 'Tags · NorthLeap',
+  'route.einvoices': 'Electronic invoices',
+  'route.npsSurveys': 'NPS surveys',
+  'route.campaigns': 'Campaigns',
+  'route.reports': 'Reports',
+  'route.duplicates': 'Duplicates',
+  'route.tags': 'Tags',
 
   'auditAction.create': 'Created',
   'auditAction.update': 'Updated',

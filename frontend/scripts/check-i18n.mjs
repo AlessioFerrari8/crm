@@ -9,7 +9,7 @@ const root = join(import.meta.dirname, '..', 'src', 'app');
 
 // brands, formats, units and code samples that read the same in every language
 const ALLOWED = new Set([
-  'CRM', 'NorthLeap', 'NorthLeap CRM', 'Email', 'CSV', 'PDF', 'URL', 'API', 'IMAP', 'SMTP', 'SSL', 'XML',
+  'CRM', 'Email', 'CSV', 'PDF', 'URL', 'API', 'IMAP', 'SMTP', 'SSL', 'XML',
   'Webhook', 'Webhooks', 'Webhook URL', 'ical', 'iCal', 'MFA', 'NPS', 'SDI', 'IT', 'EN', 'KPI', 'EUR', 'Ctrl', 'Ctrl K', 'Esc', 'px', 'KB', 'MB', 'Cal.com', 'Thymeleaf',
   'create_nps_response', 'company.logo', 'imap.gmail.com', 'dd/MM/yyyy', 'dd-MM-yyyy', 'yyyy-MM-dd', 'MM/dd/yyyy',
   // code samples of the PDF template editor (the outer punctuation is trimmed before the lookup)
@@ -115,6 +115,12 @@ for (const file of files.filter((f) => f.endsWith('.ts'))) {
   };
   nodes.forEach(walk);
 }
+
+// the product name lives in core/brand.ts; these two static files cannot import it
+const appName = /APP_NAME = '([^']+)'/.exec(readFileSync(join(root, 'core', 'brand.ts'), 'utf8'))[1];
+const manifest = JSON.parse(readFileSync(join(root, '..', '..', 'public', 'manifest.webmanifest'), 'utf8'));
+if (manifest.name !== appName || manifest.short_name !== appName) findings.push(`manifest.webmanifest: the name is not ${appName}`);
+if (!readFileSync(join(root, '..', 'index.html'), 'utf8').includes(`<title>${appName}</title>`)) findings.push(`index.html: the title is not ${appName}`);
 
 if (findings.length) {
   console.log(findings.join('\n'));
