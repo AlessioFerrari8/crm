@@ -7,6 +7,7 @@ import { APP_NAME } from '../../core/brand';
 import { resolveObjectIcon } from '../../core/object-icons';
 import { ObjectType } from '../../models/object-type';
 import { ObjectTypeService } from '../../services/object-type.service';
+import { pluralOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
 import { AppLogo } from '../ui/logo';
 
@@ -34,6 +35,7 @@ export class Sidebar {
   // servizi
   private readonly objectTypeService = inject(ObjectTypeService);
   protected readonly i18n = inject(I18nService);
+  protected readonly pluralOf = pluralOf;
 
   // gestisco il ciclo di vita
   private readonly destroyRef = inject(DestroyRef);

@@ -58,7 +58,7 @@
           <div class="flex items-center justify-between p-3">
             <button class="flex items-center gap-2 text-left" [class.opacity-40]="!obj.enabled" (click)="toggle(obj.key)">
               <span class="w-2 h-2 rounded-full" [style.backgroundColor]="obj.color"></span>
-              <span class="font-medium">{{ obj.pluralLabel }}</span>
+              <span class="font-medium">{{ pluralOf(obj) }}</span>
               <span class="text-xs text-base-content/40">{{ i18n.t('objects.fieldsCount', { n: obj.fields.length, key: obj.key }) }}</span>
               @if (obj.system) { <span class="badge badge-ghost badge-xs rounded-sm">{{ i18n.t('common.system') }}</span> }
               @if (!obj.enabled) { <span class="badge badge-ghost badge-xs rounded-sm">{{ i18n.t('common.disabled') }}</span> }
@@ -135,7 +135,7 @@
                       <td>
                         <span class="inline-flex items-center gap-1.5">
                           @if (f.icon) { <lucide-icon [img]="resolveIcon(f.icon)" [size]="14" /> }
-                          {{ f.label }}
+                          {{ labelOf(f) }}
                         </span>
                       </td>
                       <td><code>{{ f.key }}</code></td>
@@ -207,7 +207,7 @@
                       <label class="block text-xs mb-1">{{ i18n.t('objects.field.targetObject') }}</label>
                       <select formControlName="targetObject" class="select select-sm rounded-sm w-full">
                         <option value="">—</option>
-                        @for (o of objects(); track o.id) { <option [value]="o.key">{{ o.pluralLabel }}</option> }
+                        @for (o of objects(); track o.id) { <option [value]="o.key">{{ pluralOf(o) }}</option> }
                       </select>
                     </div>
                     <label class="flex items-center gap-2 text-sm sm:mt-6">

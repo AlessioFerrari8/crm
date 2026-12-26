@@ -9,6 +9,7 @@ import {
   NO_VALUE_OPS
 } from '../../models/filter';
 import { FieldDef } from '../../models/object-type';
+import { labelOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
 
 // Costruttore di filtri AND/OR annidati. Ricorsivo: un sotto-gruppo è un altro <app-filter-builder>
@@ -34,7 +35,7 @@ export class FilterBuilder {
     ...NATIVE_FILTER_FIELDS.map((f) => ({ key: f.key, label: this.i18n.t(f.labelKey) })),
     ...this.fields()
       .filter((f) => f.filterable !== false)
-      .map((f) => ({ key: f.key, label: f.label }))
+      .map((f) => ({ key: f.key, label: labelOf(f) }))
   ]);
 
   protected isGroup(c: FilterCondition | FilterGroup): c is FilterGroup {

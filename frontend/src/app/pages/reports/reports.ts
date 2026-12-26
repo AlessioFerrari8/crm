@@ -13,6 +13,7 @@ import { ReportService } from '../../services/report.service';
 import { ToastService } from '../../services/toast.service';
 import { FilterGroup } from '../../models/filter';
 import { FilterBuilder } from '../../components/filter-builder/filter-builder';
+import { pluralOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
 
 const EMPTY_FILTER: FilterGroup = { combinator: 'and', conditions: [] };
@@ -28,6 +29,7 @@ const EMPTY_FILTER: FilterGroup = { combinator: 'and', conditions: [] };
 })
 export class Reports {
   protected readonly i18n = inject(I18nService);
+  protected readonly pluralOf = pluralOf;
   // services
   private readonly reports = inject(ReportService);
   private readonly objectTypes = inject(ObjectTypeService);

@@ -49,6 +49,7 @@ import { RecordTime } from '../../components/record-time/record-time';
 import { HttpClient } from '@angular/common/http';
 import { API_BASE_URL } from '../../core/api-config';
 import { RecordHistory } from '../../components/record-history/record-history';
+import { labelOf, pluralOf } from '../../core/label';
 import { currentLocale, I18nService } from '../../services/i18n';
 
 @Component({
@@ -59,6 +60,8 @@ import { currentLocale, I18nService } from '../../services/i18n';
 })
 export class RecordDetail {
   protected readonly i18n = inject(I18nService);
+  protected readonly labelOf = labelOf;
+  protected readonly pluralOf = pluralOf;
   // vari servizi
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

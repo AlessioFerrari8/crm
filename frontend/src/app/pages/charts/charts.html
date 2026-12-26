@@ -20,7 +20,7 @@
         <label class="block text-sm mb-1">{{ i18n.t('charts.object') }} <span class="text-error">*</span></label>
         <select formControlName="objectKey" class="select rounded-sm w-full">
           <option value="">—</option>
-          @for (o of objects(); track o.id) { <option [value]="o.key">{{ o.pluralLabel }}</option> }
+          @for (o of objects(); track o.id) { <option [value]="o.key">{{ pluralOf(o) }}</option> }
         </select>
       </div>
       <div>

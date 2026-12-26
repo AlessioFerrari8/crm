@@ -8,7 +8,7 @@
       <select id="dup-object" class="select rounded-sm w-56" [ngModel]="objectKey()"
         (ngModelChange)="objectKey.set($event)">
         <option value="">—</option>
-        @for (o of objects(); track o.id) { <option [value]="o.key">{{ o.pluralLabel }}</option> }
+        @for (o of objects(); track o.id) { <option [value]="o.key">{{ pluralOf(o) }}</option> }
       </select>
     </div>
     <div>
@@ -75,7 +75,7 @@
           <tbody>
             @for (f of fields(); track f.id) {
             <tr [class.bg-warning]="differs(f)" [class.bg-opacity-10]="differs(f)">
-              <td class="text-base-content/70">{{ f.label }}</td>
+              <td class="text-base-content/70">{{ labelOf(f) }}</td>
               <td [class.font-medium]="keeps(f) === 'winner'">{{ valueOf(winner(), f) }}</td>
               <td [class.font-medium]="keeps(f) === 'loser'">{{ valueOf(loser(), f) }}</td>
               <td>

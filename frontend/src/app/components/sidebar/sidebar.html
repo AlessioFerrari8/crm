@@ -28,12 +28,12 @@
             routerLinkActive="active"
             class="rounded-sm max-lg:min-h-11"
             [class.justify-center]="!showLabels()"
-            [title]="obj.pluralLabel"
-            [attr.aria-label]="showLabels() ? null : obj.pluralLabel"
+            [title]="pluralOf(obj)"
+            [attr.aria-label]="showLabels() ? null : pluralOf(obj)"
           >
             <lucide-icon aria-hidden="true" [img]="iconFor(obj)" [size]="22" [style.color]="obj.color" />
             @if (showLabels()) {
-              <span class="truncate">{{ obj.pluralLabel }}</span>
+              <span class="truncate">{{ pluralOf(obj) }}</span>
             }
           </a>
         </li>

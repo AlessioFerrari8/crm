@@ -9,7 +9,7 @@
       <div class="mb-2 flex items-center gap-2 px-1 text-sm font-medium">
         <span class="badge badge-ghost badge-sm gap-1.5">
           <span class="inline-block w-2 h-2 rounded-full" [style.background-color]="g.color || 'currentColor'"></span>
-          {{ g.label }}
+          {{ labelOf(g) }}
         </span>
         <span class="text-base-content/50">{{ g.records.length }}</span>
         @if (g.total !== null && g.total > 0) {

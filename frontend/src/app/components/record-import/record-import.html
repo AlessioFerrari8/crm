@@ -37,7 +37,7 @@
                               (change)="setMapping($index, val($event))">
                         <option value="">{{ i18n.t('import.ignore') }}</option>
                         @for (f of eligibleFields(); track f.id) {
-                          <option [value]="f.key">{{ f.label }}{{ f.required ? ' *' : '' }}</option>
+                          <option [value]="f.key">{{ labelOf(f) }}{{ f.required ? ' *' : '' }}</option>
                         }
                       </select>
                     </td>

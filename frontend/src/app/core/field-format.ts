@@ -8,9 +8,8 @@
 import { FieldDef, FieldOption } from '../models/object-type';
 
 import { DEFAULT_PREFERENCE, UserPreference } from '../models/user-preference';
-import { currentLocale } from '../services/i18n';
-
-import { tr } from '../services/i18n';
+import { currentLocale, tr } from '../services/i18n';
+import { labelOf } from './label';
 
 let currentPref: UserPreference = DEFAULT_PREFERENCE;
 
@@ -39,13 +38,13 @@ export function optionFor(field: FieldDef, value: unknown): FieldOption | undefi
 export function formatFieldValue(field: FieldDef, raw: unknown): string {
   if (raw == null || raw === '') return '—';
   if (Array.isArray(raw)) {
-    return raw.map((v) => optionFor(field, v)?.label ?? String(v)).join(', ') || '—';
+    return raw.map((v) => labelOf(optionFor(field, v)) || String(v)).join(', ') || '—';
   }
   if (typeof raw === 'boolean') return raw ? tr('common.yes') : tr('common.no');
   switch (field.type) {
     case 'SELECT':
     case 'STATUS':
-      return optionFor(field, raw)?.label ?? String(raw);
+      return labelOf(optionFor(field, raw)) || String(raw);
     case 'CURRENCY':
       return formatCurrency(raw);
     case 'PERCENT':
@@ -85,7 +84,7 @@ export function fieldCell(field: FieldDef, raw: unknown): FieldCell {
     const values = Array.isArray(raw) ? raw : [raw];
     const chips = values.map((v) => {
       const o = optionFor(field, v);
-      return { label: o?.label ?? String(v), color: o?.color };
+      return { label: labelOf(o) || String(v), color: o?.color };
     });
     return { kind: 'chips', text: '', chips };
   }

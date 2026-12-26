@@ -49,6 +49,7 @@ import {
 } from 'lucide-angular';
 import { Tag } from '../../models/tag';
 import { TagService } from '../../services/tag.service';
+import { labelOf, pluralOf } from '../../core/label';
 import { currentLocale, I18nService } from '../../services/i18n';
 
 type RecordView = 'table' | 'board' | 'calendar';
@@ -75,6 +76,8 @@ function csvCell(value: string): string {
 })
 export class RecordList {
   protected readonly i18n = inject(I18nService);
+  protected readonly labelOf = labelOf;
+  protected readonly pluralOf = pluralOf;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly recordsService = inject(RecordsService);
@@ -153,7 +156,7 @@ export class RecordList {
     });
     // titolo della tab del browser: il plurale del tipo corrente
     effect(() => {
-      const label = this.object()?.pluralLabel;
+      const label = pluralOf(this.object());
       if (label) this.title.setTitle(pageTitle(label));
     });
     // pagina rimasta oltre l'ultima (es. filtro ristretto o record eliminati): torna alla prima
@@ -343,7 +346,7 @@ export class RecordList {
     const cols = this.columns();
     const rows = this.records();
     if (rows.length === 0) return;
-    const header = [this.i18n.t('list.csvHeaderTitle'), ...cols.map((c) => c.label)];
+    const header = [this.i18n.t('list.csvHeaderTitle'), ...cols.map((c) => labelOf(c))];
     const lines = rows.map((r) => [
       r.title ?? '',
       ...cols.map((c) => {

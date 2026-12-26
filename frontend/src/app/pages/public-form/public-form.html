@@ -15,7 +15,7 @@
       <div class="mb-4 border-b border-base-300 pb-3">
         <h1 class="text-xl font-semibold flex items-center gap-2">
           <span class="inline-block w-2.5 h-2.5 rounded-full" [style.background-color]="d.color || '#2563eb'"></span>
-          {{ d.label }}
+          {{ labelOf(d) }}
         </h1>
         <p class="text-sm text-base-content/60">{{ i18n.t('publicForm.intro') }}</p>
       </div>

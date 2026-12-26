@@ -11,6 +11,7 @@ import { ChartService } from '../../services/chart.service';
 import { ObjectTypeService } from '../../services/object-type.service';
 import { ChartCard } from './chart-card';
 import { ConfirmService } from '../../services/confirm.service';
+import { pluralOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
 
 @Component({
@@ -21,6 +22,7 @@ import { I18nService } from '../../services/i18n';
 })
 export class Charts {
   protected readonly i18n = inject(I18nService);
+  protected readonly pluralOf = pluralOf;
   // injection di servizi
   private readonly fb = inject(FormBuilder);
   private readonly chartService = inject(ChartService);

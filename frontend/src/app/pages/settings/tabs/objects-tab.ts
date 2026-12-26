@@ -16,6 +16,7 @@ import {
 } from '../../../models/object-type';
 import { FieldUpsert, ObjectTypeService } from '../../../services/object-type.service';
 import { ConfirmService } from '../../../services/confirm.service';
+import { labelOf, pluralOf } from '../../../core/label';
 import { I18nService, TranslationKey } from '../../../services/i18n';
 
 @Component({
@@ -30,6 +31,8 @@ export class ObjectsTab {
   private readonly confirmService = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly i18n = inject(I18nService);
+  protected readonly labelOf = labelOf;
+  protected readonly pluralOf = pluralOf;
 
   protected readonly loading: WritableSignal<boolean> = signal(true);
   protected readonly expanded: WritableSignal<string | null> = signal(null);
@@ -268,7 +271,7 @@ export class ObjectsTab {
 
   protected removeField(objKey: string, field: FieldDef): void {
     if (field.required) return; // bloccati, non eliminabili
-    this.confirmService.ask(this.i18n.t('objects.confirm.deleteField', { label: field.label })).then((ok) => {
+    this.confirmService.ask(this.i18n.t('objects.confirm.deleteField', { label: labelOf(field) })).then((ok) => {
       if (!ok) return;
       this.objectTypeService
         .removeField(objKey, field.key)
@@ -308,7 +311,7 @@ export class ObjectsTab {
   protected remove(obj: ObjectType): void {
     if (obj.system) return;
     this.confirmService
-      .ask(this.i18n.t('objects.confirm.deleteObject', { label: obj.label }))
+      .ask(this.i18n.t('objects.confirm.deleteObject', { label: labelOf(obj) }))
       .then((ok) => {
         if (!ok) return;
         this.objectTypeService

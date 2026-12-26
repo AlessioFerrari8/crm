@@ -4,7 +4,7 @@
   <div>
     <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
       <div>
-        <a [routerLink]="['/o', objectKey]" class="text-sm link link-hover text-base-content/50">← {{ object()?.pluralLabel ?? objectKey }}</a>
+        <a [routerLink]="['/o', objectKey]" class="text-sm link link-hover text-base-content/50">← {{ pluralOf(object()) || objectKey }}</a>
         <h1 class="text-2xl font-semibold">{{ rec.title || i18n.t('common.untitled') }}</h1>
         <app-tag-picker [recordId]="rec.id" />
         <div class="flex items-center gap-2 mt-1">
@@ -53,7 +53,7 @@
     <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 border border-base-300 rounded-sm p-4">
       @for (field of visibleFields(); track field.id) {
         <div>
-          <dt class="text-xs uppercase tracking-wide text-base-content/50">{{ field.label }}</dt>
+          <dt class="text-xs uppercase tracking-wide text-base-content/50">{{ labelOf(field) }}</dt>
           <dd class="text-sm">
             @let c = cell(field);
             @switch (c.kind) {
@@ -94,7 +94,7 @@
               <select class="select select-sm rounded-sm w-full" [value]="linkTargetKey()"
                       (change)="onTargetType($any($event.target).value)">
                 <option value="">—</option>
-                @for (o of allObjects(); track o.id) { <option [value]="o.key">{{ o.pluralLabel }}</option> }
+                @for (o of allObjects(); track o.id) { <option [value]="o.key">{{ pluralOf(o) }}</option> }
               </select>
             </div>
             <div>
@@ -225,7 +225,7 @@
     </div>
   </div>
 
-  <app-drawer [open]="editOpen()" [title]="i18n.t('detail.editOf', { what: object()?.label ?? i18n.t('list.recordFallback') })" (close)="editOpen.set(false)">
+  <app-drawer [open]="editOpen()" [title]="i18n.t('detail.editOf', { what: labelOf(object()) || i18n.t('list.recordFallback') })" (close)="editOpen.set(false)">
     @if (editOpen() && object()) {
       <app-dynamic-form
         [fields]="object()!.fields"

@@ -32,7 +32,7 @@
                 {{ rec.title }}
               }
             </td>
-            <td>{{ rec.objectType?.label ?? '—' }}</td>
+            <td>{{ labelOf(rec.objectType) || '—' }}</td>
             <td class="text-base-content/60">{{ rec.updatedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
           </tr>
         } @empty {

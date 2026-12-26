@@ -2,7 +2,7 @@ import { Injectable, Service, signal, WritableSignal } from '@angular/core';
 import { it } from '../i18n/it';
 import { en } from '../i18n/en';
 
-type Lang = 'it' | 'en';
+export type Lang = 'it' | 'en';
 
 // Le chiavi valide sono quelle del dizionario italiano. Usandole come tipo ottengo due cose: l'autocomplete sulle chiavi
 // quando chiamo t('...'), e soprattutto la PARITÀ garantita tra le lingue -> se in en.ts manca una chiave presente in it.ts,
@@ -17,6 +17,10 @@ document.documentElement.lang = current;
 
 // signal che vive fuori dalla classe, così tr() (funzioni fuori da DI) lo legge e i tempalte si aggiornano
 const langSignal: WritableSignal<Lang> = signal(current);
+
+export function currentLang(): Lang {
+  return langSignal();
+}
 
 // 'en-GB' e non 'en-US': giorno/mese in ordine europeo, come in italiano
 export function currentLocale(): string {

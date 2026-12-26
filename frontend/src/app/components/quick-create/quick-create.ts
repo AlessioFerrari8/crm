@@ -8,6 +8,7 @@ import { RecordsService } from '../../services/records.service';
 import { Router } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { labelOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
 
 
@@ -29,6 +30,7 @@ export class QuickCreate {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly i18n = inject(I18nService);
+  protected readonly labelOf = labelOf;
 
   // l'ordine è quello del pannello della demo, due colonne da quattro
   private static readonly QUICK_KEYS = [
@@ -73,7 +75,7 @@ export class QuickCreate {
           this.saving.set(false);
           this.open.set(false);
           this.selected.set(null);
-          this.toasts.success(this.i18n.t('quick.created', { label: obj.label }));
+          this.toasts.success(this.i18n.t('quick.created', { label: labelOf(obj) }));
           // si va sul dettaglio: il resto dei campi si compila lì
           this.router.navigate(['/o', obj.key, created.id]);
         },

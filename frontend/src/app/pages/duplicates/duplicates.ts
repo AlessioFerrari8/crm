@@ -11,6 +11,7 @@ import { catchError, forkJoin, of, takeUntil } from 'rxjs';
 import { FieldDef, ObjectType } from '../../models/object-type';
 import { RecordItem } from '../../models/record';
 import { formatFieldValue } from '../../core/field-format';
+import { labelOf, pluralOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
 
 // duplicati di un modulo e fusione affiancata. Il flusso è il seguente:
@@ -26,6 +27,8 @@ import { I18nService } from '../../services/i18n';
 })
 export class Duplicates {
   protected readonly i18n = inject(I18nService);
+  protected readonly labelOf = labelOf;
+  protected readonly pluralOf = pluralOf;
   // services
   private readonly mergeService = inject(MergeService);
   private readonly recordsService = inject(RecordsService);

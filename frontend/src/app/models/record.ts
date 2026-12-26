@@ -1,3 +1,4 @@
+import { Labelled } from '../core/label';
 import { FilterGroup } from './filter';
 import { ObjectType } from './object-type';
 
@@ -12,7 +13,7 @@ export interface RecordItem {
   data: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
-  objectType?: { key: string; label: string };
+  objectType?: { key: string } & Labelled;
 }
 
 // entities/RecordLink.java (forma usata in RecordDetailResponse outgoing/incoming)
@@ -92,5 +93,5 @@ export interface UpsertRecordDto {
 
 // GET /api/records/search ritorna i Record con l'objectType annidato (per linkare al dettaglio)
 export interface SearchResult extends RecordItem {
-  objectType: { key: string; label: string };
+  objectType: { key: string } & Labelled;
 }

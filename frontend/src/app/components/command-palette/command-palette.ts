@@ -27,6 +27,7 @@ import { resolveObjectIcon } from '../../core/object-icons';
 import { SearchResult } from '../../models/record';
 import { ObjectTypeService } from '../../services/object-type.service';
 import { RecordsService } from '../../services/records.service';
+import { labelOf, pluralOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
 
 // Voce della palette: sezione ('Record' | 'Vai a' | 'Azioni') + destinazione di navigazione `header` è precalcolato nel
@@ -104,7 +105,7 @@ export class CommandPalette {
     const records = this.searchResults().map((r) => ({
       section: this.i18n.t('palette.section.records'),
       label: r.title || this.i18n.t('common.untitled'),
-      sublabel: r.objectType?.label,
+      sublabel: labelOf(r.objectType),
       icon: FileText,
       route: ['/o', r.objectType?.key ?? '', r.id]
     }));
@@ -113,7 +114,7 @@ export class CommandPalette {
       { section: this.i18n.t('palette.section.goTo'), label: this.i18n.t('palette.nav.dashboard'), icon: LayoutDashboard, route: ['/'] },
       ...objs.map((o) => ({
         section: this.i18n.t('palette.section.goTo'),
-        label: o.pluralLabel,
+        label: pluralOf(o),
         icon: resolveObjectIcon(o.icon),
         color: o.color,
         route: ['/o', o.key]
@@ -126,7 +127,7 @@ export class CommandPalette {
     const actions = objs
       .map((o) => ({
         section: this.i18n.t('palette.section.actions'),
-        label: this.i18n.t('palette.action.new', { label: o.label }),
+        label: this.i18n.t('palette.action.new', { label: labelOf(o) }),
         icon: Plus,
         route: ['/o', o.key],
         queryParams: { new: '1' }

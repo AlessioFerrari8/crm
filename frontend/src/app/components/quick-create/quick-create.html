@@ -7,11 +7,11 @@
         <h3 class="font-semibold mb-3">{{ i18n.t('quick.prompt') }}</h3>
         <div class="grid grid-cols-2 gap-2">
           @for(o of quick(); track o.id) {
-            <button class="btn btn-ghost justify-start rounded-sm" (click)="pick(o)">{{ o.label }}</button>
+            <button class="btn btn-ghost justify-start rounded-sm" (click)="pick(o)">{{ labelOf(o) }}</button>
           }
         </div>
       } @else {
-        <h3 class="font-semibold mb-3">{{ i18n.t('quick.new', { label: selected()!.label }) }}</h3>
+        <h3 class="font-semibold mb-3">{{ i18n.t('quick.new', { label: labelOf(selected()) }) }}</h3>
         <app-dynamic-form [fields]="quickFields()" [submitting]="saving()" (save)="create($event)" />
       }
       <div class="modal-action">

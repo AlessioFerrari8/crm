@@ -4,6 +4,7 @@ import { catchError, concatMap, from, map, of } from 'rxjs';
 
 import { FieldDef } from '../../models/object-type';
 import { RecordsService } from '../../services/records.service';
+import { labelOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
 
 type Step = 'pick' | 'map' | 'run' | 'done';
@@ -27,6 +28,7 @@ const COMPUTED_TYPES = new Set(['AUTONUMBER', 'FORMULA', 'ROLLUP']);
 })
 export class RecordImport {
   protected readonly i18n = inject(I18nService);
+  protected readonly labelOf = labelOf;
   readonly open = model(false);
   readonly objectKey = input.required<string>();
   readonly fields = input.required<FieldDef[]>();
@@ -69,7 +71,7 @@ export class RecordImport {
     const mapped = new Set(Object.values(this.mapping()));
     return this.eligibleFields()
       .filter((f) => f.required && !mapped.has(f.key))
-      .map((f) => f.label);
+      .map((f) => labelOf(f));
   });
 
   protected onFile(event: Event): void {
@@ -179,6 +181,7 @@ function autoMap(header: string[], fields: FieldDef[]): Record<number, string> {
   for (const f of fields) {
     byNorm.set(norm(f.key), f.key);
     byNorm.set(norm(f.label), f.key);
+    byNorm.set(norm(labelOf(f)), f.key);
   }
   const result: Record<number, string> = {};
   header.forEach((h, i) => {
