@@ -4,6 +4,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, combineLatest, of, switchMap } from 'rxjs';
 import { API_BASE_URL } from '../../core/api-config';
 import { DatePipe } from '@angular/common';
+import { I18nService } from '../../services/i18n';
 
 interface HistoryEntry {
   action: string;
@@ -27,6 +28,7 @@ interface Page<T> {
   styles: ``,
 })
 export class RecordHistory {
+  protected readonly i18n = inject(I18nService);
   readonly objectKey = input.required<string>();
   readonly recordId = input.required<string>();
   // cambia a ogni salvataggio della scheda: la cronologia si ricarica da sola

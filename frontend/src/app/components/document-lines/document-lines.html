@@ -1,11 +1,11 @@
 <div class="border border-base-300 rounded-sm">
   <div class="flex items-center justify-between px-3 py-2 border-b border-base-300">
-    <h2 class="font-semibold">Dettagli articolo</h2>
+    <h2 class="font-semibold">{{ i18n.t('docLines.title') }}</h2>
     @if(!readonlyMode()) {
     <div class="flex items-center gap-2">
-      @if (dirty()) { <span class="text-xs text-warning">modifiche non salvate</span> }
-      <ui-button variant="ghost" (click)="addRow()">+ Riga</ui-button>
-      <ui-button variant="primary" [loading]="saving()" [disabled]="!dirty()" (click)="save()">Salva righe</ui-button>
+      @if (dirty()) { <span class="text-xs text-warning">{{ i18n.t('docLines.unsaved') }}</span> }
+      <ui-button variant="ghost" (click)="addRow()">{{ i18n.t('docLines.addRow') }}</ui-button>
+      <ui-button variant="primary" [loading]="saving()" [disabled]="!dirty()" (click)="save()">{{ i18n.t('docLines.save') }}</ui-button>
     </div>
     }
   </div>
@@ -18,14 +18,14 @@
       <thead>
         <tr>
           <th class="w-8"></th>
-          <th class="min-w-64">Articolo / Descrizione</th>
-          <th class="w-24 text-right">Q.ta</th>
+          <th class="min-w-64">{{ i18n.t('docLines.colItem') }}</th>
+          <th class="w-24 text-right">{{ i18n.t('docLines.colQty') }}</th>
           <th class="w-20">U.M.</th>
-          <th class="w-28 text-right">Prezzo</th>
-          <th class="w-32 text-right">Sconto</th>
-          <th class="w-32">IVA</th>
-          <th class="w-28 text-right">Imponibile</th>
-          <th class="w-28 text-right">Totale</th>
+          <th class="w-28 text-right">{{ i18n.t('docLines.colPrice') }}</th>
+          <th class="w-32 text-right">{{ i18n.t('docLines.colDiscount') }}</th>
+          <th class="w-32">{{ i18n.t('docLines.colVat') }}</th>
+          <th class="w-28 text-right">{{ i18n.t('docLines.colTaxable') }}</th>
+          <th class="w-28 text-right">{{ i18n.t('common.total') }}</th>
           <th class="w-20"></th>
         </tr>
       </thead>
@@ -36,13 +36,13 @@
           <td>
             <select class="select select-xs rounded-sm mb-1 w-28" [ngModel]="l.kind"
               (ngModelChange)="set($index, 'kind', $event)" [disabled]="readonlyMode()">
-              <option value="PRODUCT">Articolo</option>
-              <option value="TEXT">Solo testo</option>
+              <option value="PRODUCT">{{ i18n.t('docLines.item') }}</option>
+              <option value="TEXT">{{ i18n.t('docLines.textOnly') }}</option>
             </select>
 
             @if (l.kind === 'PRODUCT') {
             <div class="relative">
-              <input class="input input-sm rounded-sm w-full" placeholder="Cerca a catalogo..."
+              <input class="input input-sm rounded-sm w-full" [placeholder]="i18n.t('docLines.searchCatalog')"
                 [value]="l.productLabel ?? ''" (input)="onProductSearch($index, $any($event.target).value)"
                 [disabled]="readonlyMode()" />
 
@@ -56,7 +56,7 @@
             </div>
             }
 
-            <input class="input input-sm rounded-sm w-full mt-1" placeholder="Descrizione" [ngModel]="l.description"
+            <input class="input input-sm rounded-sm w-full mt-1" [placeholder]="i18n.t('docLines.description')" [ngModel]="l.description"
               (ngModelChange)="set($index, 'description', $event)" [disabled]="readonlyMode()" />
 
           </td>
@@ -104,10 +104,10 @@
           <td>
             @if (!readonlyMode()) {
             <div class="flex gap-1">
-              <button class="btn btn-ghost btn-xs" (click)="move($index, -1)" aria-label="Sposta su">↑</button>
-              <button class="btn btn-ghost btn-xs" (click)="move($index, 1)" aria-label="Sposta giu">↓</button>
+              <button class="btn btn-ghost btn-xs" (click)="move($index, -1)" [attr.aria-label]="i18n.t('objects.moveUp')">↑</button>
+              <button class="btn btn-ghost btn-xs" (click)="move($index, 1)" [attr.aria-label]="i18n.t('docLines.moveDown')">↓</button>
               <button class="btn btn-ghost btn-xs text-error" (click)="removeRow($index)"
-                aria-label="Elimina riga">✕</button>
+                [attr.aria-label]="i18n.t('docLines.deleteRow')">✕</button>
             </div>
             }
           </td>
@@ -115,7 +115,7 @@
         } @empty {
         <tr>
           <td colspan="10" class="text-center py-6 text-base-content/50">
-            Nessuna riga. Usa "+ Riga" per aggiungerne una.
+            {{ i18n.t('docLines.empty') }}
           </td>
         </tr>
         }
@@ -126,31 +126,31 @@
   <div class="flex justify-end border-t border-base-300 p-3">
     <dl class="text-sm w-64 space-y-1">
       <div class="flex justify-between">
-        <dt class="text-base-content/60">Totale righe</dt>
+        <dt class="text-base-content/60">{{ i18n.t('docLines.rowsTotal') }}</dt>
         <dd class="tabular-nums">{{ money(totals().subtotal) }}</dd>
       </div>
       @if(documentDiscount()) {
         <div class="flex justify-between">
-          <dt class="text-base-content/60">Sconto documento</dt>
+          <dt class="text-base-content/60">{{ i18n.t('docLines.docDiscount') }}</dt>
           <dd class="tabular-nums">- {{ money(documentDiscount()) }}</dd>
         </div>
       }
       @if (shippingCost()) {
       <div class="flex justify-between">
-        <dt class="text-base-content/60">Trasporto</dt>
+        <dt class="text-base-content/60">{{ i18n.t('docLines.shipping') }}</dt>
         <dd class="tabular-nums">{{ money(shippingCost()) }}</dd>
       </div>
       }
       <div class="flex justify-between">
-        <dt class="text-base-content/60">Imponibile</dt>
+        <dt class="text-base-content/60">{{ i18n.t('docLines.colTaxable') }}</dt>
         <dd class="tabular-nums">{{ money(totals().taxable) }}</dd>
       </div>
       <div class="flex justify-between">
-        <dt class="text-base-content/60">IVA</dt>
+        <dt class="text-base-content/60">{{ i18n.t('docLines.colVat') }}</dt>
         <dd class="tabular-nums">{{ money(totals().vatTotal) }}</dd>
       </div>
       <div class="flex justify-between border-t border-base-300 pt-1 font-semibold">
-        <dt>Totale</dt>
+        <dt>{{ i18n.t('common.total') }}</dt>
         <dd class="tabular-nums">{{ money(totals().total) }}</dd>
       </div>
     </dl>

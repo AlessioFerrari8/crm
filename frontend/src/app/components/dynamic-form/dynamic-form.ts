@@ -5,6 +5,7 @@ import { FieldDef, FieldType } from '../../models/object-type';
 import { RelationInput } from '../relation-input/relation-input';
 import { UiButton } from '../ui/button';
 import { UiLabel } from '../ui/label';
+import { I18nService } from '../../services/i18n';
 
 // come renderizzare un campo in base al suo FieldType (semplifica i 39 tipi nei pochi widget
 // realmente diversi). I tipi avanzati restanti (FILE/JSON/FORMULA/...) ricadono su un input
@@ -71,13 +72,14 @@ interface Section {
   templateUrl: './dynamic-form.html'
 })
 export class DynamicForm implements OnInit {
+  protected readonly i18n = inject(I18nService);
   private readonly fb = inject(FormBuilder);
 
   readonly fields = input.required<FieldDef[]>();
   readonly initialData = input<Record<string, unknown>>({});
   readonly submitting = input(false);
   // personalizzazioni per il riuso nel form pubblico (/f/{key}): etichetta submit e niente Annulla
-  readonly submitLabel = input('Salva');
+  readonly submitLabel = input<string | null>(null);
   readonly showCancel = input(true);
 
   readonly save = output<Record<string, unknown>>();

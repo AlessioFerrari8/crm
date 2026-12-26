@@ -1,10 +1,10 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChevronLeft, ChevronRight, LucideAngularModule } from 'lucide-angular';
 
 import { FieldDef } from '../../models/object-type';
 import { RecordItem } from '../../models/record';
-import { currentLocale } from '../../services/i18n';
+import { currentLocale, I18nService } from '../../services/i18n';
 
 // Vista calendario mensile per i record di un object type, plottati sul campo DATE/DATETIME scelto.
 // Metadata-driven: funziona per qualunque tipo che abbia un campo data (deal.closeDate,
@@ -17,6 +17,7 @@ import { currentLocale } from '../../services/i18n';
   templateUrl: './record-calendar.html'
 })
 export class RecordCalendar {
+  protected readonly i18n = inject(I18nService);
   readonly items = input.required<RecordItem[]>();
   readonly dateField = input.required<FieldDef>();
   readonly objectKey = input.required<string>();
@@ -24,7 +25,7 @@ export class RecordCalendar {
   protected readonly ChevronLeftIcon = ChevronLeft;
   protected readonly ChevronRightIcon = ChevronRight;
 
-  protected readonly weekdays = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+  protected readonly weekdays = ['weekday.mon', 'weekday.tue', 'weekday.wed', 'weekday.thu', 'weekday.fri', 'weekday.sat', 'weekday.sun'] as const;
 
   // primo giorno del mese visualizzato (l'ora non conta, si naviga di mese in mese)
   protected readonly cursor = signal<Date>(startOfMonth(new Date()));

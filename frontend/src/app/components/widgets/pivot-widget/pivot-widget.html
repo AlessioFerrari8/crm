@@ -11,7 +11,7 @@
           @for (c of m.cols; track c) {
           <th [attr.colspan]="metrics().length" class="text-center border-l border-base-300">{{ label(c) }}</th>
           }
-          <th [attr.colspan]="metrics().length" class="text-center border-l border-base-300">Totale</th>
+          <th [attr.colspan]="metrics().length" class="text-center border-l border-base-300">{{ i18n.t('common.total') }}</th>
         </tr>
         <tr>
           @for (c of m.cols; track c) {
@@ -35,7 +35,7 @@
       </tbody>
       <tfoot>
         <tr>
-          <td class="font-semibold">Totale</td>
+          <td class="font-semibold">{{ i18n.t('common.total') }}</td>
           @for (c of m.cols; track c) {
           @for (t of m.colTotals.get(c) ?? []; track $index) {
           <td class="text-right tabular-nums font-semibold">{{ t }}</td>
@@ -47,6 +47,6 @@
     </table>
   </div>
   } @else {
-  <p class="text-sm text-base-content/50 py-8 text-center">Nessun dato</p>
+  <p class="text-sm text-base-content/50 py-8 text-center">{{ i18n.t('common.noData') }}</p>
   }
 </div>

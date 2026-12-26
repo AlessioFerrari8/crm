@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Tag } from '../../models/tag';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TagService } from '../../services/tag.service';
+import { I18nService } from '../../services/i18n';
 
 
 // tag di un record, chip colorate + un menu per attaccarne altri
@@ -17,6 +18,7 @@ import { TagService } from '../../services/tag.service';
   styles: ``,
 })
 export class TagPicker {
+  protected readonly i18n = inject(I18nService);
   private readonly tagService = inject(TagService);
   private readonly destroyRef = inject(DestroyRef);
 

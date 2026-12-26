@@ -17,6 +17,7 @@ import { FieldDef } from '../../../models/object-type';
 import { catchError, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { formatFieldValue } from '../../../core/field-format';
+import { I18nService } from '../../../services/i18n';
 
 // "Ultimi 5 lead", "I miei ticket aperti": una lista di record, non un'aggregazione
 // Quindi non passa da /api/reports/run, usa il motore delle liste (queryAdvanced)
@@ -28,6 +29,7 @@ import { formatFieldValue } from '../../../core/field-format';
   templateUrl: './record-list-widget.html',
 })
 export class RecordListWidget implements OnInit {
+  protected readonly i18n = inject(I18nService);
   // servizi vari
   private readonly recordsService = inject(RecordsService);
   private readonly objectTypes = inject(ObjectTypeService);

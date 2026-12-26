@@ -60,7 +60,7 @@
             <p class="text-xs text-base-content/50 mt-1">{{ rf.def.description }}</p>
           }
           @if (form.get(rf.def.key)?.touched && form.get(rf.def.key)?.invalid) {
-            <p class="text-error text-xs mt-1">Valore non valido</p>
+            <p class="text-error text-xs mt-1">{{ i18n.t('form.invalidValue') }}</p>
           }
         </div>
       }
@@ -69,8 +69,8 @@
 
   <div class="flex gap-2 justify-end pt-2">
     @if (showCancel()) {
-      <ui-button type="button" variant="ghost" (click)="cancel.emit()">Annulla</ui-button>
+      <ui-button type="button" variant="ghost" (click)="cancel.emit()">{{ i18n.t('common.cancel') }}</ui-button>
     }
-    <ui-button type="submit" variant="primary" [loading]="submitting()">{{ submitLabel() }}</ui-button>
+    <ui-button type="submit" variant="primary" [loading]="submitting()">{{ submitLabel() ?? i18n.t('form.submitDefault') }}</ui-button>
   </div>
 </form>

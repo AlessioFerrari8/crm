@@ -4,7 +4,7 @@
   @if (state.loading()) {
   <div class="skeleton h-8 w-24 mt-2"></div>
   } @else if (state.failed()) {
-  <p class="text-error text-sm mt-2">Errore nel calcolo</p>
+  <p class="text-error text-sm mt-2">{{ i18n.t('widget.calcError') }}</p>
   } @else {
   <p class="text-3xl font-semibold tabular-nums mt-1">{{ value() ?? '—' }}</p>
   }

@@ -26,14 +26,14 @@
              class="card card-sm bg-base-100 border border-base-300 p-3 text-sm block hover:border-base-content/30 hover:shadow-sm transition cursor-grab active:cursor-grabbing"
              [class.border-l-4]="isStale(rec)"
              [class.border-l-error]="isStale(rec)"
-             [title]="isStale(rec) ? 'Fermo da ' + staleDays(rec) + ' giorni' : ''">
+             [title]="isStale(rec) ? i18n.t('board.stale', { n: staleDays(rec) }) : ''">
             {{ rec.title }}
             @if (isStale(rec)) {
-              <div class="mt-1 text-[10px] text-error">fermo da {{ staleDays(rec) }} giorni</div>
+              <div class="mt-1 text-[10px] text-error">{{ i18n.t('board.stale', { n: staleDays(rec) }) }}</div>
             }
           </a>
         } @empty {
-          <div class="text-center text-xs text-base-content/30 py-4">Nessun record</div>
+          <div class="text-center text-xs text-base-content/30 py-4">{{ i18n.t('board.emptyColumn') }}</div>
         }
       </div>
     </div>

@@ -1,14 +1,15 @@
-import { Component, ElementRef, computed, model, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, model, signal, viewChild } from '@angular/core';
 import { Clock, Filter, LucideAngularModule, Play, Repeat, Trash2, Zap } from 'lucide-angular';
 
 import { WfGraph, WfNode, WfNodeType } from '../../models/workflow-graph';
+import { I18nService, TranslationKey } from '../../services/i18n';
 
 const NODE_W = 200;
 const NODE_H = 64;
 
 interface PaletteItem {
   type: WfNodeType;
-  label: string;
+  labelKey: TranslationKey;
   icon: unknown;
   color: string;
 }
@@ -24,6 +25,7 @@ interface PaletteItem {
   templateUrl: './workflow-editor.html'
 })
 export class WorkflowEditor {
+  protected readonly i18n = inject(I18nService);
   readonly value = model.required<WfGraph>();
 
   private readonly canvas = viewChild.required<ElementRef<HTMLDivElement>>('canvas');
@@ -36,10 +38,10 @@ export class WorkflowEditor {
   protected readonly TrashIcon = Trash2;
 
   protected readonly palette: PaletteItem[] = [
-    { type: 'action', label: 'Azione', icon: Zap, color: '#2563eb' },
-    { type: 'condition', label: 'Condizione', icon: Filter, color: '#f59e0b' },
-    { type: 'loop', label: 'Ciclo', icon: Repeat, color: '#8b5cf6' },
-    { type: 'delay', label: 'Attesa', icon: Clock, color: '#10b981' }
+    { type: 'action', labelKey: 'wf.node.action', icon: Zap, color: '#2563eb' },
+    { type: 'condition', labelKey: 'wf.node.condition', icon: Filter, color: '#f59e0b' },
+    { type: 'loop', labelKey: 'wf.node.loop', icon: Repeat, color: '#8b5cf6' },
+    { type: 'delay', labelKey: 'wf.node.delay', icon: Clock, color: '#10b981' }
   ];
 
   protected readonly handles: Record<WfNodeType, string[]> = {
@@ -55,18 +57,18 @@ export class WorkflowEditor {
     'create_calendar_event', 'notify_user', 'send_email', 'send_webhook', 'call_api', 'delay'
   ];
 
-  protected readonly triggerEvents = [
-    { value: 'record.created', label: 'Record creato' },
-    { value: 'record.updated', label: 'Record aggiornato' },
-    { value: 'record.deleted', label: 'Record eliminato' },
-    { value: 'field.changed', label: 'Campo modificato' },
-    { value: 'schedule', label: 'Pianificato' }
+  protected readonly triggerEvents: { value: string; labelKey: TranslationKey }[] = [
+    { value: 'record.created', labelKey: 'wf.trigger.recordCreated' },
+    { value: 'record.updated', labelKey: 'wf.trigger.recordUpdated' },
+    { value: 'record.deleted', labelKey: 'wf.trigger.recordDeleted' },
+    { value: 'field.changed', labelKey: 'wf.trigger.fieldChanged' },
+    { value: 'schedule', labelKey: 'wf.trigger.schedule' }
   ];
 
   protected readonly conditionOps = ['eq', 'neq', 'gt', 'lt', 'contains', 'is_set', 'in_days'];
 
   // placeholder letterale per l'hint (evita che il template lo interpreti come interpolazione)
-  protected readonly recordPlaceholder = '{{record.campo}}';
+  protected readonly recordPlaceholder = computed(() => this.i18n.t('wfEditor.recordPlaceholder'));
 
   protected readonly selected = signal<string | null>(null);
   protected readonly connecting = signal<{ node: string; handle: string } | null>(null);
@@ -121,11 +123,11 @@ export class WorkflowEditor {
   protected nodeTitle(n: WfNode): string {
     const d = n.data as Record<string, any>;
     switch (n.type) {
-      case 'trigger': return d['objectKey'] ? `On ${d['objectKey']}` : 'Trigger';
-      case 'action': return (d['type'] as string) ?? 'Azione';
-      case 'delay': return `Attesa ${d['ms'] ?? 0}ms`;
-      case 'loop': return `Ciclo: ${d['field'] ?? '…'}`;
-      case 'condition': return 'Condizione';
+      case 'trigger': return d['objectKey'] ? this.i18n.t('wf.node.triggerOn', { objectKey: d['objectKey'] }) : this.i18n.t('wf.node.trigger');
+      case 'action': return (d['type'] as string) ?? this.i18n.t('wf.node.action');
+      case 'delay': return this.i18n.t('wf.node.delayTitle', { ms: d['ms'] ?? 0 });
+      case 'loop': return this.i18n.t('wf.node.loopTitle', { field: d['field'] ?? '…' });
+      case 'condition': return this.i18n.t('wf.node.condition');
       default: return n.type;
     }
   }

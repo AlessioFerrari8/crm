@@ -21,6 +21,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { UiButton } from '../ui/button';
 import { UiSpinner } from '../ui/spinner';
+import { I18nService } from '../../services/i18n';
 
 @Component({
   selector: 'app-document-lines',
@@ -28,6 +29,7 @@ import { UiSpinner } from '../ui/spinner';
   templateUrl: './document-lines.html',
 })
 export class DocumentLines {
+  protected readonly i18n = inject(I18nService);
   private readonly lineService = inject(DocumentLineService);
   private readonly recordsService = inject(RecordsService);
   private readonly toasts = inject(ToastService);
@@ -224,7 +226,7 @@ export class DocumentLines {
         next: () => {
           this.saving.set(false);
           this.dirty.set(false);
-          this.toasts.success('Righe salvate');
+          this.toasts.success(this.i18n.t('doclines.saved'));
           // il documento va ricaricato: subtotale, IVA e totale li ha
           // riscritti il backend dentro Record.data
           this.saved.emit();

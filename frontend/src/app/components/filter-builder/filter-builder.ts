@@ -1,4 +1,4 @@
-import { Component, computed, input, model } from '@angular/core';
+import { Component, computed, inject, input, model } from '@angular/core';
 
 import {
   FILTER_OPS,
@@ -9,6 +9,7 @@ import {
   NO_VALUE_OPS
 } from '../../models/filter';
 import { FieldDef } from '../../models/object-type';
+import { I18nService } from '../../services/i18n';
 
 // Costruttore di filtri AND/OR annidati. Ricorsivo: un sotto-gruppo è un altro <app-filter-builder>
 // (il componente è importato in sé stesso, pattern standard per gli alberi standalone in AOT).
@@ -21,6 +22,7 @@ import { FieldDef } from '../../models/object-type';
   templateUrl: './filter-builder.html'
 })
 export class FilterBuilder {
+  protected readonly i18n = inject(I18nService);
   readonly fields = input<FieldDef[]>([]);
   readonly value = model.required<FilterGroup>();
 
@@ -29,7 +31,7 @@ export class FilterBuilder {
 
   // colonne selezionabili: native (title/status/createdAt/updatedAt) + i FieldDef filtrabili
   protected readonly columns = computed(() => [
-    ...NATIVE_FILTER_FIELDS,
+    ...NATIVE_FILTER_FIELDS.map((f) => ({ key: f.key, label: this.i18n.t(f.labelKey) })),
     ...this.fields()
       .filter((f) => f.filterable !== false)
       .map((f) => ({ key: f.key, label: f.label }))

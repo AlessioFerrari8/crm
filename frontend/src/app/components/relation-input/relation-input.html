@@ -3,8 +3,8 @@
     <div class="flex flex-wrap gap-1 mb-1">
       @for (rec of selected(); track rec.id) {
         <span class="badge badge-neutral rounded-sm gap-1">
-          {{ rec.title || '(senza titolo)' }}
-          <button type="button" class="text-xs" (click)="unpick(rec)" aria-label="Rimuovi">✕</button>
+          {{ rec.title || i18n.t('common.untitled') }}
+          <button type="button" class="text-xs" (click)="unpick(rec)" [attr.aria-label]="i18n.t('relation.removeAria')">✕</button>
         </span>
       }
     </div>
@@ -14,7 +14,7 @@
     [formControl]="search"
     type="text"
     class="input rounded-sm w-full"
-    [placeholder]="targetKey() ? 'Cerca…' : 'Nessun target configurato'"
+    [placeholder]="targetKey() ? i18n.t('relation.searchPlaceholder') : i18n.t('relation.noTarget')"
     [disabled]="!targetKey()"
     (focus)="open.set(true)"
   />
@@ -24,7 +24,7 @@
       @for (rec of results(); track rec.id) {
         <li>
           <button type="button" class="w-full text-left px-3 py-2 hover:bg-base-200" (click)="pick(rec)">
-            {{ rec.title || '(senza titolo)' }}
+            {{ rec.title || i18n.t('common.untitled') }}
           </button>
         </li>
       }

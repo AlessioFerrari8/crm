@@ -1,8 +1,9 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { DashboardWidget } from '../../../models/dashboard';
 import { ReportQuery } from '../../../models/report';
 import { dimLabel, loadWidget } from '../../../core/widget-data';
 import { toMatrix } from '../../../core/pivot';
+import { I18nService } from '../../../services/i18n';
 
 
 // L'unico rendering non banale: righe x colonne, con sotto-colonne per metrica e la riga dei totali
@@ -12,6 +13,7 @@ import { toMatrix } from '../../../core/pivot';
   templateUrl: './pivot-widget.html'
 })
 export class PivotWidget {
+  protected readonly i18n = inject(I18nService);
   readonly widget = input.required<DashboardWidget>();
 
   protected readonly query = computed(() => this.widget().query as unknown as ReportQuery);

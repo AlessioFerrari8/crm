@@ -1,8 +1,8 @@
 @if (data(); as d) {
   <div class="mt-6">
-    <h2 class="font-semibold mb-2">Cronologia</h2>
+    <h2 class="font-semibold mb-2">{{ i18n.t('detail.history') }}</h2>
     @if (d.items.length === 0) {
-      <p class="text-sm text-base-content/50">Nessuna modifica registrata.</p>
+      <p class="text-sm text-base-content/50">{{ i18n.t('detail.noHistory') }}</p>
     } @else {
       <ol class="border-l-2 border-base-300 ml-2 space-y-4">
         @for (e of d.items; track $index) {
@@ -18,8 +18,8 @@
       </ol>
     @if (d.totalPages > 1) {
         <div class="flex gap-2 mt-3">
-          <button class="btn btn-ghost btn-xs rounded-sm" [disabled]="page() === 0" (click)="page.set(page() - 1)">Piu' recenti</button>
-          <button class="btn btn-ghost btn-xs rounded-sm" [disabled]="page() + 1 >= d.totalPages" (click)="page.set(page() + 1)">Meno recenti</button>
+          <button class="btn btn-ghost btn-xs rounded-sm" [disabled]="page() === 0" (click)="page.set(page() - 1)">{{ i18n.t('history.newest') }}</button>
+          <button class="btn btn-ghost btn-xs rounded-sm" [disabled]="page() + 1 >= d.totalPages" (click)="page.set(page() + 1)">{{ i18n.t('history.oldest') }}</button>
         </div>
       }
     }

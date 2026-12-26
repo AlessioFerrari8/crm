@@ -4,16 +4,16 @@
         [style.background-color]="t.color ?? undefined"
         [style.border-color]="t.color ?? undefined">
       {{ t.name }}
-      <button type="button" class="opacity-60 hover:opacity-100" (click)="detach(t)" aria-label="Togli tag">✕</button>
+      <button type="button" class="opacity-60 hover:opacity-100" (click)="detach(t)" [attr.aria-label]="i18n.t('tags.remove')">✕</button>
     </span>
   }
 
   <div class="dropdown dropdown-end">
-    <button type="button" tabindex="0" class="btn btn-ghost btn-xs" (click)="open.set(!open())">+ Tag</button>
+    <button type="button" tabindex="0" class="btn btn-ghost btn-xs" (click)="open.set(!open())">{{ i18n.t('tags.add') }}</button>
 
     @if (open()) {
       <div tabindex="0" class="dropdown-content bg-base-100 border border-base-300 rounded-sm z-30 w-56 p-2 shadow">
-        <input class="input input-sm rounded-sm w-full mb-2" placeholder="Nuovo tag..."
+        <input class="input input-sm rounded-sm w-full mb-2" [placeholder]="i18n.t('tags.new')"
           [ngModel]="newName()" (ngModelChange)="newName.set($event)"
           (keydown.enter)="createAndAttach()" />
 
@@ -21,7 +21,7 @@
           @for (t of available(); track t.id) {
             <li><button type="button" (click)="attach(t)">{{ t.name }}</button></li>
           } @empty {
-            <li class="text-xs text-base-content/50 px-2 py-1">Nessun altro tag</li>
+            <li class="text-xs text-base-content/50 px-2 py-1">{{ i18n.t('tags.none') }}</li>
           }
         </ul>
       </div>

@@ -4,6 +4,7 @@ import { catchError, concatMap, from, map, of } from 'rxjs';
 
 import { FieldDef } from '../../models/object-type';
 import { RecordsService } from '../../services/records.service';
+import { I18nService } from '../../services/i18n';
 
 type Step = 'pick' | 'map' | 'run' | 'done';
 
@@ -25,6 +26,7 @@ const COMPUTED_TYPES = new Set(['AUTONUMBER', 'FORMULA', 'ROLLUP']);
   templateUrl: './record-import.html'
 })
 export class RecordImport {
+  protected readonly i18n = inject(I18nService);
   readonly open = model(false);
   readonly objectKey = input.required<string>();
   readonly fields = input.required<FieldDef[]>();
@@ -79,7 +81,7 @@ export class RecordImport {
     file.text().then((text) => {
       const parsed = parseCsv(text);
       if (parsed.length < 2) {
-        this.error.set('Il file deve avere una riga di intestazione e almeno una riga di dati.');
+        this.error.set(this.i18n.t('import.badFile'));
         return;
       }
       const [header, ...data] = parsed;
@@ -132,7 +134,7 @@ export class RecordImport {
               // +2: riga 1 = intestazione, e le righe dati partono da 1 per l'utente
               this.failures.update((f) => [
                 ...f,
-                { row: i + 2, message: err?.error?.message ?? 'Errore' }
+                { row: i + 2, message: err?.error?.message ?? this.i18n.t('workflows.col.error') }
               ]);
               return of(null);
             })

@@ -1,20 +1,20 @@
 <div>
   <div class="mb-3 flex items-center gap-2">
-    <button class="btn btn-ghost btn-sm btn-square" (click)="prevMonth()" aria-label="Mese precedente">
+    <button class="btn btn-ghost btn-sm btn-square" (click)="prevMonth()" [attr.aria-label]="i18n.t('common.prevMonth')">
       <lucide-icon [img]="ChevronLeftIcon" [size]="16" />
     </button>
     <span class="w-40 text-center text-sm font-medium capitalize">{{ monthLabel() }}</span>
-    <button class="btn btn-ghost btn-sm btn-square" (click)="nextMonth()" aria-label="Mese successivo">
+    <button class="btn btn-ghost btn-sm btn-square" (click)="nextMonth()" [attr.aria-label]="i18n.t('common.nextMonth')">
       <lucide-icon [img]="ChevronRightIcon" [size]="16" />
     </button>
-    <button class="btn btn-ghost btn-sm" (click)="goToday()">Oggi</button>
-    <span class="ml-auto text-xs text-base-content/50">su "{{ dateField().label }}"</span>
+    <button class="btn btn-ghost btn-sm" (click)="goToday()">{{ i18n.t('common.today') }}</button>
+    <span class="ml-auto text-xs text-base-content/50">{{ i18n.t('rcal.onField', { field: dateField().label }) }}</span>
   </div>
 
   <div class="border border-base-300 rounded-box overflow-hidden">
     <div class="grid grid-cols-7 bg-base-200 text-xs font-medium text-base-content/60">
       @for (wd of weekdays; track wd) {
-        <div class="px-2 py-2 text-center">{{ wd }}</div>
+        <div class="px-2 py-2 text-center">{{ i18n.t(wd) }}</div>
       }
     </div>
     <div class="grid grid-cols-7">

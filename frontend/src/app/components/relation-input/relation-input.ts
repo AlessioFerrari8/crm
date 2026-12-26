@@ -6,6 +6,7 @@ import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap
 import { FieldDef } from '../../models/object-type';
 import { RecordItem } from '../../models/record';
 import { RecordsService } from '../../services/records.service';
+import { I18nService } from '../../services/i18n';
 
 // Picker di record collegati per i campi RELATION/LOOKUP. Cerca nell'ObjectType target
 // (config.targetObject) con debounce. config.multiple decide singolo vs multiplo - il valore nel
@@ -17,6 +18,7 @@ import { RecordsService } from '../../services/records.service';
   templateUrl: './relation-input.html'
 })
 export class RelationInput {
+  protected readonly i18n = inject(I18nService);
   private readonly recordsService = inject(RecordsService);
 
   readonly field = input.required<FieldDef>();

@@ -5,6 +5,7 @@ import { TimeService } from '../../services/time.service';
 import { startWith, Subject, switchMap } from 'rxjs';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { TimeEntry } from '../../models/time-entry';
+import { I18nService } from '../../services/i18n';
 
 // la sezione "Tempo" della scheda: avvia il timer su questo record, registrazioni, totale
 @Component({
@@ -14,6 +15,7 @@ import { TimeEntry } from '../../models/time-entry';
   styles: ``,
 })
 export class RecordTime {
+  protected readonly i18n = inject(I18nService);
   readonly recordId = input.required<string>();
 
   protected readonly time = inject(TimeService);

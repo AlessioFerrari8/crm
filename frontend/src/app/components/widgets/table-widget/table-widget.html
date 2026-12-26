@@ -13,7 +13,7 @@
         <tr>@for (c of row; track $index) { <td class="tabular-nums">{{ c }}</td> }</tr>
         } @empty {
         <tr>
-          <td [attr.colspan]="headers().length" class="text-center text-base-content/50 py-4">Nessun dato</td>
+          <td [attr.colspan]="headers().length" class="text-center text-base-content/50 py-4">{{ i18n.t('common.noData') }}</td>
         </tr>
         }
       </tbody>

@@ -1,16 +1,16 @@
 <div class="flex gap-3" style="height: 540px;">
   <!-- palette blocchi -->
   <div class="flex flex-col gap-1.5 w-28 shrink-0">
-    <span class="text-xs font-semibold text-base-content/50 mb-1">Blocchi</span>
+    <span class="text-xs font-semibold text-base-content/50 mb-1">{{ i18n.t('wf.blocks') }}</span>
     @for (p of palette; track p.type) {
       <button class="flex items-center gap-1.5 rounded-sm border border-base-300 bg-base-100 px-2 py-1.5 text-xs hover:bg-base-200"
               (click)="addNode(p.type)">
-        <lucide-icon [img]="$any(p.icon)" [size]="13" [style.color]="p.color" /> {{ p.label }}
+        <lucide-icon [img]="$any(p.icon)" [size]="13" [style.color]="p.color" /> {{ i18n.t(p.labelKey) }}
       </button>
     }
     @if (connecting()) {
       <p class="mt-2 text-[10px] text-primary">
-        Clicca un blocco per collegarlo · <button class="underline" (click)="cancelConnect()">annulla</button>
+        {{ i18n.t('wfEditor.hint') }} <button class="underline" (click)="cancelConnect()">{{ i18n.t('wf.cancelConnect') }}</button>
       </p>
     }
   </div>
@@ -49,7 +49,7 @@
                       [class.text-primary-content]="isConnecting(n.id, h)"
                       [class.opacity-50]="!isConnecting(n.id, h)"
                       (click)="$event.stopPropagation(); onHandleClick(n.id, h)">
-                ● {{ h }}
+                ● {{ i18n.enumLabel('wfHandle', h) }}
               </button>
             }
           </div>
@@ -64,26 +64,26 @@
       @switch (node.type) {
         @case ('trigger') {
           <div class="space-y-3">
-            <p class="text-xs font-semibold text-base-content/50">TRIGGER</p>
+            <p class="text-xs font-semibold text-base-content/50">{{ i18n.t('wf.insp.trigger') }}</p>
             <div>
-              <label class="label py-1 text-xs">Evento</label>
+              <label class="label py-1 text-xs">{{ i18n.t('wf.insp.event') }}</label>
               <select class="select select-bordered select-sm w-full"
                       [value]="selectedData()['type'] ?? 'record.created'"
                       (change)="patchSelected({ type: val($event) })">
                 @for (ev of triggerEvents; track ev.value) {
-                  <option [value]="ev.value">{{ ev.label }}</option>
+                  <option [value]="ev.value">{{ i18n.t(ev.labelKey) }}</option>
                 }
               </select>
             </div>
             <div>
-              <label class="label py-1 text-xs">Object key</label>
-              <input class="input input-bordered input-sm w-full" placeholder="lead"
+              <label class="label py-1 text-xs">{{ i18n.t('wf.insp.objectKey') }}</label>
+              <input class="input input-bordered input-sm w-full" [placeholder]="i18n.t('wfEditor.idPlaceholder')"
                      [value]="selectedData()['objectKey'] ?? ''"
                      (input)="patchSelected({ objectKey: val($event) })" />
             </div>
             @if (selectedData()['type'] === 'field.changed') {
               <div>
-                <label class="label py-1 text-xs">Campo</label>
+                <label class="label py-1 text-xs">{{ i18n.t('wf.insp.field') }}</label>
                 <input class="input input-bordered input-sm w-full"
                        [value]="selectedData()['field'] ?? ''"
                        (input)="patchSelected({ field: val($event) })" />
@@ -93,65 +93,65 @@
         }
         @case ('action') {
           <div class="space-y-3">
-            <p class="text-xs font-semibold text-base-content/50">AZIONE</p>
+            <p class="text-xs font-semibold text-base-content/50">{{ i18n.t('wf.insp.action') }}</p>
             <div>
-              <label class="label py-1 text-xs">Tipo</label>
+              <label class="label py-1 text-xs">{{ i18n.t('wf.insp.type') }}</label>
               <select class="select select-bordered select-sm w-full"
                       [value]="selectedData()['type'] ?? 'notify_user'"
                       (change)="patchSelected({ type: val($event) })">
                 @for (t of actionTypes; track t) {
-                  <option [value]="t">{{ t }}</option>
+                  <option [value]="t">{{ i18n.enumLabel('wfAction', t) }}</option>
                 }
               </select>
             </div>
             <div>
-              <label class="label py-1 text-xs">Config (JSON)</label>
+              <label class="label py-1 text-xs">{{ i18n.t('wf.insp.config') }}</label>
               <textarea class="textarea textarea-bordered textarea-sm w-full font-mono text-xs" rows="8"
                         [value]="actionConfigJson()"
                         (input)="onActionConfigInput(val($event))"></textarea>
             </div>
-            <p class="text-[10px] text-base-content/40">Usa <code>{{ recordPlaceholder }}</code> nei testi.</p>
+            <p class="text-[10px] text-base-content/40">{{ i18n.t('wfEditor.useBefore') }} <code>{{ recordPlaceholder() }}</code> {{ i18n.t('wfEditor.useAfter') }}</p>
           </div>
         }
         @case ('condition') {
           <div class="space-y-3">
-            <p class="text-xs font-semibold text-base-content/50">CONDIZIONE</p>
+            <p class="text-xs font-semibold text-base-content/50">{{ i18n.t('wf.insp.condition') }}</p>
             <div>
-              <label class="label py-1 text-xs">Campo</label>
+              <label class="label py-1 text-xs">{{ i18n.t('wf.insp.field') }}</label>
               <input class="input input-bordered input-sm w-full"
                      [value]="selectedData()['field'] ?? ''"
                      (input)="patchSelected({ field: val($event) })" />
             </div>
             <div>
-              <label class="label py-1 text-xs">Operatore</label>
+              <label class="label py-1 text-xs">{{ i18n.t('wf.insp.operator') }}</label>
               <select class="select select-bordered select-sm w-full"
                       [value]="selectedData()['op'] ?? 'eq'"
                       (change)="patchSelected({ op: val($event) })">
                 @for (o of conditionOps; track o) {
-                  <option [value]="o">{{ o }}</option>
+                  <option [value]="o">{{ i18n.enumLabel('wfOp', o) }}</option>
                 }
               </select>
             </div>
             <div>
-              <label class="label py-1 text-xs">Valore</label>
+              <label class="label py-1 text-xs">{{ i18n.t('wf.insp.value') }}</label>
               <input class="input input-bordered input-sm w-full"
                      [value]="selectedData()['value'] ?? ''"
                      (input)="patchSelected({ value: val($event) })" />
             </div>
-            <p class="text-[10px] text-base-content/40">Rami: verde = vero, rosso = falso.</p>
+            <p class="text-[10px] text-base-content/40">{{ i18n.t('wf.insp.branches') }}</p>
           </div>
         }
         @case ('loop') {
           <div class="space-y-3">
-            <p class="text-xs font-semibold text-base-content/50">CICLO</p>
+            <p class="text-xs font-semibold text-base-content/50">{{ i18n.t('wf.insp.loop') }}</p>
             <div>
-              <label class="label py-1 text-xs">Campo lista (array nel record)</label>
+              <label class="label py-1 text-xs">{{ i18n.t('wf.insp.listField') }}</label>
               <input class="input input-bordered input-sm w-full"
                      [value]="selectedData()['field'] ?? ''"
                      (input)="patchSelected({ field: val($event) })" />
             </div>
             <div>
-              <label class="label py-1 text-xs">Nome variabile</label>
+              <label class="label py-1 text-xs">{{ i18n.t('wf.insp.varName') }}</label>
               <input class="input input-bordered input-sm w-full"
                      [value]="selectedData()['as'] ?? 'item'"
                      (input)="patchSelected({ as: val($event) })" />
@@ -160,9 +160,9 @@
         }
         @case ('delay') {
           <div class="space-y-3">
-            <p class="text-xs font-semibold text-base-content/50">ATTESA</p>
+            <p class="text-xs font-semibold text-base-content/50">{{ i18n.t('wf.insp.delay') }}</p>
             <div>
-              <label class="label py-1 text-xs">Millisecondi (max 60000)</label>
+              <label class="label py-1 text-xs">{{ i18n.t('wf.insp.ms') }}</label>
               <input type="number" class="input input-bordered input-sm w-full"
                      [value]="selectedData()['ms'] ?? 0"
                      (input)="patchSelected({ ms: +val($event) })" />
@@ -171,7 +171,7 @@
         }
       }
     } @else {
-      <p class="text-xs text-base-content/40">Seleziona un blocco per configurarlo.</p>
+      <p class="text-xs text-base-content/40">{{ i18n.t('wf.insp.pickBlock') }}</p>
     }
   </div>
 </div>
