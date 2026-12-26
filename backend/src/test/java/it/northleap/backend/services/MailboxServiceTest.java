@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -80,9 +81,36 @@ class MailboxServiceTest {
 
     @Test
     void cambiare_l_etichetta_non_chiede_la_password() {
+        connectedAt(42);
+
         service.update(saved.getId(), dto("IMAP.example.test", 993, true, null));
 
         assertThat(saved.getLabel()).isEqualTo("Assistenza");
         assertThat(cipher.decrypt(saved.getPasswordEnc())).isEqualTo("vecchia");
+        assertThat(saved.getLastUid()).isEqualTo(42);
+        assertThat(saved.getUidValidity()).isEqualTo(1);
+    }
+
+    // un altro utente o un'altra cartella sono un'altra casella. uidValidity da sola non lo dice: alcuni server usano lo
+    // stesso valore per tutti gli account, e si importerebbe lo storico di quello nuovo
+    @ParameterizedTest
+    @CsvSource({"vendite,INBOX", "supporto,Reclami"})
+    void cambiare_utente_o_cartella_ricomincia_da_capo(String username, String folder) {
+        connectedAt(42);
+        UpsertMailboxDto d = dto("imap.example.test", 993, true, "nuova");
+        d.setUsername(username);
+        d.setFolder(folder);
+
+        service.update(saved.getId(), d);
+
+        assertThat(saved.getLastUid()).isZero();
+        assertThat(saved.getUidValidity()).isNull();
+        assertThat(saved.getLastScanAt()).isNull();
+    }
+
+    private void connectedAt(long lastUid) {
+        saved.setLastUid(lastUid);
+        saved.setUidValidity(1L);
+        saved.setLastScanAt(Instant.now());
     }
 }

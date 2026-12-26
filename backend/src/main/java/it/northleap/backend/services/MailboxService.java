@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Slf4j
@@ -104,6 +105,13 @@ public class MailboxService {
     }
 
     private void apply(MailboxConfig m, UpsertMailboxDto dto) {
+        // un altro utente o un'altra cartella sono un'altra casella: la posizione di prima lì non vale. L'host no: lo si cambia
+        // anche per la stessa casella, e se è un'altra lo dice uidValidity
+        if (!Objects.equals(m.getUsername(), dto.getUsername()) || !Objects.equals(m.getFolder(), dto.getFolder())) {
+            m.setLastUid(0);
+            m.setUidValidity(null);
+            m.setLastScanAt(null);
+        }
         m.setLabel(dto.getLabel());
         m.setHost(dto.getHost());
         m.setPort(dto.getPort());

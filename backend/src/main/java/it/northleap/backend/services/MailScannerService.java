@@ -73,6 +73,16 @@ public class MailScannerService {
             folder.open(Folder.READ_ONLY);        // vedi la nota sotto
             UIDFolder uf = (UIDFolder) folder;
 
+            // casella appena collegata, o UID rinumerati dal server: si parte dalla fine della cartella. Partire da 0 farebbe
+            // un ticket di ogni messaggio ricevuto negli anni
+            long uidValidity = uf.getUIDValidity();
+            if (box.getUidValidity() == null ? !hasWorked(box) : box.getUidValidity() != uidValidity) {
+                int count = folder.getMessageCount();
+                box.setLastUid(count == 0 ? 0 : uf.getUID(folder.getMessage(count)));
+                log.info("Mailbox {} starts from uid {}", box.getLabel(), box.getLastUid());
+            }
+            box.setUidValidity(uidValidity);
+
             // getMessagesByUID è inclusivo su entrambi gli estremi: si parte
             // da last+1, o si rilegge l'ultimo messaggio a ogni giro
             Message[] msgs = uf.getMessagesByUID(box.getLastUid() + 1,
@@ -93,5 +103,11 @@ public class MailScannerService {
             box.setLastUid(max);
             folder.close(false);
         }
+    }
+
+    // solo per le righe senza uidValidity. Con lastUid 0 decide l'ultima scansione: se è riuscita la cartella era vuota, e
+    // quello che c'è adesso è posta nuova
+    private static boolean hasWorked(MailboxConfig box) {
+        return box.getLastUid() > 0 || (box.getLastScanAt() != null && box.getLastError() == null);
     }
 }
