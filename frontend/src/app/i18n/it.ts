@@ -14,6 +14,8 @@ import { workflowsIt } from './it/workflows';
 import { preferencesIt } from './it/preferences';
 import { publicIt } from './it/public';
 
+// lane: guscio
+
 // lane: oggi
 import { todayIt } from './it/today';
 
@@ -23,27 +25,41 @@ import { todayIt } from './it/today';
 
 // lane: moduli-avvio
 
+// lane: documenti
+
 // lane: email
 
-// lane: documenti-magazzino
+// lane: importa
+
+// lane: fatture
 
 // lane: lista
+
+// lane: trattative
 
 // lane: incassi
 
 // lane: costruttore
 
-// lane: lingue
+// lane: calendario
 
 // lane: contabilita
 
+// lane: acquisti-magazzino
+
+// lane: automazioni
+
+// lane: ricorrenze
+
 // lane: carddav
+
+// lane: lingue
+
+// lane: pacchetti
 
 // lane: registro-demo
 
-// lane: importa
-
-// lane: pacchetti
+// lane: notifiche-push
 
 // Un file per area in i18n/it/ e i18n/en/, con le stesse chiavi; una chiave sta in una sola area (lo controlla i18n.spec.ts).
 // Un'area nuova si aggiunge con una riga sotto il commento della propria corsia, qui e in en.ts.
@@ -64,6 +80,8 @@ export const it = {
   ...preferencesIt,
   ...publicIt,
 
+  // lane: guscio
+
   // lane: oggi
   ...todayIt,
 
@@ -73,25 +91,39 @@ export const it = {
 
   // lane: moduli-avvio
 
+  // lane: documenti
+
   // lane: email
 
-  // lane: documenti-magazzino
+  // lane: importa
+
+  // lane: fatture
 
   // lane: lista
+
+  // lane: trattative
 
   // lane: incassi
 
   // lane: costruttore
 
-  // lane: lingue
+  // lane: calendario
 
   // lane: contabilita
 
+  // lane: acquisti-magazzino
+
+  // lane: automazioni
+
+  // lane: ricorrenze
+
   // lane: carddav
+
+  // lane: lingue
+
+  // lane: pacchetti
 
   // lane: registro-demo
 
-  // lane: importa
-
-  // lane: pacchetti
+  // lane: notifiche-push
 };

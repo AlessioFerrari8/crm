@@ -14,6 +14,8 @@ import { workflowsEn } from './en/workflows';
 import { preferencesEn } from './en/preferences';
 import { publicEn } from './en/public';
 
+// lane: guscio
+
 // lane: oggi
 import { todayEn } from './en/today';
 
@@ -23,27 +25,41 @@ import { todayEn } from './en/today';
 
 // lane: moduli-avvio
 
+// lane: documenti
+
 // lane: email
 
-// lane: documenti-magazzino
+// lane: importa
+
+// lane: fatture
 
 // lane: lista
+
+// lane: trattative
 
 // lane: incassi
 
 // lane: costruttore
 
-// lane: lingue
+// lane: calendario
 
 // lane: contabilita
 
+// lane: acquisti-magazzino
+
+// lane: automazioni
+
+// lane: ricorrenze
+
 // lane: carddav
+
+// lane: lingue
+
+// lane: pacchetti
 
 // lane: registro-demo
 
-// lane: importa
-
-// lane: pacchetti
+// lane: notifiche-push
 
 export const en = {
   ...commonEn,
@@ -62,6 +78,8 @@ export const en = {
   ...preferencesEn,
   ...publicEn,
 
+  // lane: guscio
+
   // lane: oggi
   ...todayEn,
 
@@ -71,25 +89,39 @@ export const en = {
 
   // lane: moduli-avvio
 
+  // lane: documenti
+
   // lane: email
 
-  // lane: documenti-magazzino
+  // lane: importa
+
+  // lane: fatture
 
   // lane: lista
+
+  // lane: trattative
 
   // lane: incassi
 
   // lane: costruttore
 
-  // lane: lingue
+  // lane: calendario
 
   // lane: contabilita
 
+  // lane: acquisti-magazzino
+
+  // lane: automazioni
+
+  // lane: ricorrenze
+
   // lane: carddav
+
+  // lane: lingue
+
+  // lane: pacchetti
 
   // lane: registro-demo
 
-  // lane: importa
-
-  // lane: pacchetti
+  // lane: notifiche-push
 };

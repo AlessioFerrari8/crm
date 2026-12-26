@@ -8,6 +8,8 @@ import { recordsRoutes } from './features/records/records.routes';
 import { reportsRoutes } from './features/reports/reports.routes';
 import { settingsRoutes } from './features/settings/settings.routes';
 
+// lane: guscio
+
 // lane: oggi
 import { todayRoutes } from './features/today/today.routes';
 
@@ -17,27 +19,41 @@ import { todayRoutes } from './features/today/today.routes';
 
 // lane: moduli-avvio
 
+// lane: documenti
+
 // lane: email
 
-// lane: documenti-magazzino
+// lane: importa
+
+// lane: fatture
 
 // lane: lista
+
+// lane: trattative
 
 // lane: incassi
 
 // lane: costruttore
 
-// lane: lingue
+// lane: calendario
 
 // lane: contabilita
 
+// lane: acquisti-magazzino
+
+// lane: automazioni
+
+// lane: ricorrenze
+
 // lane: carddav
+
+// lane: lingue
+
+// lane: pacchetti
 
 // lane: registro-demo
 
-// lane: importa
-
-// lane: pacchetti
+// lane: notifiche-push
 
 // Routing piatto: la shell (sidebar/topbar) vive nel root app.html in base allo stato di auth,
 // quindi qui non c'è un componente layout: le rotte protette sono figlie di un parent pathless
@@ -108,6 +124,8 @@ export const routes: Routes = [
       // Una pagina nuova sta in features/<area>/<area>.routes.ts e qui prende una riga sotto la propria corsia:
       // prima di recordsRoutes, così può sostituire anche un indirizzo come o/invoice/new
 
+      // lane: guscio
+
       // lane: oggi
       ...todayRoutes,
 
@@ -117,27 +135,41 @@ export const routes: Routes = [
 
       // lane: moduli-avvio
 
+      // lane: documenti
+
       // lane: email
 
-      // lane: documenti-magazzino
+      // lane: importa
+
+      // lane: fatture
 
       // lane: lista
+
+      // lane: trattative
 
       // lane: incassi
 
       // lane: costruttore
 
-      // lane: lingue
+      // lane: calendario
 
       // lane: contabilita
 
+      // lane: acquisti-magazzino
+
+      // lane: automazioni
+
+      // lane: ricorrenze
+
       // lane: carddav
+
+      // lane: lingue
+
+      // lane: pacchetti
 
       // lane: registro-demo
 
-      // lane: importa
-
-      // lane: pacchetti
+      // lane: notifiche-push
 
       ...recordsRoutes
     ]
