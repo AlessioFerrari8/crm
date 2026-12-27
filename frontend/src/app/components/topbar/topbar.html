@@ -24,7 +24,7 @@
     <app-time-tracker />
     <app-quick-create />
 
-    <button class="group p-2 max-lg:min-h-11 max-lg:min-w-9 cursor-pointer" (click)="i18n.toggle()" [attr.aria-label]="i18n.t('topbar.langAria')">
+    <button class="group p-2 max-lg:min-h-11 max-lg:min-w-9 cursor-pointer" (click)="toggleLanguage()" [attr.aria-label]="i18n.t('topbar.langAria')">
       <lucide-icon [img]="Languages" [size]="18" class="transition duration-200 group-hover:blur-[0.5px]"/>
     </button>
 

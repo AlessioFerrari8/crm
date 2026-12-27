@@ -8,6 +8,9 @@ export interface UserPreference {
     currencyDecimals: number;
     truncateTrailingZeros: boolean;
     dateFormat: string;
+    // assenti con un server che non li conserva
+    locale?: string | null;
+    theme?: string | null;
 }
 
 // gli stessi default del backend (UserPreference.java). Servono perché

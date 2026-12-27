@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
 
 import { AuthService } from '../services/auth.service';
+import { currentLang } from '../services/i18n';
 import { API_BASE_URL } from './api-config';
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -26,7 +27,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
-  let authReq = req.clone({ withCredentials: true });
+  // il server risponde (errori, etichette) nella lingua scelta qui
+  let authReq = req.clone({ withCredentials: true, setHeaders: { 'Accept-Language': currentLang() } });
 
   if (MUTATING_METHODS.has(req.method)) {
     const xsrfToken = readCookie('XSRF-TOKEN');

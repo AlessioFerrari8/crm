@@ -77,7 +77,11 @@ export class Topbar {
   }
 
   protected toggleTheme(): void {
-    this.theme.toggle();
+    this.userPreferences.toggleTheme();
+  }
+
+  protected toggleLanguage(): void {
+    this.userPreferences.toggleLanguage();
   }
 
   // invio nella barra di ricerca -> pagina di ricerca globale col termine precompilato
