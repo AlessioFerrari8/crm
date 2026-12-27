@@ -1,0 +1,10 @@
+<dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 border border-base-300 rounded-sm p-4">
+  @for (field of visibleFields(); track field.id) {
+    <div>
+      <dt class="text-xs uppercase tracking-wide text-base-content/50">{{ labelOf(field) }}</dt>
+      <dd class="text-sm">
+        <ui-field-value [field]="field" [value]="valueOf(field)" />
+      </dd>
+    </div>
+  }
+</dl>

@@ -5,6 +5,7 @@ import { FieldDef, FieldType } from '../../models/object-type';
 import { RelationInput } from '../relation-input/relation-input';
 import { UiButton } from '../ui/button';
 import { UiLabel } from '../ui/label';
+import { labelOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
 
 // come renderizzare un campo in base al suo FieldType (semplifica i 39 tipi nei pochi widget
@@ -73,6 +74,7 @@ interface Section {
 })
 export class DynamicForm implements OnInit {
   protected readonly i18n = inject(I18nService);
+  protected readonly labelOf = labelOf;
   private readonly fb = inject(FormBuilder);
 
   readonly fields = input.required<FieldDef[]>();

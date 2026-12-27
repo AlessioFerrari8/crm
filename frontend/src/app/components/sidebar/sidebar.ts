@@ -1,11 +1,11 @@
 import { Component, DestroyRef, NgZone, Renderer2, WritableSignal, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { CalendarDays, ChartColumn, LucideAngularModule, Settings, Copy, FileText, LayoutDashboard, FileCode, Megaphone } from 'lucide-angular';
+import { LucideAngularModule } from 'lucide-angular';
 
 import { APP_NAME } from '../../core/brand';
-import { resolveObjectIcon } from '../../core/object-icons';
-import { ObjectType } from '../../models/object-type';
+import { NavService } from '../../core/nav';
+import { smallScreen } from '../../core/viewport';
 import { ObjectTypeService } from '../../services/object-type.service';
 import { I18nService } from '../../services/i18n';
 import { AppLogo } from '../ui/logo';
@@ -42,17 +42,9 @@ export class Sidebar {
   private readonly zone = inject(NgZone);
   private readonly renderer = inject(Renderer2);
 
-  // mi prendo la lista di object dal service omonimo
-  protected readonly objects = this.objectTypeService.objects;
-  // icona settings + grafici
-  protected readonly SettingsIcon = Settings;
-  protected readonly ChartsIcon = ChartColumn;
-  protected readonly CalendarIcon = CalendarDays;
-  protected readonly DashboardsIcon = LayoutDashboard;
-  protected readonly ReportsIcon = FileText;
-  protected readonly DuplicatesIcon = Copy;
-  protected readonly EInvoicesIcon = FileCode;
-  protected readonly CampaingsIcon = Megaphone;
+  protected readonly nav = inject(NavService);
+  // la pagina iniziale si apre dal logo
+  protected readonly pages = computed(() => this.nav.pages().filter((p) => p.group !== 'today'));
 
   // estremi esposti al template (per gli attributi aria della maniglia)
   protected readonly MIN_WIDTH = MIN_WIDTH;
@@ -62,8 +54,7 @@ export class Sidebar {
   protected readonly width: WritableSignal<number> = signal(readInitialWidth());
   protected readonly dragging: WritableSignal<boolean> = signal(false);
   // sotto il breakpoint lg la larghezza salvata (anche il rail di sole icone) non vale
-  private readonly smallScreen = window.matchMedia?.('(max-width: 1023px)');
-  protected readonly isSmall: WritableSignal<boolean> = signal(this.smallScreen?.matches ?? false);
+  protected readonly isSmall = smallScreen();
   protected readonly showLabels = computed(() => this.isSmall() || this.width() >= LABEL_THRESHOLD);
   protected readonly panelWidth = computed(() => (this.isSmall() ? PHONE_WIDTH : this.width()));
 
@@ -77,19 +68,11 @@ export class Sidebar {
   private stopUp?: () => void;
   private stopCancel?: () => void;
 
-  protected iconFor(obj: ObjectType) {
-    return resolveObjectIcon(obj.icon);
-  }
-
   // appena nasce, carico tutti gli oggetti, gestendo la memoria grazie al destroyRef
   constructor() {
     this.objectTypeService.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     // se il componente muore durante un drag, pulisco listener e stili sul body
     this.destroyRef.onDestroy(() => this.teardown());
-
-    const onBreakpoint = (e: MediaQueryListEvent) => this.isSmall.set(e.matches);
-    this.smallScreen?.addEventListener('change', onBreakpoint);
-    this.destroyRef.onDestroy(() => this.smallScreen?.removeEventListener('change', onBreakpoint));
   }
 
   // inizio del drag. Uso i Pointer Events + setPointerCapture: cosi' il drag funziona anche con

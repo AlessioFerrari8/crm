@@ -8,7 +8,7 @@
       <lucide-icon [img]="ChevronRightIcon" [size]="16" />
     </button>
     <button class="btn btn-ghost btn-sm" (click)="goToday()">{{ i18n.t('common.today') }}</button>
-    <span class="ml-auto text-xs text-base-content/50">{{ i18n.t('rcal.onField', { field: dateField().label }) }}</span>
+    <span class="ml-auto text-xs text-base-content/50">{{ i18n.t('rcal.onField', { field: labelOf(dateField()) }) }}</span>
   </div>
 
   <div class="border border-base-300 rounded-box overflow-hidden">

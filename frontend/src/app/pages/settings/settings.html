@@ -1,22 +1,36 @@
 <div>
-  <h1 class="text-2xl font-semibold mb-4">{{ i18n.t('settings.title') }}</h1>
-
-  <div role="tablist" class="tabs tabs-bordered mb-4">
-    @for (t of tabs(); track t.id) {
-      <button role="tab" class="tab" [class.tab-active]="tab() === t.id" (click)="tab.set(t.id)">{{ t.label }}</button>
-    }
-  </div>
-
-  @switch (tab()) {
-    @case ('objects') { <app-objects-tab /> }
-    @case ('users') { <app-users-tab /> }
-    @case ('apikeys') { <app-apikeys-tab /> }
-    @case ('workflows') { <app-workflows-tab /> }
-    @case ('webhooks') { <app-webhooks-tab /> }
-    @case ('audit') { <app-audit-tab /> }
-    @case ('roles') { <app-roles-tab /> }
-    @case ('company') { <app-company-tab /> }
-    @case ('pdf') { <app-pdf-templates-tab /> }
-    @case ('mailboxes') { <app-mailboxes-tab /> }
+  @if (small() && page(); as p) {
+    <a routerLink="/settings" class="inline-flex items-center min-h-11 text-sm link link-hover text-base-content/50">← {{ i18n.t('settings.title') }}</a>
+    <h1 class="text-2xl font-semibold mb-4">{{ i18n.t(p.labelKey) }}</h1>
+  } @else {
+    <h1 class="text-2xl font-semibold mb-4">{{ i18n.t('settings.title') }}</h1>
   }
+
+  <div class="lg:flex lg:items-start lg:gap-6">
+    @if (!small() || !page()) {
+      <nav class="lg:w-44 lg:shrink-0" [attr.aria-label]="i18n.t('settings.title')">
+        @for (g of groups(); track g.group) {
+          <h2 class="px-3 pb-1 text-xs font-semibold text-base-content/60" [class.pt-4]="!$first">{{ i18n.t(groupLabel[g.group]) }}</h2>
+          <ul>
+            @for (p of g.pages; track p.path) {
+              <li>
+                <a
+                  [routerLink]="['/settings', p.path]"
+                  routerLinkActive="bg-base-200 font-medium"
+                  ariaCurrentWhenActive="page"
+                  class="flex items-center justify-between gap-2 rounded-sm px-3 min-h-11 text-base hover:bg-base-200 lg:min-h-8 lg:text-sm"
+                >
+                  {{ i18n.t(p.labelKey) }}
+                  <lucide-icon aria-hidden="true" [img]="ChevronIcon" [size]="16" class="text-base-content/40 lg:hidden" />
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </nav>
+    }
+    <div class="min-w-0 lg:flex-1">
+      <router-outlet />
+    </div>
+  </div>
 </div>

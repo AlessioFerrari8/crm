@@ -6,6 +6,7 @@ import { TagService } from '../../services/tag.service';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
 import { RecordItem } from '../../models/record';
+import { labelOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
 
 
@@ -22,6 +23,7 @@ import { I18nService } from '../../services/i18n';
 })
 export class TagRecords {
   protected readonly i18n = inject(I18nService);
+  protected readonly labelOf = labelOf;
   // services
   private readonly route = inject(ActivatedRoute);
   private readonly tags = inject(TagService);

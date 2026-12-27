@@ -1,32 +1,25 @@
 import {
   Component,
-  ElementRef,
-  HostListener,
+  DestroyRef,
   WritableSignal,
   computed,
   effect,
   inject,
-  signal,
-  viewChild
+  signal
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
-import {
-  CalendarDays,
-  ChartLine,
-  FileText,
-  LayoutDashboard,
-  LucideAngularModule,
-  Plus,
-  Search,
-  Settings
-} from 'lucide-angular';
+import { FileText, LucideAngularModule, Plus, Search } from 'lucide-angular';
 
-import { resolveObjectIcon } from '../../core/object-icons';
+import { UiDialog } from '../ui/dialog';
+import { Shortcuts } from '../../core/shortcuts';
+import { NavService } from '../../core/nav';
+import { PermissionService } from '../../core/permissions';
 import { SearchResult } from '../../models/record';
 import { ObjectTypeService } from '../../services/object-type.service';
 import { RecordsService } from '../../services/records.service';
+import { labelOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
 
 // Voce della palette: sezione ('Record' | 'Vai a' | 'Azioni') + destinazione di navigazione `header` è precalcolato nel
@@ -48,13 +41,15 @@ interface PaletteItem {
 @Component({
   selector: 'app-command-palette',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [LucideAngularModule, UiDialog],
   templateUrl: './command-palette.html'
 })
 export class CommandPalette {
   private readonly router = inject(Router);
   private readonly objectTypeService = inject(ObjectTypeService);
   private readonly recordsService = inject(RecordsService);
+  private readonly nav = inject(NavService);
+  private readonly permissions = inject(PermissionService);
   protected readonly i18n = inject(I18nService);
 
   protected readonly SearchIcon = Search;
@@ -63,16 +58,13 @@ export class CommandPalette {
   protected readonly query = signal('');
   protected readonly index: WritableSignal<number> = signal(0);
 
-
-  private readonly input = viewChild<ElementRef<HTMLInputElement>>('paletteInput');
-
   constructor() {
-    // all'apertura: stato pulito e focus sull'input (setTimeout: l'@if deve prima renderizzare)
+    inject(DestroyRef).onDestroy(inject(Shortcuts).add({ keys: 'mod+k', always: true, run: () => this.toggle() }));
+    // all'apertura: stato pulito
     effect(() => {
       if (this.open()) {
         this.query.set('');
         this.index.set(0);
-        setTimeout(() => this.input()?.nativeElement.focus());
       }
     });
     // a ogni cambio della lista la selezione riparte dalla prima voce
@@ -99,34 +91,25 @@ export class CommandPalette {
 
   protected readonly items = computed<PaletteItem[]>(() => {
     const q = this.query().trim().toLowerCase();
-    const objs = (this.objectTypeService.objects() ?? []).filter((o) => o.enabled);
 
     const records = this.searchResults().map((r) => ({
       section: this.i18n.t('palette.section.records'),
       label: r.title || this.i18n.t('common.untitled'),
-      sublabel: r.objectType?.label,
+      sublabel: labelOf(r.objectType),
       icon: FileText,
       route: ['/o', r.objectType?.key ?? '', r.id]
     }));
 
-    const nav = [
-      { section: this.i18n.t('palette.section.goTo'), label: this.i18n.t('palette.nav.dashboard'), icon: LayoutDashboard, route: ['/'] },
-      ...objs.map((o) => ({
-        section: this.i18n.t('palette.section.goTo'),
-        label: o.pluralLabel,
-        icon: resolveObjectIcon(o.icon),
-        color: o.color,
-        route: ['/o', o.key]
-      })),
-      { section: this.i18n.t('palette.section.goTo'), label: this.i18n.t('palette.nav.calendar'), icon: CalendarDays, route: ['/calendar'] },
-      { section: this.i18n.t('palette.section.goTo'), label: this.i18n.t('palette.nav.charts'), icon: ChartLine, route: ['/charts'] },
-      { section: this.i18n.t('palette.section.goTo'), label: this.i18n.t('palette.nav.settings'), icon: Settings, route: ['/settings'] }
-    ].filter((i) => !q || i.label.toLowerCase().includes(q));
+    const [home, ...pages] = this.nav.pages();
+    const nav = [home, ...this.nav.types(), ...pages]
+      .map((e) => ({ section: this.i18n.t('palette.section.goTo'), label: e.label, icon: e.icon, color: e.color, route: [e.route] }))
+      .filter((i) => !q || i.label.toLowerCase().includes(q));
 
-    const actions = objs
+    const actions = (this.objectTypeService.objects() ?? [])
+      .filter((o) => o.enabled && this.permissions.can(o.key, 'write'))
       .map((o) => ({
         section: this.i18n.t('palette.section.actions'),
-        label: this.i18n.t('palette.action.new', { label: o.label }),
+        label: this.i18n.t('palette.action.new', { label: labelOf(o) }),
         icon: Plus,
         route: ['/o', o.key],
         queryParams: { new: '1' }
@@ -142,17 +125,12 @@ export class CommandPalette {
     });
   });
 
-  @HostListener('document:keydown', ['$event'])
-  protected onGlobalKeydown(e: KeyboardEvent): void {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      this.open.update((v) => !v);
-      // se non ancora caricati (palette aperta prima della sidebar), carica gli object type
-      if (this.open() && !this.objectTypeService.objects()) {
-        this.objectTypeService.load().subscribe();
-      }
-    } else if (e.key === 'Escape' && this.open()) {
-      this.close();
+  // Ctrl+K apre e chiude la ricerca, anche mentre si scrive
+  private toggle(): void {
+    this.open.update((v) => !v);
+    // se non ancora caricati (palette aperta prima della sidebar), carica gli object type
+    if (this.open() && !this.objectTypeService.objects()) {
+      this.objectTypeService.load().subscribe();
     }
   }
 

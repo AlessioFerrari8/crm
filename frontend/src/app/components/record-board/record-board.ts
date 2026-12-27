@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { FieldDef, FieldOption } from '../../models/object-type';
 import { RecordItem } from '../../models/record';
 import { RecordsService } from '../../services/records.service';
+import { labelOf } from '../../core/label';
 import { currentLocale, I18nService } from '../../services/i18n';
 
 // giorni senza aggiornamenti oltre i quali una card e' considerata "ferma" (rotting)
@@ -21,6 +22,7 @@ const STALE_DAYS = 14;
 })
 export class RecordBoard {
   protected readonly i18n = inject(I18nService);
+  protected readonly labelOf = labelOf;
   readonly items = input.required<RecordItem[]>();
   readonly statusField = input.required<FieldDef>();
   readonly objectKey = input.required<string>();

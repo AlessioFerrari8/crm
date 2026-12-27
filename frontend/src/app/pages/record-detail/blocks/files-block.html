@@ -1,0 +1,24 @@
+<div class="mt-6">
+  <div class="flex items-center justify-between mb-2">
+    <h2 class="font-semibold">{{ i18n.t('detail.attachments') }}</h2>
+    <label class="btn btn-ghost btn-sm rounded-sm cursor-pointer">
+      {{ uploading() ? i18n.t('detail.uploading') : i18n.t('detail.uploadFile') }}
+      <input type="file" class="hidden" (change)="onFileSelected($event)" [disabled]="uploading()" />
+    </label>
+  </div>
+  @if (files().length === 0) {
+    <p class="text-sm text-base-content/50">{{ i18n.t('detail.noAttachments') }}</p>
+  } @else {
+    <ul class="border border-base-300 rounded-sm divide-y divide-base-300">
+      @for (f of files(); track f.id) {
+        <li class="flex items-center justify-between p-2 text-sm">
+          <span class="truncate">{{ f.filename }}</span>
+          <span class="flex items-center gap-3 shrink-0">
+            <span class="text-xs text-base-content/40">{{ (f.size / 1024).toFixed(0) }} KB</span>
+            <a [href]="downloadUrl(f)" target="_blank" rel="noopener" class="link link-primary text-xs">{{ i18n.t('detail.download') }}</a>
+          </span>
+        </li>
+      }
+    </ul>
+  }
+</div>

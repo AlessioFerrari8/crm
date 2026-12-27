@@ -7,7 +7,7 @@
 
       @for (rf of section.fields; track rf.def.id) {
         <div>
-          <ui-label [required]="rf.def.required">{{ rf.def.label }}</ui-label>
+          <ui-label [required]="rf.def.required">{{ labelOf(rf.def) }}</ui-label>
 
           @switch (rf.kind) {
             @case ('textarea') {
@@ -25,14 +25,14 @@
               <select [formControlName]="rf.def.key" class="select rounded-sm w-full">
                 <option value="">—</option>
                 @for (opt of optionsOf(rf.def); track opt.value) {
-                  <option [value]="opt.value">{{ opt.label }}</option>
+                  <option [value]="opt.value">{{ labelOf(opt) }}</option>
                 }
               </select>
             }
             @case ('multiselect') {
               <select [formControlName]="rf.def.key" class="select rounded-sm w-full" multiple>
                 @for (opt of optionsOf(rf.def); track opt.value) {
-                  <option [value]="opt.value">{{ opt.label }}</option>
+                  <option [value]="opt.value">{{ labelOf(opt) }}</option>
                 }
               </select>
             }

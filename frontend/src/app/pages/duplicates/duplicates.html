@@ -8,7 +8,7 @@
       <select id="dup-object" class="select rounded-sm w-56" [ngModel]="objectKey()"
         (ngModelChange)="objectKey.set($event)">
         <option value="">—</option>
-        @for (o of objects(); track o.id) { <option [value]="o.key">{{ o.pluralLabel }}</option> }
+        @for (o of objects(); track o.id) { <option [value]="o.key">{{ pluralOf(o) }}</option> }
       </select>
     </div>
     <div>
@@ -49,7 +49,7 @@
 
   @if (left() && right()) {
   <div class="modal modal-open">
-    <div class="modal-box max-w-4xl rounded-sm">
+    <div uiDialog (dismiss)="closeCompare()" [attr.aria-label]="i18n.t('dup.mergeTitle')" class="modal-box max-w-4xl rounded-sm">
       <h3 class="font-semibold mb-1">{{ i18n.t('dup.mergeTitle') }}</h3>
       <p class="text-xs text-base-content/60 mb-3">
         {{ i18n.t('dup.mergeHint') }}
@@ -75,7 +75,7 @@
           <tbody>
             @for (f of fields(); track f.id) {
             <tr [class.bg-warning]="differs(f)" [class.bg-opacity-10]="differs(f)">
-              <td class="text-base-content/70">{{ f.label }}</td>
+              <td class="text-base-content/70">{{ labelOf(f) }}</td>
               <td [class.font-medium]="keeps(f) === 'winner'">{{ valueOf(winner(), f) }}</td>
               <td [class.font-medium]="keeps(f) === 'loser'">{{ valueOf(loser(), f) }}</td>
               <td>

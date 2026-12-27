@@ -1,4 +1,4 @@
-import { Component, DestroyRef, WritableSignal, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, WritableSignal, computed, effect, inject, Injector, signal, untracked } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -20,6 +20,7 @@ import { Drawer } from '../../components/drawer/drawer';
 import { FilterBuilder } from '../../components/filter-builder/filter-builder';
 import { DynamicForm } from '../../components/dynamic-form/dynamic-form';
 import { UiButton } from '../../components/ui/button';
+import { UiModal } from '../../components/ui/modal';
 import { UiSpinner } from '../../components/ui/spinner';
 import { FilterGroup } from '../../models/filter';
 import { pageTitle } from '../../core/brand';
@@ -49,6 +50,9 @@ import {
 } from 'lucide-angular';
 import { Tag } from '../../models/tag';
 import { TagService } from '../../services/tag.service';
+import { labelOf, pluralOf } from '../../core/label';
+import { ColumnCell, LIST_COLUMNS, loadColumns } from '../../core/list-columns';
+import { decodeFilter, encodeFilter } from '../../core/list-link';
 import { currentLocale, I18nService } from '../../services/i18n';
 
 type RecordView = 'table' | 'board' | 'calendar';
@@ -70,11 +74,13 @@ function csvCell(value: string): string {
 @Component({
   selector: 'app-record-list',
   standalone: true,
-  imports: [Drawer, FilterBuilder, DynamicForm, UiButton, UiSpinner, RecordBoard, RecordCalendar, RecordImport, LucideAngularModule],
+  imports: [Drawer, FilterBuilder, DynamicForm, UiButton, UiModal, UiSpinner, RecordBoard, RecordCalendar, RecordImport, LucideAngularModule],
   templateUrl: './record-list.html'
 })
 export class RecordList {
   protected readonly i18n = inject(I18nService);
+  protected readonly labelOf = labelOf;
+  protected readonly pluralOf = pluralOf;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly recordsService = inject(RecordsService);
@@ -84,6 +90,7 @@ export class RecordList {
   private readonly confirmService = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly tagService = inject(TagService);
+  private readonly injector = inject(Injector);
 
   protected readonly loading: WritableSignal<boolean> = signal(true);
   protected readonly drawerOpen: WritableSignal<boolean> = signal(false);
@@ -153,7 +160,7 @@ export class RecordList {
     });
     // titolo della tab del browser: il plurale del tipo corrente
     effect(() => {
-      const label = this.object()?.pluralLabel;
+      const label = pluralOf(this.object());
       if (label) this.title.setTitle(pageTitle(label));
     });
     // pagina rimasta oltre l'ultima (es. filtro ristretto o record eliminati): torna alla prima
@@ -165,11 +172,33 @@ export class RecordList {
     // ?new=1 (dalla command palette "Nuovo <tipo>"): apre il drawer di creazione e pulisce
     // subito il parametro dall'URL, così un refresh non lo riapre
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((q) => {
+      this.readFilter(q.get('f'));
       if (q.get('new') === '1') {
         this.drawerOpen.set(true);
-        this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+        this.writeQuery({ new: null });
       }
     });
+    // il filtro in uso sta nell'indirizzo, così si può ricaricare e mandare il link
+    effect(() => {
+      const f = encodeFilter(this.filterGroup());
+      untracked(() => {
+        if (f !== this.route.snapshot.queryParamMap.get('f')) this.writeQuery({ f });
+      });
+    });
+  }
+
+  private readFilter(f: string | null): void {
+    if (f === encodeFilter(this.filterGroup())) return;
+    const decoded = f === null ? null : decodeFilter(f);
+    this.filterGroup.set(decoded ?? { combinator: 'and', conditions: [] });
+    if (f !== null && !decoded) {
+      this.toasts.error(this.i18n.t('list.brokenLink'));
+      this.writeQuery({ f: null });
+    }
+  }
+
+  private writeQuery(queryParams: Record<string, string | null>): void {
+    this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   // filtri avanzati (AND/OR annidati). Vuoto = nessun filtro
@@ -239,6 +268,22 @@ export class RecordList {
     ),
     { initialValue: {} as Record<string, Tag[]> }
   );
+
+  // colonne calcolate del tipo in vista, dopo quelle dei campi
+  protected readonly extraColumns = computed(() => LIST_COLUMNS.filter((c) => c.type === this.object()?.key));
+  private readonly extraValues = toSignal(
+    toObservable(this.records).pipe(
+      switchMap((rows) => loadColumns(this.extraColumns(), rows.map((r) => r.id), this.injector))
+    ),
+    { initialValue: {} }
+  );
+
+  protected extraCell(key: string, id: string): ColumnCell {
+    const values: Record<string, Record<string, ColumnCell>> = this.extraValues();
+    return values[key]?.[id] ?? { text: '' };
+  }
+
+  protected readonly tones = { success: 'text-success', warning: 'text-warning', error: 'text-error', muted: 'text-base-content/60' };
 
   // colonne: i field con showInList, fallback ai primi 6 (stesso criterio dell'originale)
   protected readonly columns = computed<FieldDef[]>(() => {
@@ -343,7 +388,7 @@ export class RecordList {
     const cols = this.columns();
     const rows = this.records();
     if (rows.length === 0) return;
-    const header = [this.i18n.t('list.csvHeaderTitle'), ...cols.map((c) => c.label)];
+    const header = [this.i18n.t('list.csvHeaderTitle'), ...cols.map((c) => labelOf(c))];
     const lines = rows.map((r) => [
       r.title ?? '',
       ...cols.map((c) => {

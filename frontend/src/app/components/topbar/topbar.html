@@ -24,7 +24,7 @@
     <app-time-tracker />
     <app-quick-create />
 
-    <button class="group p-2 max-lg:min-h-11 max-lg:min-w-9 cursor-pointer" (click)="i18n.toggle()" [attr.aria-label]="i18n.t('topbar.langAria')">
+    <button class="group p-2 max-lg:min-h-11 max-lg:min-w-9 cursor-pointer" (click)="toggleLanguage()" [attr.aria-label]="i18n.t('topbar.langAria')">
       <lucide-icon [img]="Languages" [size]="18" class="transition duration-200 group-hover:blur-[0.5px]"/>
     </button>
 
@@ -74,7 +74,7 @@
       </button>
       <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-sm border border-base-300 z-30 w-48 p-1 shadow">
         <li><a routerLink="/settings"><lucide-icon [img]="SettingsIcon" [size]="16" /> {{ i18n.t('topbar.settings') }}</a></li>
-        <li><a routerLink="/preferences"><lucide-icon [img]="SlidersIcon" [size]="16" /> {{ i18n.t('topbar.myPreferences') }}</a></li>
+        <li><a routerLink="/settings/preferences"><lucide-icon [img]="SlidersIcon" [size]="16" /> {{ i18n.t('topbar.myPreferences') }}</a></li>
         <li><button (click)="openChangePassword()"><lucide-icon [img]="KeyIcon" [size]="16" /> {{ i18n.t('topbar.changePassword') }}</button></li>
         <li><button (click)="logout()"><lucide-icon [img]="LogOutIcon" [size]="16" /> {{ i18n.t('topbar.logout') }}</button></li>
       </ul>
@@ -84,7 +84,8 @@
 
 @if (changePwOpen()) {
   <div class="fixed inset-0 z-[90] bg-black/40 flex items-start justify-center p-4 pt-24" (click)="changePwOpen.set(false)">
-    <div class="w-full max-w-sm bg-base-100 border border-base-300 rounded-sm shadow-xl p-4" (click)="$event.stopPropagation()">
+    <div uiDialog (dismiss)="changePwOpen.set(false)" [attr.aria-label]="i18n.t('topbar.changePassword')"
+         class="w-full max-w-sm bg-base-100 border border-base-300 rounded-sm shadow-xl p-4" (click)="$event.stopPropagation()">
       <h3 class="font-semibold mb-3">{{ i18n.t('topbar.changePassword') }}</h3>
       @if (cpDone()) {
         <div class="alert alert-success rounded-sm py-2 text-sm">{{ i18n.t('topbar.cp.done') }}</div>
@@ -92,7 +93,7 @@
         <div class="space-y-2">
           <div>
             <label class="block text-xs mb-1">{{ i18n.t('topbar.cp.current') }}</label>
-            <input type="password" class="input input-sm rounded-sm w-full" autocomplete="current-password"
+            <input type="password" class="input input-sm rounded-sm w-full" autocomplete="current-password" autofocus
                    [value]="cpCurrent()" (input)="cpCurrent.set($any($event.target).value)" />
           </div>
           <div>

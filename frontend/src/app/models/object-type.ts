@@ -1,3 +1,5 @@
+import { Labelled, LabelledType } from '../core/label';
+
 // Sottoinsieme di ObjectType lato backend (entities/ObjectType.java). NB: i getter Lombok dei
 // campi boolean `isXxx` vengono serializzati da Jackson SENZA il prefisso `is` (es. il campo Java
 // `isEnabled` -> chiave JSON `enabled`, `isSystem` -> `system`) - verificato sulla risposta live
@@ -7,6 +9,8 @@ export interface ObjectType {
   key: string;
   label: string;
   pluralLabel: string;
+  // nomi nelle due lingue: si leggono con labelOf e pluralOf (core/label.ts), mai da soli
+  labels?: LabelledType['labels'];
   icon: string | null;
   color: string | null;
   system: boolean;
@@ -41,6 +45,7 @@ export const FIELD_TYPES: FieldType[] = [
 export interface FieldOption {
   value: string;
   label: string;
+  labels?: Labelled['labels'];
   color?: string;
 }
 
@@ -48,6 +53,7 @@ export interface FieldDef {
   id: string;
   key: string;
   label: string;
+  labels?: Labelled['labels'];
   type: FieldType;
   description: string | null;
   placeholder: string | null;

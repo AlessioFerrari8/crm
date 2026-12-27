@@ -1,7 +1,7 @@
 <div>
   <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
     <div>
-      <h1 class="text-2xl font-semibold">{{ object()?.pluralLabel ?? objectKey() }}</h1>
+      <h1 class="text-2xl font-semibold">{{ pluralOf(object()) || objectKey() }}</h1>
       <p class="text-sm text-base-content/50">{{ i18n.t('list.count', { n: total() }) }}</p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
@@ -70,7 +70,7 @@
 
   <label class="input input-sm rounded-sm flex items-center gap-2 max-w-sm mb-3">
     <lucide-icon [img]="SearchIcon" [size]="14" class="opacity-50" />
-    <input type="search" class="grow" [placeholder]="i18n.t('list.searchIn', { what: object()?.pluralLabel ?? i18n.t('list.recordFallback') })"
+    <input type="search" class="grow" [placeholder]="i18n.t('list.searchIn', { what: pluralOf(object()) || i18n.t('list.recordFallback') })"
            [value]="search()" (input)="onSearch($any($event.target).value)" />
   </label>
 
@@ -90,12 +90,12 @@
       <span class="text-base-content/60">{{ i18n.t('list.bulkSet') }}</span>
       <select class="select select-xs rounded-sm" [value]="bulkField()" (change)="setBulkField($any($event.target).value)">
         <option value="">{{ i18n.t('list.bulkFieldPlaceholder') }}</option>
-        @for (f of editableFields(); track f.id) { <option [value]="f.key">{{ f.label }}</option> }
+        @for (f of editableFields(); track f.id) { <option [value]="f.key">{{ labelOf(f) }}</option> }
       </select>
       @if (bulkFieldDef()?.options?.length) {
         <select class="select select-xs rounded-sm" [value]="bulkValue()" (change)="bulkValue.set($any($event.target).value)">
           <option value="">{{ i18n.t('list.bulkValuePlaceholder') }}</option>
-          @for (o of bulkFieldDef()!.options!; track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+          @for (o of bulkFieldDef()!.options!; track o.value) { <option [value]="o.value">{{ labelOf(o) }}</option> }
         </select>
       } @else {
         <input class="input input-xs rounded-sm" [placeholder]="i18n.t('list.bulkValueInput')"
@@ -131,7 +131,7 @@
               <th>
                 @if (col.sortable !== false) {
                   <button class="inline-flex items-center gap-1 hover:text-base-content" (click)="toggleSort(col.key)">
-                    {{ col.label }}
+                    {{ labelOf(col) }}
                     @switch (sortDir(col.key)) {
                       @case ('asc') { <lucide-icon [img]="SortAscIcon" [size]="12" class="text-primary" /> }
                       @case ('desc') { <lucide-icon [img]="SortDescIcon" [size]="12" class="text-primary" /> }
@@ -139,9 +139,12 @@
                     }
                   </button>
                 } @else {
-                  {{ col.label }}
+                  {{ labelOf(col) }}
                 }
               </th>
+            }
+            @for (col of extraColumns(); track col.key) {
+              <th>{{ i18n.t(col.labelKey) }}</th>
             }
             <th>{{ i18n.t('common.tag') }}</th>
           </tr>
@@ -174,6 +177,10 @@
                   }
                 </td>
               }
+              @for (col of extraColumns(); track col.key) {
+                @let x = extraCell(col.key, rec.id);
+                <td [class]="x.tone ? tones[x.tone] : ''">{{ x.text }}</td>
+              }
             <td>
               @for (t of tagsByRecord()[rec.id] ?? []; track t.id) {
                 <span class="badge badge-sm rounded-sm mr-1"
@@ -202,36 +209,28 @@
 <app-record-import [(open)]="importOpen" [objectKey]="objectKey()" [fields]="formFields()" (imported)="refresh()" />
 
 @if (trashOpen()) {
-  <div class="fixed inset-0 z-[90] bg-black/40 flex items-start justify-center p-4 pt-20" (click)="trashOpen.set(false)">
-    <div class="w-full max-w-xl bg-base-100 border border-base-300 rounded-sm shadow-xl" (click)="$event.stopPropagation()">
-      <div class="flex items-center justify-between border-b border-base-300 px-4 py-3">
-        <h2 class="font-semibold">{{ i18n.t('list.trashTitleFull', { plural: object()?.pluralLabel ?? '' }) }}</h2>
-        <button class="btn btn-ghost btn-xs rounded-sm" (click)="trashOpen.set(false)">✕</button>
-      </div>
-      <div class="p-4 max-h-[60vh] overflow-y-auto">
-        @if (trashLoading()) {
-          <div class="flex justify-center py-6"><ui-spinner /></div>
-        } @else if (trashItems().length === 0) {
-          <p class="text-center text-sm text-base-content/50 py-6">{{ i18n.t('list.trashEmpty') }}</p>
-        } @else {
-          <ul class="divide-y divide-base-200 border border-base-300 rounded-sm">
-            @for (rec of trashItems(); track rec.id) {
-              <li class="flex items-center gap-3 p-2 text-sm">
-                <span class="truncate flex-1">{{ rec.title || i18n.t('common.untitled') }}</span>
-                <span class="text-xs text-base-content/40 shrink-0">{{ trashDate(rec) }}</span>
-                <button class="btn btn-ghost btn-xs rounded-sm shrink-0" (click)="restoreRecord(rec)">{{ i18n.t('list.restore') }}</button>
-                <button class="btn btn-ghost btn-xs rounded-sm shrink-0 text-error" (click)="purgeRecord(rec)">{{ i18n.t('list.deleteForever') }}</button>
-              </li>
-            }
-          </ul>
-          <p class="mt-2 text-[11px] text-base-content/40">{{ i18n.t('list.trashHint') }}</p>
+  <ui-modal [title]="i18n.t('list.trashTitleFull', { plural: pluralOf(object()) })" (close)="trashOpen.set(false)">
+    @if (trashLoading()) {
+      <div class="flex justify-center py-6"><ui-spinner /></div>
+    } @else if (trashItems().length === 0) {
+      <p class="text-center text-sm text-base-content/50 py-6">{{ i18n.t('list.trashEmpty') }}</p>
+    } @else {
+      <ul class="divide-y divide-base-200 border border-base-300 rounded-sm">
+        @for (rec of trashItems(); track rec.id) {
+          <li class="flex items-center gap-3 p-2 text-sm">
+            <span class="truncate flex-1">{{ rec.title || i18n.t('common.untitled') }}</span>
+            <span class="text-xs text-base-content/40 shrink-0">{{ trashDate(rec) }}</span>
+            <button class="btn btn-ghost btn-xs rounded-sm shrink-0" (click)="restoreRecord(rec)">{{ i18n.t('list.restore') }}</button>
+            <button class="btn btn-ghost btn-xs rounded-sm shrink-0 text-error" (click)="purgeRecord(rec)">{{ i18n.t('list.deleteForever') }}</button>
+          </li>
         }
-      </div>
-    </div>
-  </div>
+      </ul>
+      <p class="mt-2 text-[11px] text-base-content/40">{{ i18n.t('list.trashHint') }}</p>
+    }
+  </ui-modal>
 }
 
-<app-drawer [open]="drawerOpen()" [title]="i18n.t('list.newOf', { what: object()?.label ?? i18n.t('list.recordFallback') })" (close)="drawerOpen.set(false)">
+<app-drawer [open]="drawerOpen()" [title]="i18n.t('list.newOf', { what: labelOf(object()) || i18n.t('list.recordFallback') })" (close)="drawerOpen.set(false)">
   @if (drawerOpen()) {
     <app-dynamic-form
       [fields]="formFields()"

@@ -3,12 +3,12 @@ import { Injectable, Service, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API_BASE_URL } from '../core/api-config';
+import { Labelled } from '../core/label';
 import { FieldDef } from '../models/object-type';
 
 // definizione del modulo pubblico (solo i campi compilabili, filtrati dal backend)
-export interface PublicFormDefinition {
+export interface PublicFormDefinition extends Labelled {
   key: string;
-  label: string;
   color: string | null;
   fields: FieldDef[];
 }

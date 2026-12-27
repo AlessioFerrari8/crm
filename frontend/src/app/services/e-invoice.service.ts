@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { inject, Service } from '@angular/core';
+import { inject, Service, signal, WritableSignal } from '@angular/core';
 import { API_BASE_URL } from '../core/api-config';
 import { EInvoice, EInvoiceStatus } from '../models/e-invoice';
 import { Observable } from 'rxjs';
@@ -8,6 +8,9 @@ import { Observable } from 'rxjs';
 export class EInvoiceService {
   private readonly http = inject(HttpClient);
   private readonly base = `${API_BASE_URL}/api/e-invoices`;
+
+  // perché l'ultima generazione non è riuscita: lo scrive l'azione della scheda, lo mostra il blocco e-invoice
+  readonly missing: WritableSignal<{ invoiceId: string; message: string } | null> = signal(null);
 
   generate(invoiceId: string): Observable<EInvoice> {
     return this.http.post<EInvoice>(`${API_BASE_URL}/api/invoices/${invoiceId}/e-invoice`, {});

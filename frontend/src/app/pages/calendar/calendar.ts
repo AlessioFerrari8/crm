@@ -10,6 +10,7 @@ import { ObjectType } from '../../models/object-type';
 import { ObjectTypeService } from '../../services/object-type.service';
 import { RecordsService } from '../../services/records.service';
 import { Workspace } from '../../services/workspace';
+import { labelOf } from '../../core/label';
 import { currentLocale, I18nService } from '../../services/i18n';
 
 // evento del calendario globale: record di un qualunque tipo con campo data, nel mese corrente
@@ -105,7 +106,7 @@ export class Calendar {
                       title: rec.title || this.i18n.t('common.untitled'),
                       day: dayOfMonth(String(rec.data[dateField.key] ?? ''), cur),
                       typeKey: obj.key,
-                      typeLabel: obj.label,
+                      typeLabel: labelOf(obj),
                       color: obj.color
                     }))
                     .filter((e) => e.day > 0)

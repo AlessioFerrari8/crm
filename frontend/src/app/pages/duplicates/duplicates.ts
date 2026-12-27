@@ -2,6 +2,7 @@ import { ObjectTypeService } from './../../services/object-type.service';
 import { Component, computed, DestroyRef, inject, signal, WritableSignal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { UiButton } from '../../components/ui/button';
+import { UiDialog } from '../../components/ui/dialog';
 import { UiSpinner } from '../../components/ui/spinner';
 import { DuplicateCandidate, MergeService } from '../../services/merge.service';
 import { RecordsService } from '../../services/records.service';
@@ -11,6 +12,7 @@ import { catchError, forkJoin, of, takeUntil } from 'rxjs';
 import { FieldDef, ObjectType } from '../../models/object-type';
 import { RecordItem } from '../../models/record';
 import { formatFieldValue } from '../../core/field-format';
+import { labelOf, pluralOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
 
 // duplicati di un modulo e fusione affiancata. Il flusso è il seguente:
@@ -20,12 +22,14 @@ import { I18nService } from '../../services/i18n';
 
 @Component({
   selector: 'app-duplicates',
-  imports: [FormsModule, UiButton, UiSpinner],
+  imports: [FormsModule, UiButton, UiDialog, UiSpinner],
   templateUrl: './duplicates.html',
   styles: ``,
 })
 export class Duplicates {
   protected readonly i18n = inject(I18nService);
+  protected readonly labelOf = labelOf;
+  protected readonly pluralOf = pluralOf;
   // services
   private readonly mergeService = inject(MergeService);
   private readonly recordsService = inject(RecordsService);

@@ -1,6 +1,59 @@
 import { Routes } from '@angular/router';
 
 import { authGuard } from './core/auth.guard';
+import { calendarRoutes } from './features/calendar/calendar.routes';
+import { campaignsRoutes } from './features/campaigns/campaigns.routes';
+import { eInvoicesRoutes } from './features/e-invoices/e-invoices.routes';
+import { recordsRoutes } from './features/records/records.routes';
+import { reportsRoutes } from './features/reports/reports.routes';
+import { settingsRoutes } from './features/settings/settings.routes';
+
+// lane: guscio
+
+// lane: oggi
+import { todayRoutes } from './features/today/today.routes';
+
+// lane: cronologia
+
+// lane: attivita
+
+// lane: moduli-avvio
+
+// lane: documenti
+
+// lane: email
+
+// lane: importa
+
+// lane: fatture
+
+// lane: lista
+
+// lane: trattative
+
+// lane: incassi
+
+// lane: costruttore
+
+// lane: calendario
+
+// lane: contabilita
+
+// lane: acquisti-magazzino
+
+// lane: automazioni
+
+// lane: ricorrenze
+
+// lane: carddav
+
+// lane: lingue
+
+// lane: pacchetti
+
+// lane: registro-demo
+
+// lane: notifiche-push
 
 // Routing piatto: la shell (sidebar/topbar) vive nel root app.html in base allo stato di auth,
 // quindi qui non c'è un componente layout: le rotte protette sono figlie di un parent pathless
@@ -62,79 +115,63 @@ export const routes: Routes = [
     path: '',
     canActivate: [authGuard],
     children: [
-      {
-        path: '',
-        title: 'route.dashboard',
-        loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.Dashboard)
-      },
-      {
-        path: 'o/:objectKey',
-        loadComponent: () => import('./pages/record-list/record-list').then((m) => m.RecordList)
-      },
-      {
-        path: 'o/:objectKey/:id',
-        loadComponent: () => import('./pages/record-detail/record-detail').then((m) => m.RecordDetail)
-      },
-      {
-        path: 'charts',
-        title: 'route.charts',
-        loadComponent: () => import('./pages/charts/charts').then((m) => m.Charts)
-      },
-      {
-        path: 'calendar',
-        title: 'route.calendar',
-        loadComponent: () => import('./pages/calendar/calendar').then((m) => m.Calendar)
-      },
-      {
-        path: 'search',
-        title: 'route.search',
-        loadComponent: () => import('./pages/search/search').then((m) => m.Search)
-      },
-      {
-        path: 'e-invoices',
-        title: 'route.einvoices',
-        loadComponent: () => import('./pages/e-invoices/e-invoices').then((m) => m.EInvoices)
-      },
-      {
-        path: 'surveys',
-        title: 'route.npsSurveys',
-        loadComponent: () => import('./pages/nps/nps').then((m) => m.Nps)
-      },
-      {
-        path: 'campaigns',
-        title: 'route.campaigns',
-        loadComponent: () => import('./pages/campaigns/campaigns').then((m) => m.Campaigns)
-      },
-      {
-        path: 'settings',
-        title: 'route.settings',
-        loadComponent: () => import('./pages/settings/settings').then((m) => m.Settings)
-      },
-      {
-        path: 'preferences',
-        title: 'route.preferences',
-        loadComponent: () => import('./pages/preferences/preferences').then((m) => m.Preferences)
-      },
-      {
-        path: 'dashboards',
-        title: 'route.dashboard',
-        loadComponent: () => import('./pages/dashboard-tabs/dashboard-tabs').then((m) => m.DashboardTabs)
-      },
-      {
-        path: 'reports',
-        title: 'route.report',
-        loadComponent: () => import('./pages/reports/reports').then((m) => m.Reports)
-      },
-      {
-        path: 'duplicates',
-        title: 'route.duplicates',
-        loadComponent: () => import('./pages/duplicates/duplicates').then((m) => m.Duplicates)
-      },
-      {
-        path: 'tags/:tagId',
-        title: 'route.tags',
-        loadComponent: () => import('./pages/tag-records/tag-records').then((m) => m.TagRecords)
-      }
+      ...reportsRoutes,
+      ...settingsRoutes,
+      ...calendarRoutes,
+      ...campaignsRoutes,
+      ...eInvoicesRoutes,
+
+      // Una pagina nuova sta in features/<area>/<area>.routes.ts e qui prende una riga sotto la propria corsia:
+      // prima di recordsRoutes, così può sostituire anche un indirizzo come o/invoice/new
+
+      // lane: guscio
+
+      // lane: oggi
+      ...todayRoutes,
+
+      // lane: cronologia
+
+      // lane: attivita
+
+      // lane: moduli-avvio
+
+      // lane: documenti
+
+      // lane: email
+
+      // lane: importa
+
+      // lane: fatture
+
+      // lane: lista
+
+      // lane: trattative
+
+      // lane: incassi
+
+      // lane: costruttore
+
+      // lane: calendario
+
+      // lane: contabilita
+
+      // lane: acquisti-magazzino
+
+      // lane: automazioni
+
+      // lane: ricorrenze
+
+      // lane: carddav
+
+      // lane: lingue
+
+      // lane: pacchetti
+
+      // lane: registro-demo
+
+      // lane: notifiche-push
+
+      ...recordsRoutes
     ]
   },
   { path: '**', redirectTo: '' }

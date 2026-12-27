@@ -43,7 +43,7 @@
           <select class="select rounded-sm w-full" [ngModel]="draft().objectKey"
             (ngModelChange)="patch({ objectKey: $event })">
             <option value="">—</option>
-            @for (o of objects(); track o.id) { <option [value]="o.key">{{ o.pluralLabel }}</option> }
+            @for (o of objects(); track o.id) { <option [value]="o.key">{{ pluralOf(o) }}</option> }
           </select>
         </div>
         <div>

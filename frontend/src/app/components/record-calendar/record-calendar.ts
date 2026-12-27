@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, LucideAngularModule } from 'lucide-angular';
 
 import { FieldDef } from '../../models/object-type';
 import { RecordItem } from '../../models/record';
+import { labelOf } from '../../core/label';
 import { currentLocale, I18nService } from '../../services/i18n';
 
 // Vista calendario mensile per i record di un object type, plottati sul campo DATE/DATETIME scelto.
@@ -18,6 +19,7 @@ import { currentLocale, I18nService } from '../../services/i18n';
 })
 export class RecordCalendar {
   protected readonly i18n = inject(I18nService);
+  protected readonly labelOf = labelOf;
   readonly items = input.required<RecordItem[]>();
   readonly dateField = input.required<FieldDef>();
   readonly objectKey = input.required<string>();

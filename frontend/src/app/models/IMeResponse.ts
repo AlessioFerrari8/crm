@@ -1,3 +1,10 @@
+export interface IPermission {
+  read: boolean;
+  write: boolean;
+  execute: boolean;
+  scope: 'OWN' | 'TEAM' | 'ALL';
+}
+
 export interface IMeResponse {
   userId: string;
   email: string;
@@ -5,4 +12,7 @@ export interface IMeResponse {
   avatarUrl: string | null;
   roles: string[];
   mfaEnabled: boolean;
+  // assenti con un server più vecchio
+  permissions?: Record<string, IPermission>;
+  disabledModules?: string[];
 }

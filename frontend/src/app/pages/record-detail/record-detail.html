@@ -1,238 +1,39 @@
-@if (loading()) {
+@if (ctx.loading()) {
   <div class="flex justify-center py-12"><ui-spinner /></div>
-} @else if (record(); as rec) {
+} @else if (ctx.record(); as rec) {
   <div>
     <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
       <div>
-        <a [routerLink]="['/o', objectKey]" class="text-sm link link-hover text-base-content/50">← {{ object()?.pluralLabel ?? objectKey }}</a>
+        <a [routerLink]="['/o', ctx.objectKey()]" class="text-sm link link-hover text-base-content/50">← {{ pluralOf(ctx.type()) || ctx.objectKey() }}</a>
         <h1 class="text-2xl font-semibold">{{ rec.title || i18n.t('common.untitled') }}</h1>
         <app-tag-picker [recordId]="rec.id" />
         <div class="flex items-center gap-2 mt-1">
           @if (rec.status) {
             <span class="badge badge-neutral rounded-sm">{{ rec.status }}</span>
           }
-          @if (users(); as us) {
-            <label class="flex items-center gap-1.5 text-xs text-base-content/60">
-              {{ i18n.t('detail.owner') }}
-              <select class="select select-xs rounded-sm" [value]="rec.ownerId ?? ''"
-                      (change)="setOwner($any($event.target).value)">
-                <option value="" disabled>—</option>
-                @for (u of us; track u.id) {
-                  <option [value]="u.id">{{ u.name || u.email }}</option>
-                }
-              </select>
-            </label>
-          }
+          <ui-user-picker [label]="i18n.t('detail.owner')" [value]="rec.ownerId" [disabled]="!ctx.canWrite()" (valueChange)="setOwner($event)" />
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
-        <ui-button variant="ghost" [loading]="duplicating()" (click)="duplicate()">{{ i18n.t('detail.duplicate') }}</ui-button>
-        <ui-button variant="ghost" (click)="editOpen.set(true)">{{ i18n.t('detail.edit') }}</ui-button>
-        <ui-button variant="danger" (click)="remove()">{{ i18n.t('detail.delete') }}</ui-button>
+        @for (a of actions(); track a.id) {
+          <ui-button [variant]="variantOf[a.kind]" [loading]="running() === a.id" (click)="run(a)">{{ i18n.t(a.labelKey) }}</ui-button>
+        }
       </div>
-
-      @if(printable()) {
-        <ui-button variant="ghost" [loading]="printing()" (click)="print()">{{ i18n.t('detail.printPdf') }}</ui-button>
-      }
-      @if(isQuote() && !record()?.data?.['acceptedAt']) {
-        <ui-button variant="ghost" (click)="copyAcceptLink()">{{ i18n.t('detail.acceptLink') }}</ui-button>
-      }
-      @if(objectKey === 'invoice') {
-        <ui-button variant="ghost" [loading]="generating()" (click)="generateEInvoice()">{{ i18n.t('detail.einvoice') }}</ui-button>
-      }
-
-      @if(isQuote()) {
-        <ui-button variant="ghost" (click)="revise()">{{ i18n.t('detail.newRevision') }}</ui-button>
-        <ui-button variant="accent" [loading]="converting()" (click)="convertToOrder()">{{ i18n.t('detail.toOrder') }}</ui-button>
-      }
-      @if(eInvoiceError(); as msg) {
-        <div class="alert alert-error rounded-sm py-2 text-sm whitespace-pre-line">{{ msg }}</div>
-      }
     </div>
 
-    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 border border-base-300 rounded-sm p-4">
-      @for (field of visibleFields(); track field.id) {
-        <div>
-          <dt class="text-xs uppercase tracking-wide text-base-content/50">{{ field.label }}</dt>
-          <dd class="text-sm">
-            @let c = cell(field);
-            @switch (c.kind) {
-              @case ('chips') {
-                <span class="flex flex-wrap gap-1">
-                  @for (chip of c.chips; track $index) {
-                    <span class="badge badge-sm rounded-sm"
-                          [class.badge-ghost]="!chip.color"
-                          [style.background-color]="chip.color || null"
-                          [style.border-color]="chip.color || null"
-                          [style.color]="chip.color ? 'white' : null">{{ chip.label }}</span>
-                  }
-                </span>
-              }
-              @case ('link') {
-                <a [href]="c.href" target="_blank" rel="noopener" class="link link-primary break-all">{{ c.text }}</a>
-              }
-              @default { {{ c.text }} }
-            }
-          </dd>
-        </div>
-      }
-    </dl>
-
-    <div class="mt-6">
-      <div class="flex items-center justify-between mb-2">
-        <h2 class="font-semibold">{{ i18n.t('detail.links') }}</h2>
-        <button class="btn btn-ghost btn-sm rounded-sm" (click)="linkFormOpen.set(!linkFormOpen())">
-          {{ linkFormOpen() ? i18n.t('common.cancel') : i18n.t('detail.linkAdd') }}
-        </button>
-      </div>
-
-      @if (linkFormOpen()) {
-        <div class="border border-base-300 rounded-sm p-3 mb-3 space-y-2">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div>
-              <label class="block text-xs mb-1">{{ i18n.t('detail.linkTargetType') }}</label>
-              <select class="select select-sm rounded-sm w-full" [value]="linkTargetKey()"
-                      (change)="onTargetType($any($event.target).value)">
-                <option value="">—</option>
-                @for (o of allObjects(); track o.id) { <option [value]="o.key">{{ o.pluralLabel }}</option> }
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs mb-1">{{ i18n.t('detail.linkRelationType') }}</label>
-              <input class="input input-sm rounded-sm w-full" [placeholder]="i18n.t('detail.relatedPh')"
-                     [value]="linkRelationKey()" (input)="linkRelationKey.set($any($event.target).value)" />
-            </div>
-          </div>
-          @if (linkTargetKey()) {
-            <div>
-              <label class="block text-xs mb-1">{{ i18n.t('detail.linkSearchLabel') }}</label>
-              <input class="input input-sm rounded-sm w-full" [placeholder]="i18n.t('detail.linkSearchPlaceholder')"
-                     (input)="onLinkSearch($any($event.target).value)" />
-            </div>
-            <ul class="divide-y divide-base-200 border border-base-300 rounded-sm max-h-48 overflow-y-auto">
-              @for (r of linkResults(); track r.id) {
-                <li>
-                  <button class="w-full text-left p-2 text-sm hover:bg-base-200" (click)="addLink(r)">
-                    {{ r.title || i18n.t('common.untitled') }}
-                  </button>
-                </li>
-              } @empty {
-                <li class="p-2 text-xs text-base-content/40">{{ i18n.t('detail.linkSearchHint') }}</li>
-              }
-            </ul>
-          }
-        </div>
-      }
-
-      @if (outgoing().length === 0 && incoming().length === 0) {
-        <p class="text-sm text-base-content/50">{{ i18n.t('detail.noLinks') }}</p>
-      } @else {
-        <ul class="space-y-1">
-          @for (link of outgoing(); track link.id) {
-            <li class="flex items-center gap-2 text-sm">
-              <span class="badge badge-ghost badge-sm rounded-sm">{{ link.relationKey }} →</span>
-              @if (routeFor(link.target); as route) {
-                <a [routerLink]="route" class="link link-hover">{{ link.target.title }}</a>
-              } @else {
-                <span>{{ link.target.title }}</span>
-              }
-              <button class="ml-auto p-1 text-base-content/30 hover:text-error" [title]="i18n.t('detail.removeLinkTitle')"
-                      (click)="removeLink(link.id)">✕</button>
-            </li>
-          }
-          @for (link of incoming(); track link.id) {
-            <li class="flex items-center gap-2 text-sm">
-              <span class="badge badge-ghost badge-sm rounded-sm">← {{ link.relationKey }}</span>
-              @if (routeFor(link.source); as route) {
-                <a [routerLink]="route" class="link link-hover">{{ link.source.title }}</a>
-              } @else {
-                <span>{{ link.source.title }}</span>
-              }
-              <button class="ml-auto p-1 text-base-content/30 hover:text-error" [title]="i18n.t('detail.removeLinkTitle')"
-                      (click)="removeLink(link.id)">✕</button>
-            </li>
-          }
-        </ul>
-      }
-    </div>
-
-    @if(hasLines() && record(); as rec) {
-      <app-document-lines
-      [documentId]="recordId"
-      [documentDiscount]="numberOf('discountTotal')"
-      [shippingCost]="numberOf('shippingCost')"
-      (saved)="reloadRecord()" />
+    @for (b of blocks(); track b.type) {
+      <app-record-block-outlet [block]="b" [ctx]="ctx" />
     }
-
-    <div class="mt-6">
-      <h2 class="font-semibold mb-2">{{ i18n.t('detail.notes') }}</h2>
-      <div class="flex gap-2 mb-3">
-        <textarea class="textarea textarea-sm rounded-sm flex-1" rows="2" [placeholder]="i18n.t('detail.notePlaceholder')"
-                  [value]="noteBody()" (input)="noteBody.set($any($event.target).value)"></textarea>
-        <div class="flex flex-col gap-1 self-end">
-          <!-- il portale clienti mostra solo le note marcate così: il default è no -->
-          <label class="flex items-center gap-1 text-xs"><input type="checkbox" class="checkbox checkbox-xs" [checked]="noteForCustomer()" (change)="noteForCustomer.set($any($event.target).checked)" /> {{ i18n.t('detail.visibleToCustomer') }}</label>
-          <button class="btn btn-primary btn-sm rounded-sm" [disabled]="!noteBody().trim() || noteSaving()" (click)="addNote()">{{ i18n.t('detail.noteAdd') }}</button>
-        </div>
-      </div>
-      @if (notes().length === 0) {
-        <p class="text-sm text-base-content/50">{{ i18n.t('detail.noNotes') }}</p>
-      } @else {
-        <ul class="space-y-2">
-          @for (n of notes(); track n.id) {
-            <li class="border border-base-300 rounded-sm p-3">
-              <div class="flex items-center gap-2 text-xs text-base-content/50 mb-1">
-                <span class="font-medium text-base-content/80">{{ n.authorName }}</span>
-                <span>{{ noteDate(n) }}</span>
-                @if (isMyNote(n)) {
-                  <button class="ml-auto p-0.5 text-base-content/30 hover:text-error" [title]="i18n.t('detail.deleteNoteTitle')"
-                          (click)="deleteNote(n)">✕</button>
-                }
-              </div>
-              <p class="text-sm whitespace-pre-wrap">{{ n.body }}</p>
-            </li>
-          }
-        </ul>
-      }
-    </div>
-
-    <app-record-history [objectKey]="objectKey" [recordId]="recordId" [version]="record()?.updatedAt" />
-    <app-record-time [recordId]="recordId" />
-
-    <div class="mt-6">
-      <div class="flex items-center justify-between mb-2">
-        <h2 class="font-semibold">{{ i18n.t('detail.attachments') }}</h2>
-        <label class="btn btn-ghost btn-sm rounded-sm cursor-pointer">
-          {{ uploading() ? i18n.t('detail.uploading') : i18n.t('detail.uploadFile') }}
-          <input type="file" class="hidden" (change)="onFileSelected($event)" [disabled]="uploading()" />
-        </label>
-      </div>
-      @if (files().length === 0) {
-        <p class="text-sm text-base-content/50">{{ i18n.t('detail.noAttachments') }}</p>
-      } @else {
-        <ul class="border border-base-300 rounded-sm divide-y divide-base-300">
-          @for (f of files(); track f.id) {
-            <li class="flex items-center justify-between p-2 text-sm">
-              <span class="truncate">{{ f.filename }}</span>
-              <span class="flex items-center gap-3 shrink-0">
-                <span class="text-xs text-base-content/40">{{ (f.size / 1024).toFixed(0) }} KB</span>
-                <a [href]="downloadUrl(f)" target="_blank" rel="noopener" class="link link-primary text-xs">{{ i18n.t('detail.download') }}</a>
-              </span>
-            </li>
-          }
-        </ul>
-      }
-    </div>
   </div>
 
-  <app-drawer [open]="editOpen()" [title]="i18n.t('detail.editOf', { what: object()?.label ?? i18n.t('list.recordFallback') })" (close)="editOpen.set(false)">
-    @if (editOpen() && object()) {
+  <app-drawer [open]="ctx.editing()" [title]="i18n.t('detail.editOf', { what: labelOf(ctx.type()) || i18n.t('list.recordFallback') })" (close)="ctx.editing.set(false)">
+    @if (ctx.editing() && ctx.type(); as type) {
       <app-dynamic-form
-        [fields]="object()!.fields"
+        [fields]="type.fields"
         [initialData]="rec.data"
         [submitting]="submitting()"
         (save)="saveEdit($event)"
-        (cancel)="editOpen.set(false)"
+        (cancel)="ctx.editing.set(false)"
       />
     }
   </app-drawer>
