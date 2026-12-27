@@ -7,6 +7,7 @@ import { UiSpinner } from '../../components/ui/spinner';
 import { formatCurrency } from '../../core/field-format';
 import { currentLocale, I18nService, TranslationKey } from '../../services/i18n';
 import { ObjectTypeService } from '../../services/object-type.service';
+import { QuickCreateService } from '../../services/quick-create.service';
 import { RecordsService } from '../../services/records.service';
 import { completionChange, Completions } from './completions';
 import { todayListLink } from './today-link';
@@ -27,6 +28,7 @@ export class Today {
   protected readonly router = inject(Router);
   private readonly api = inject(TodayService);
   private readonly records = inject(RecordsService);
+  private readonly quick = inject(QuickCreateService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly data = signal<TodayResponse | null>(null);
@@ -71,6 +73,11 @@ export class Today {
       next: (data) => this.data.set(data),
       error: () => this.failed.set(true)
     });
+  }
+
+  // il modulo breve resta sopra questa pagina, che dopo il salvataggio si rilegge
+  protected create(form: string): void {
+    this.quick.open({ form, done: () => this.load() });
   }
 
   protected blockTitle(key: string): string {
