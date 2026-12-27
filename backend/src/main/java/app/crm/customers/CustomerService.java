@@ -181,8 +181,7 @@ public class CustomerService {
         if (type.owner() != null) {
             params.put(key + "Owner", type.owner());
         }
-        return "r.object_type_id = :" + key + "Type AND r.is_deleted = false"
-                + (type.owner() == null ? "" : " AND r.owner_id = :" + key + "Owner");
+        return "r.object_type_id = :" + key + "Type AND r.is_deleted = false AND " + type.condition("r", key + "Owner");
     }
 
     private static String half(TodayScope.Scoped type, String where, String search, Map<String, Object> params) {

@@ -4,7 +4,7 @@ import app.crm.dtos.CreateLinkDto;
 import app.crm.entities.ObjectType;
 import app.crm.entities.Record;
 import app.crm.entities.RecordLink;
-import app.crm.exceptions.RbacDeniedException;
+import app.crm.exceptions.ApiException;
 import app.crm.repositories.RecordLinkRepository;
 import app.crm.repositories.RecordRepository;
 import app.crm.security.Actor;
@@ -42,7 +42,7 @@ class RelationsServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new RelationsService(recordLinkRepository, new RecordAccessService(recordRepository, rbacService));
+        service = new RelationsService(recordLinkRepository, new RecordAccessService(recordRepository, rbacService, List.of()));
         actor = new Actor(UUID.randomUUID(), ActorType.USER, "u@test.com", List.of(UUID.randomUUID()));
     }
 
@@ -66,7 +66,7 @@ class RelationsServiceTest {
         dto.setTargetId(UUID.randomUUID());
         dto.setRelationKey("contact.company");
 
-        assertThrows(RbacDeniedException.class, () -> service.create(actor, source.getId(), dto));
+        assertThrows(ApiException.class, () -> service.create(actor, source.getId(), dto));
         verify(recordLinkRepository, org.mockito.Mockito.never()).save(any());
     }
 

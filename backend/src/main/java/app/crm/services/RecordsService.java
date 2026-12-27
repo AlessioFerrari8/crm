@@ -9,8 +9,7 @@ import app.crm.dtos.RecordQueryResponse;
 import app.crm.dtos.UpsertRecordDto;
 import app.crm.entities.*;
 import app.crm.entities.Record;
-import app.crm.exceptions.NotFoundException;
-import app.crm.exceptions.RbacDeniedException;
+import app.crm.exceptions.ApiException;
 import app.crm.repositories.ObjectTypeRepository;
 import app.crm.repositories.RecordLinkRepository;
 import app.crm.repositories.RecordRepository;
@@ -20,10 +19,12 @@ import app.crm.security.PermAction;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -53,8 +54,8 @@ public class RecordsService {
         PermScope scope = recordAccess.authorize(actor, key, PermAction.READ);
         ObjectType obj = objectOrThrow(key);
 
-        RecordQueryService.QueryResult result = recordQueryService.query(obj, q, scope,
-                RecordAccessService.ownerFilter(actor, scope));
+        RecordQueryService.QueryResult result = recordQueryService.query(obj, q,
+                recordAccess.scopeFilter(actor, scope, key));
         return new RecordQueryResponse(result.items(), result.total(), result.page(), result.pageSize(),
                 result.total() > 0 ? objectTypeViews.of(obj, true) : objectTypeViews.of(obj),
                 relationTitleService.titlesFor(obj, result.items()));
@@ -65,8 +66,8 @@ public class RecordsService {
         PermScope scope = recordAccess.authorize(actor, key, PermAction.READ);
         Record record = recordRepository.findByIdAndIsDeletedFalse(id)
                 .filter(r -> r.getObjectType().getId().equals(obj.getId()))
-                .filter(r -> RecordAccessService.inScope(actor, scope, r))
-                .orElseThrow(() -> new NotFoundException("Record non trovato"));
+                .filter(r -> recordAccess.scopeFilter(actor, scope, key).matches(r))
+                .orElseThrow(RecordAccessService::notFound);
         // i link verso/da record cestinati restano a DB ma non si mostrano (vedi RecordLinkRepository), e nemmeno quelli
         // verso record che chi chiede non potrebbe aprire: la risposta li porta per intero
         Predicate<Record> readable = recordAccess.readable(actor);
@@ -109,7 +110,7 @@ public class RecordsService {
     private Record update(Actor actor, String key, UUID id, UpsertRecordDto dto, String ip, WriteOrigin origin) {
         PermScope scope = recordAccess.authorize(actor, key, PermAction.WRITE);
         Record existing = existing(key, id);
-        assertOwnership(scope, actor, existing, "Puoi modificare solo i tuoi record");
+        recordAccess.assertWritable(actor, scope, existing);
         return recordWriter.update(actor, existing, dto.getData(), options(dto, scope, ip, origin));
     }
 
@@ -117,7 +118,7 @@ public class RecordsService {
     public void remove(Actor actor, String key, UUID id, String ip) {
         PermScope scope = recordAccess.authorize(actor, key, PermAction.WRITE);
         Record existing = existing(key, id);
-        assertOwnership(scope, actor, existing, "Puoi eliminare solo i tuoi record");
+        recordAccess.assertRemovable(actor, scope, existing);
         recordWriter.delete(actor, existing, WriteOptions.of(originOf(actor), ip));
     }
 
@@ -134,11 +135,10 @@ public class RecordsService {
             log.warn("bulk su '{}': ricevuti {} id, tetto {} - {} scartati", key, req.getIds().size(),
                     MAX_BULK_IDS, skipped);
         }
-        UUID ownerId = RecordAccessService.ownerFilter(actor, scope);
-
-        List<Record> records = ownerId != null
-                ? recordRepository.findByIdInAndObjectType_IdAndOwnerIdAndIsDeletedFalse(ids, obj.getId(), ownerId)
-                : recordRepository.findByIdInAndObjectType_IdAndIsDeletedFalse(ids, obj.getId());
+        ScopeFilter mine = req.getAction() == BulkAction.DELETE
+                ? recordAccess.removalFilter(actor, scope) : recordAccess.scopeFilter(actor, scope, key);
+        List<Record> records = recordRepository.findByIdInAndObjectType_IdAndIsDeletedFalse(ids, obj.getId()).stream()
+                .filter(mine::matches).toList();
 
         // un record rifiutato (una fattura trasmessa, un valore non valido) annulla tutta l'operazione: meglio di un "fatto"
         // parziale
@@ -151,16 +151,11 @@ public class RecordsService {
         return new BulkResult(records.size(), skipped);
     }
 
-    // cestino: gli ultimi 50 record soft-deleted del tipo (sotto scope OWN solo i propri)
+    // cestino: gli ultimi 50 record soft-deleted del tipo (sotto scope OWN solo i propri e quelli assegnati)
     public List<Record> trash(Actor actor, String key) {
         PermScope scope = recordAccess.authorize(actor, key, PermAction.READ);
         ObjectType obj = objectOrThrow(key);
-        UUID ownerId = RecordAccessService.ownerFilter(actor, scope);
-        if (ownerId != null) {
-            return recordRepository.findTop50ByObjectType_IdAndOwnerIdAndIsDeletedTrueOrderByUpdatedAtDesc(
-                    obj.getId(), ownerId);
-        }
-        return recordRepository.findTop50ByObjectType_IdAndIsDeletedTrueOrderByUpdatedAtDesc(obj.getId());
+        return recordQueryService.trash(obj.getId(), recordAccess.scopeFilter(actor, scope, key));
     }
 
     // ripristino dal cestino: inverso del soft-delete di remove()
@@ -171,9 +166,9 @@ public class RecordsService {
         Record record = recordRepository.findById(id)
                 .filter(Record::isDeleted)
                 .filter(r -> r.getObjectType().getId().equals(obj.getId()))
-                .orElseThrow(() -> new NotFoundException("Record non trovato nel cestino"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "RECORD_NOT_IN_TRASH"));
 
-        assertOwnership(scope, actor, record, "Puoi ripristinare solo i tuoi record");
+        recordAccess.assertRemovable(actor, scope, record);
 
         return recordWriter.restore(actor, record, WriteOptions.of(originOf(actor), ip));
     }
@@ -185,21 +180,14 @@ public class RecordsService {
             return List.of();
         }
 
-        List<UUID> all = new ArrayList<>();
-        List<UUID> own = new ArrayList<>();
+        // i tipi con la stessa regola insieme: di solito sono due o tre gruppi
+        Map<ScopeFilter, List<UUID>> types = new LinkedHashMap<>();
         for (ObjectType t : objectTypeRepository.findAll()) {
             RbacService.Resolution res = rbacService.resolve(actor.roleIds(), t.getKey(), PermAction.READ);
             if (!res.allowed()) continue;
-            // sotto scope OWN la ricerca non deve esporre i titoli dei record altrui, nemmeno a una API key
-            if (res.scope() == PermScope.OWN) own.add(t.getId());
-            else all.add(t.getId());
+            types.computeIfAbsent(recordAccess.scopeFilter(actor, res.scope(), t.getKey()), f -> new ArrayList<>()).add(t.getId());
         }
-
-        if (all.isEmpty() && own.isEmpty()) return List.of();
-        // in () vuoto è un errore di sintassi in SQL: un UUID che non esiste tiene la lista non vuota
-        UUID none = new UUID(0, 0);
-        return recordRepository.fullTextSearch(q.strip(), all.isEmpty() ? List.of(none) : all, own.isEmpty() ?
-                List.of(none) : own, actor.id());
+        return types.isEmpty() ? List.of() : recordQueryService.search(q.strip(), types);
     }
 
     // sotto scope OWN il proprietario mandato nel body si ignora: chi vede solo i suoi record non può intestarne uno ad altri.
@@ -217,18 +205,11 @@ public class RecordsService {
         UUID typeId = objectOrThrow(key).getId();
         return recordRepository.findByIdAndIsDeletedFalse(id)
                 .filter(r -> r.getObjectType().getId().equals(typeId))
-                .orElseThrow(() -> new NotFoundException("Record non trovato"));
-    }
-
-    // Enforcement record-level dello scope OWN in scrittura, con il messaggio dell'operazione
-    private void assertOwnership(PermScope scope, Actor actor, Record rec, String message) {
-        if (!RecordAccessService.inScope(actor, scope, rec)) {
-            throw new RbacDeniedException(message);
-        }
+                .orElseThrow(RecordAccessService::notFound);
     }
 
     private ObjectType objectOrThrow(String key) {
         return objectTypeRepository.findByKey(key)
-                .orElseThrow(() -> new NotFoundException("Object type '" + key + "' non trovato"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "OBJECT_NOT_FOUND"));
     }
 }

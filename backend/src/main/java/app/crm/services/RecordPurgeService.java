@@ -4,8 +4,6 @@ package app.crm.services;
 import app.crm.entities.PermScope;
 import app.crm.entities.Record;
 import app.crm.exceptions.ApiException;
-import app.crm.exceptions.NotFoundException;
-import app.crm.exceptions.RbacDeniedException;
 import app.crm.repositories.RecordRepository;
 import app.crm.security.Actor;
 import app.crm.security.PermAction;
@@ -35,8 +33,8 @@ public class RecordPurgeService {
         // cestino non per questo può distruggere i record
         PermScope scope = recordAccess.authorize(actor, key, PermAction.WRITE);
         Record r = recordsService.trash(actor, key).stream().filter(x -> x.getId().equals(id)).findFirst()
-                .orElseThrow(() -> new NotFoundException("Record non nel cestino"));
-        if (!RecordAccessService.inScope(actor, scope, r)) throw new RbacDeniedException("Puoi eliminare solo i tuoi record");
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "RECORD_NOT_IN_TRASH"));
+        recordAccess.assertRemovable(actor, scope, r);
         for (RecordOwnedData data : owned) {
             data.refusePurge(id).ifPresent(code -> { throw new ApiException(HttpStatus.BAD_REQUEST, code); });
         }

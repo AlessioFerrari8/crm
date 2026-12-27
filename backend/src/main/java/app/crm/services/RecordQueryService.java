@@ -2,7 +2,6 @@ package app.crm.services;
 
 import app.crm.dtos.QueryRecordsDto;
 import app.crm.entities.ObjectType;
-import app.crm.entities.PermScope;
 import app.crm.entities.Record;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -11,7 +10,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,7 +31,10 @@ public class RecordQueryService {
     public record QueryResult(List<Record> items, long total, int page, int pageSize) {
     }
 
-    public QueryResult query(ObjectType obj, QueryRecordsDto q, PermScope scope, UUID ownerScopeId) {
+    public record DuplicatePair(UUID leftId, UUID rightId, double score) {
+    }
+
+    public QueryResult query(ObjectType obj, QueryRecordsDto q, ScopeFilter scope) {
         int page = (q.getPage() != null && q.getPage() > 0) ? q.getPage() : 1;
         int pageSize = (q.getPageSize() != null) ? Math.clamp(q.getPageSize(), 1, 200) : 50;
 
@@ -46,10 +50,7 @@ public class RecordQueryService {
             where.append(" AND title ILIKE ? ESCAPE '\\'");
             params.add("%" + escapeLike(q.getQ()) + "%");
         }
-        if (scope == PermScope.OWN && ownerScopeId != null) {
-            where.append(" AND owner_id = ?");
-            params.add(ownerScopeId);
-        }
+        where.append(" AND ").append(scope.toSql("record", params));
         String advanced = filterCompiler.compileWhere(q.getFilter(), obj, params);
         if (advanced != null && !advanced.isBlank()) {
             where.append(" AND ").append(advanced);
@@ -63,10 +64,7 @@ public class RecordQueryService {
         selectParams.add(pageSize);
         selectParams.add((long) (page - 1) * pageSize);
 
-        Query selectQuery = entityManager.createNativeQuery(selectSql, Record.class);
-        bindParams(selectQuery, selectParams);
-        @SuppressWarnings("unchecked")
-        List<Record> items = selectQuery.getResultList();
+        List<Record> items = records(selectSql, selectParams);
 
         String countSql = "SELECT COUNT(*) FROM record WHERE " + whereClause;
         Query countQuery = entityManager.createNativeQuery(countSql);
@@ -74,6 +72,56 @@ public class RecordQueryService {
         long total = ((Number) countQuery.getSingleResult()).longValue();
 
         return new QueryResult(items, total, page, pageSize);
+    }
+
+    // cestino: gli ultimi eliminati del tipo
+    public List<Record> trash(UUID objectTypeId, ScopeFilter scope) {
+        List<Object> params = new ArrayList<>(List.of(objectTypeId));
+        return records("SELECT r.* FROM record r WHERE r.object_type_id = ? AND r.is_deleted = true AND " + scope.toSql("r", params)
+                + " ORDER BY r.updated_at DESC LIMIT 50", params);
+    }
+
+    // full-text sui valori del jsonb più il titolo, già filtrata per permessi: per ogni regola di visibilità, i tipi a cui si
+    // applica. La stessa espressione dell'indice idx_record_data_fts (IndexRunner), o l'indice non viene usato
+    public List<Record> search(String text, Map<ScopeFilter, List<UUID>> types) {
+        List<Object> params = new ArrayList<>();
+        List<String> visible = new ArrayList<>();
+        types.forEach((scope, ids) -> {
+            params.addAll(ids);
+            visible.add("(r.object_type_id IN (" + String.join(", ", Collections.nCopies(ids.size(), "?")) + ") AND "
+                    + scope.toSql("r", params) + ")");
+        });
+        params.addAll(List.of(text, text, text));
+        return records("SELECT r.* FROM record r WHERE r.is_deleted = false AND (" + String.join(" OR ", visible) + ") "
+                + "AND (to_tsvector('italian', r.data) @@ plainto_tsquery('italian', ?) OR r.title ILIKE concat('%', ?, '%')) "
+                + "ORDER BY ts_rank(to_tsvector('italian', r.data), plainto_tsquery('italian', ?)) DESC, r.updated_at DESC "
+                + "LIMIT 30", params);
+    }
+
+    // coppie di record dello stesso tipo con titoli simili. similarity() è di pg_trgm; 0.6 è una soglia prudente (0.3 troppo,
+    // 0.8 quasi niente). r1.id < r2.id evita di restituire la stessa coppia due volte a specchio. % è lo stesso confronto
+    // fermo a 0.3, ma passa dall'indice trigram: senza, ogni titolo si confronta con tutti gli altri
+    public List<DuplicatePair> duplicates(UUID objectTypeId, double threshold, ScopeFilter scope) {
+        List<Object> params = new ArrayList<>(List.of(objectTypeId));
+        // lo scope sta qui perché dopo il limit taglierebbe le coppie giuste
+        String visible = scope.toSql("r1", params) + " AND " + scope.toSql("r2", params);
+        params.add(threshold);
+        Query query = entityManager.createNativeQuery("SELECT r1.id, r2.id, similarity(r1.title, r2.title) AS score "
+                + "FROM record r1 JOIN record r2 ON r1.object_type_id = r2.object_type_id AND r1.id < r2.id "
+                + "WHERE r1.object_type_id = ? AND r1.is_deleted = false AND r2.is_deleted = false AND " + visible
+                + " AND r1.title % r2.title AND similarity(r1.title, r2.title) > ? ORDER BY score DESC LIMIT 200");
+        bindParams(query, params);
+        query.setHint("jakarta.persistence.query.timeout", 10_000);
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = query.getResultList();
+        return rows.stream().map(r -> new DuplicatePair((UUID) r[0], (UUID) r[1], ((Number) r[2]).doubleValue())).toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Record> records(String sql, List<Object> params) {
+        Query query = entityManager.createNativeQuery(sql, Record.class);
+        bindParams(query, params);
+        return query.getResultList();
     }
 
     // esiste un altro record (non cancellato) dello stesso tipo con lo stesso valore per il

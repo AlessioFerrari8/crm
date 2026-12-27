@@ -46,7 +46,7 @@ class TagServiceTest {
     @BeforeEach
     void setUp() {
         tagService = new TagService(tagRepository, recordTagRepository, objectTypeRepository, rbacService,
-                new RecordAccessService(recordRepository, rbacService));
+                new RecordAccessService(recordRepository, rbacService, List.of()));
         ObjectType type = new ObjectType();
         type.setKey("ticket");
 

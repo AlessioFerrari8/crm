@@ -13,7 +13,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.QueryTimeoutException;
+import jakarta.persistence.QueryTimeoutException;
 
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +30,7 @@ import static org.mockito.Mockito.when;
 class DuplicateFinderServiceTest {
 
     @Mock private RecordRepository records;
+    @Mock private RecordQueryService queries;
     @Mock private ObjectTypeRepository types;
     @Mock private RecordAccessService recordAccess;
     @InjectMocks private DuplicateFinderService service;
@@ -41,6 +42,7 @@ class DuplicateFinderServiceTest {
     void setUp() {
         contact.setId(UUID.randomUUID());
         when(recordAccess.authorize(any(), eq("contact"), any())).thenReturn(PermScope.ALL);
+        when(recordAccess.scopeFilter(any(), any(), any())).thenReturn(ScopeFilter.ALL);
         when(types.findByKey("contact")).thenReturn(Optional.of(contact));
     }
 
@@ -49,12 +51,12 @@ class DuplicateFinderServiceTest {
     void la_soglia_non_scende_sotto_quella_dell_interfaccia() {
         service.find(actor, "contact", 0);
 
-        verify(records).findDuplicates(contact.getId(), 0.3, null);
+        verify(queries).duplicates(contact.getId(), 0.3, ScopeFilter.ALL);
     }
 
     @Test
     void una_ricerca_troppo_lunga_si_ferma_e_lo_dice() {
-        when(records.findDuplicates(any(), anyDouble(), any())).thenThrow(new QueryTimeoutException("canceling statement"));
+        when(queries.duplicates(any(), anyDouble(), any())).thenThrow(new QueryTimeoutException("canceling statement"));
 
         assertThatThrownBy(() -> service.find(actor, "contact", 0.6)).isInstanceOf(BadRequestException.class);
     }

@@ -63,7 +63,7 @@ class RecordPathsTest extends AbstractAuthzTest {
 
         mvc.perform(get("/api/records/{id}/notes", theirs.getId()).with(as(me))).andExpect(status().isNotFound());
         mvc.perform(json(post("/api/records/{id}/notes", theirs.getId()), "{\"body\":\"ciao\"}").with(as(me)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
         mvc.perform(json(post("/api/records/{id}/notes", mine.getId()), "{\"body\":\"ciao\"}").with(as(me)))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/records/{id}/notes", mine.getId()).with(as(me))).andExpect(jsonPath("$", hasSize(1)));
@@ -81,7 +81,7 @@ class RecordPathsTest extends AbstractAuthzTest {
         lead.setOwnerId(user().getId());
         records.save(lead);
         mvc.perform(delete("/api/records/{id}/notes/{note}", lead.getId(), note).with(csrf()).with(as(me)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
 
         lead.setOwnerId(me.getId());
         records.save(lead);
@@ -119,8 +119,8 @@ class RecordPathsTest extends AbstractAuthzTest {
         }
 
         mvc.perform(get("/api/records/{id}/tags", theirs.getId()).with(as(me))).andExpect(status().isNotFound());
-        mvc.perform(put("/api/records/{id}/tags/{tag}", theirs.getId(), tag.getId()).with(as(me))).andExpect(status().isForbidden());
-        mvc.perform(delete("/api/records/{id}/tags/{tag}", theirs.getId(), tag.getId()).with(as(me))).andExpect(status().isForbidden());
+        mvc.perform(put("/api/records/{id}/tags/{tag}", theirs.getId(), tag.getId()).with(as(me))).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/records/{id}/tags/{tag}", theirs.getId(), tag.getId()).with(as(me))).andExpect(status().isNotFound());
         mvc.perform(get("/api/tags/{id}/records", tag.getId()).with(as(me)))
                 .andExpect(jsonPath("$[*].id", containsInAnyOrder(mine.getId().toString())));
         mvc.perform(get("/api/records/tags").param("ids", mine.getId().toString(), theirs.getId().toString()).with(as(me)))
@@ -155,7 +155,7 @@ class RecordPathsTest extends AbstractAuthzTest {
         String plain = line.formatted("null", "null");
 
         mvc.perform(get("/api/records/{id}/lines", theirs.getId()).with(as(me))).andExpect(status().isNotFound());
-        mvc.perform(json(put("/api/records/{id}/lines", theirs.getId()), plain).with(as(me))).andExpect(status().isForbidden());
+        mvc.perform(json(put("/api/records/{id}/lines", theirs.getId()), plain).with(as(me))).andExpect(status().isNotFound());
         mvc.perform(json(put("/api/records/{id}/lines", lead.getId()), plain).with(as(me))).andExpect(status().isBadRequest());
         assertNull(reload(lead).getData().get("total"));
 

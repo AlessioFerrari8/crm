@@ -123,7 +123,7 @@ public class TimeService {
         PermScope scope = scope(actor, PermAction.READ);
         recordAccess.assertReadable(actor, recordId);
         // stessa regola di list(): con scope OWN il consuntivo degli altri non si vede
-        UUID onlyUser = RecordAccessService.ownerFilter(actor, scope);
+        UUID onlyUser = scope == PermScope.OWN ? actor.id() : null;
         return timeEntryRepository.summary(recordId).stream()
                 .filter(row -> onlyUser == null || onlyUser.equals(row.getUserId()))
                 .toList();

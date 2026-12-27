@@ -37,7 +37,7 @@ public class TodayParts {
         return parts;
     }
 
-    // gli eventi miei o di nessuno (prenotazioni). Quelli che ripetono una mia attività, stesso titolo e stessa ora,
+    // gli eventi miei, assegnati a me o di nessuno (prenotazioni). Quelli che ripetono una mia attività, stesso titolo e stessa ora,
     // sono già in elenco come attività
     public Optional<TodayQuery.Part> events(Actor actor, String at, String when, Map<String, Object> params) {
         return scope.read(actor, "calendar_event").map(type -> {
@@ -47,7 +47,7 @@ public class TodayParts {
                         + "AND t.is_deleted = false AND t.title = r.title AND t.data->>'dueDate' = r.data->>'start')";
             }).orElse("");
             return new TodayQuery.Part(type, at, "CAST(NULL AS numeric)", "r.data->>'location'",
-                    "(r.owner_id = :me OR r.owner_id IS NULL) AND (" + when + ")" + mirrored);
+                    "(r.owner_id = :me OR r.owner_id IS NULL OR r.data->>'assignee' = :meText) AND (" + when + ")" + mirrored);
         });
     }
 }

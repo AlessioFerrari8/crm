@@ -87,7 +87,7 @@ class LinkAccessTest extends AbstractAuthzTest {
         trashed.setDeleted(true);
         records.save(trashed);
 
-        connect(me, theirs, company.getId(), "related").andExpect(status().isForbidden());
+        connect(me, theirs, company.getId(), "related").andExpect(status().isNotFound());
         connect(me, mine, theirs.getId(), "related").andExpect(status().isNotFound());
         connect(me, mine, product.getId(), "related").andExpect(status().isForbidden());
         connect(me, mine, trashed.getId(), "related").andExpect(status().isNotFound());
@@ -114,7 +114,7 @@ class LinkAccessTest extends AbstractAuthzTest {
         RecordLink link = link(lead, record("lead", me, "name", "Altro mio"), "related");
 
         mvc.perform(delete("/api/records/{id}/links/{link}", lead.getId(), link.getId()).with(as(user(own))))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
         assertTrue(links.existsById(link.getId()));
         mvc.perform(delete("/api/records/{id}/links/{link}", lead.getId(), link.getId()).with(as(me)))
                 .andExpect(status().isNoContent());

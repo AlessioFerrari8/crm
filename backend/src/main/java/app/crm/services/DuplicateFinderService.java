@@ -10,7 +10,7 @@ import app.crm.repositories.RecordRepository;
 import app.crm.security.Actor;
 import app.crm.security.PermAction;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.QueryTimeoutException;
+import jakarta.persistence.QueryTimeoutException;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -28,6 +28,7 @@ public class DuplicateFinderService {
     private static final double MIN_THRESHOLD = 0.3;
 
     private final RecordRepository recordRepository;
+    private final RecordQueryService recordQueryService;
     private final ObjectTypeRepository objectTypeRepository;
     private final RecordAccessService recordAccess;
 
@@ -38,24 +39,24 @@ public class DuplicateFinderService {
 
         // i titoli servono per la UI di confronto affiancato: una seconda lettura
         // in blocco invece di N query dentro il ciclo
-        List<RecordRepository.DuplicatePair> pairs;
+        List<RecordQueryService.DuplicatePair> pairs;
         try {
-            pairs = recordRepository.findDuplicates(type.getId(), Math.max(MIN_THRESHOLD, threshold),
-                    RecordAccessService.ownerFilter(actor, scope));
+            pairs = recordQueryService.duplicates(type.getId(), Math.max(MIN_THRESHOLD, threshold),
+                    recordAccess.scopeFilter(actor, scope, objectKey));
         } catch (QueryTimeoutException e) {
             throw new BadRequestException("Ci sono troppi record da confrontare: prova con una somiglianza più alta");
         }
         var ids = pairs.stream()
-                .flatMap(p -> Stream.of(p.getLeftId(), p.getRightId())).distinct().toList();
+                .flatMap(p -> Stream.of(p.leftId(), p.rightId())).distinct().toList();
         Map<UUID, String> titles = new HashMap<>();
         recordRepository.findAllById(ids)
                 .forEach(r -> titles.put(r.getId(), r.getTitle() != null ? r.getTitle() : ""));
 
         return pairs.stream()
                 .map(p -> new DuplicateCandidateDto(
-                        p.getLeftId(), titles.get(p.getLeftId()),
-                        p.getRightId(), titles.get(p.getRightId()),
-                        p.getScore()))
+                        p.leftId(), titles.get(p.leftId()),
+                        p.rightId(), titles.get(p.rightId()),
+                        p.score()))
                 .toList();
 
     }

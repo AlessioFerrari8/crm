@@ -5,6 +5,7 @@ import app.crm.entities.Record;
 import app.crm.exceptions.BadRequestException;
 import app.crm.repositories.RecordRepository;
 import app.crm.security.Actor;
+import app.crm.security.PermAction;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +45,9 @@ public class MergeService {
         recordRepository.lockAll(List.of(winnerId, loserId));
         Record winner = load(actor, winnerId);
         Record loser = load(actor, loserId);
+        // il perdente finisce nel cestino: serve poterlo eliminare
+        String key = loser.getObjectType().getKey();
+        recordAccess.assertRemovable(actor, recordAccess.authorize(actor, key, PermAction.WRITE), loser);
 
         if (!winner.getObjectType().getId().equals(loser.getObjectType().getId())) {
             throw new BadRequestException("Records of different types cannot be merged");
@@ -66,8 +70,8 @@ public class MergeService {
         Set<String> writable = winner.getObjectType().getFields().stream()
                 .filter(f -> !f.isReadonly()).map(FieldDef::getKey).collect(Collectors.toSet());
         Map<String, Object> chosen = new LinkedHashMap<>();
-        for (String key : fieldsFromLoser == null ? List.<String>of() : fieldsFromLoser) {
-            if (writable.contains(key) && loserData.containsKey(key)) chosen.put(key, loserData.get(key));
+        for (String field : fieldsFromLoser == null ? List.<String>of() : fieldsFromLoser) {
+            if (writable.contains(field) && loserData.containsKey(field)) chosen.put(field, loserData.get(field));
         }
         recordWriter.update(actor, winner, chosen, quiet);
 
@@ -77,7 +81,7 @@ public class MergeService {
         return winner;
     }
 
-    // unire vuol dire modificare il vincitore e cestinare il perdente: su entrambi valgono le stesse regole di una modifica
+    // unire vuol dire modificare il vincitore e cestinare il perdente: su entrambi valgono almeno le regole di una modifica
     private Record load(Actor actor, UUID id) {
         Record record = recordAccess.assertWritable(actor, id);
         documentLockGuard.assertUnlocked(record);

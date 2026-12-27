@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import app.crm.exceptions.RbacDeniedException;
+import app.crm.exceptions.ApiException;
 import app.crm.exceptions.RecordValidationException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -77,7 +77,7 @@ class RecordsServiceTest {
 
     @BeforeEach
     void setUp() {
-        RecordAccessService recordAccess = new RecordAccessService(recordRepository, rbacService);
+        RecordAccessService recordAccess = new RecordAccessService(recordRepository, rbacService, List.of());
         RecordWriter writer = new RecordWriter(recordRepository, recordLinkRepository, new RecordValidator(), recordQueryService,
                 auditService, events, documentNumberService, documentLockGuard, recordAccess,
                 new StaticListableBeanFactory().getBeanProvider(RecordHook.class));
@@ -185,7 +185,7 @@ class RecordsServiceTest {
         when(rbacService.resolve(any(), any(), any())).thenReturn(new RbacService.Resolution(true, PermScope.OWN));
         when(recordRepository.findByIdAndIsDeletedFalse(existing.getId())).thenReturn(Optional.of(existing));
 
-        assertThrows(RbacDeniedException.class,
+        assertThrows(ApiException.class,
                 () -> service.remove(actor(actorId), "lead", existing.getId(), null));
         assertFalse(existing.isDeleted());
         verify(recordRepository, never()).save(any(Record.class));
@@ -437,8 +437,13 @@ class RecordsServiceTest {
         mine.setObjectType(objectType);
         mine.setOwnerId(actorId);
         mine.setData(Map.of());
-        when(recordRepository.findByIdInAndObjectType_IdAndOwnerIdAndIsDeletedFalse(ids, objectType.getId(), actorId))
-                .thenReturn(List.of(mine));
+        Record theirs = new Record();
+        theirs.setId(ids.get(1));
+        theirs.setObjectType(objectType);
+        theirs.setOwnerId(UUID.randomUUID());
+        theirs.setData(Map.of());
+        when(recordRepository.findByIdInAndObjectType_IdAndIsDeletedFalse(ids, objectType.getId()))
+                .thenReturn(List.of(mine, theirs));
 
         BulkRecordsRequest req = new BulkRecordsRequest();
         req.setIds(ids);
@@ -449,8 +454,7 @@ class RecordsServiceTest {
 
         assertEquals(1, result.affected());
 
-        // la guardia vera
-        verify(recordRepository, never()).findByIdInAndObjectType_IdAndIsDeletedFalse(any(), any());
+        assertEquals(Map.of(), theirs.getData());
     }
 
     @Test

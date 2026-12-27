@@ -10,6 +10,7 @@ import app.crm.entities.ObjectType;
 import app.crm.entities.Record;
 import app.crm.exceptions.BadRequestException;
 import app.crm.exceptions.NotFoundException;
+import app.crm.exceptions.ApiException;
 import app.crm.exceptions.RbacDeniedException;
 import app.crm.repositories.ApiKeyRepository;
 import app.crm.repositories.ObjectTypeRepository;
@@ -18,6 +19,7 @@ import app.crm.security.Actor;
 import app.crm.security.ActorType;
 import app.crm.security.PermAction;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 
@@ -161,7 +163,7 @@ public class McpTools {
     private String keyOf(UUID id) {
         return recordRepository.findByIdAndIsDeletedFalse(id)
                 .map(r -> r.getObjectType().getKey())
-                .orElseThrow(() -> new NotFoundException("Record non trovato"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "RECORD_NOT_FOUND"));
     }
 
     // solo le chiavi hanno questo limite: chi arriva col suo utente ha già gli stessi permessi dall'interfaccia

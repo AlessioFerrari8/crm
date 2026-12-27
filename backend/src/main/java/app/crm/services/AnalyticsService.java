@@ -53,7 +53,7 @@ public class AnalyticsService {
     public List<PipelinePoint> pipeline(Actor actor) {
         return scope.read(actor, "opportunity").map(type -> jdbc.query(
                 "SELECT coalesce(status, 'n/d') AS name, count(*) AS total FROM record r "
-                        + "WHERE object_type_id = :type AND is_deleted = false AND " + ownedBy(type)
+                        + "WHERE object_type_id = :type AND is_deleted = false AND " + type.condition("r", "owner")
                         + " GROUP BY 1 ORDER BY 1",
                 params(type), (rs, n) -> new PipelinePoint(rs.getString("name"), rs.getLong("total")))).orElse(List.of());
     }
@@ -69,7 +69,7 @@ public class AnalyticsService {
             Map<String, ActivityPoint> found = new HashMap<>();
             jdbc.query("SELECT to_char(created_at AT TIME ZONE :zone, 'YYYY-MM') AS month, count(*) AS total, "
                             + "count(*) FILTER (WHERE lower(status) IN ('done', 'completed', 'completato')) AS done "
-                            + "FROM record r WHERE object_type_id = :type AND is_deleted = false AND " + ownedBy(type)
+                            + "FROM record r WHERE object_type_id = :type AND is_deleted = false AND " + type.condition("r", "owner")
                             + " AND created_at >= :from GROUP BY 1",
                     params, rs -> {
                         String month = rs.getString("month");
@@ -82,10 +82,6 @@ public class AnalyticsService {
     private static List<String> lastMonths(ZonedDateTime now) {
         YearMonth current = YearMonth.from(now);
         return IntStream.range(0, MONTHS).mapToObj(i -> current.minusMonths(MONTHS - 1 - i).toString()).toList();
-    }
-
-    private static String ownedBy(TodayScope.Scoped type) {
-        return type.owner() == null ? "TRUE" : "owner_id = :owner";
     }
 
     private static Map<String, Object> params(TodayScope.Scoped type) {

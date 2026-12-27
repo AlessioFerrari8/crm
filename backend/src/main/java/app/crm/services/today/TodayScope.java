@@ -1,11 +1,12 @@
 package app.crm.services.today;
 
 import app.crm.entities.ObjectType;
-import app.crm.entities.PermScope;
 import app.crm.repositories.ObjectTypeRepository;
 import app.crm.security.Actor;
 import app.crm.security.PermAction;
 import app.crm.services.RbacService;
+import app.crm.services.RecordAccessService;
+import app.crm.services.ScopeFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -19,17 +20,18 @@ public class TodayScope {
 
     private final ObjectTypeRepository objectTypeRepository;
     private final RbacService rbacService;
+    private final RecordAccessService recordAccess;
 
-    // owner: a chi limitare le righe, null = nessun limite
-    public record Scoped(UUID typeId, String key, UUID owner) {
+    public record Scoped(UUID typeId, String key, ScopeFilter filter) {
 
-        // `owner` come nome del parametro deve essere unico nella query: lo dà chi chiama
-        String condition(String alias, String param) {
-            return owner == null ? "TRUE" : alias + ".owner_id = :" + param;
+        // il valore del parametro di condition, null = nessun limite e nessun parametro
+        public UUID owner() {
+            return filter.ownerId();
         }
 
-        boolean covers(UUID ownerId) {
-            return owner == null || owner.equals(ownerId);
+        // `param` deve essere unico nella query: lo dà chi chiama
+        public String condition(String alias, String param) {
+            return filter.toSql(alias, param);
         }
     }
 
@@ -49,6 +51,6 @@ public class TodayScope {
         }
         return objectTypeRepository.findByKey(key)
                 .filter(ObjectType::isEnabled)
-                .map(type -> new Scoped(type.getId(), key, resolution.scope() == PermScope.OWN ? actor.id() : null));
+                .map(type -> new Scoped(type.getId(), key, recordAccess.scopeFilter(actor, resolution.scope(), key)));
     }
 }

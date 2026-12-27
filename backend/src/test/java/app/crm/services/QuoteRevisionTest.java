@@ -7,7 +7,7 @@ import app.crm.entities.Record;
 import app.crm.exceptions.ApiException;
 import app.crm.exceptions.BadRequestException;
 import app.crm.exceptions.NotFoundException;
-import app.crm.exceptions.RbacDeniedException;
+import app.crm.exceptions.ApiException;
 import app.crm.repositories.DocumentLineRepository;
 import app.crm.repositories.ObjectTypeRepository;
 import app.crm.repositories.RecordLinkRepository;
@@ -137,8 +137,8 @@ class QuoteRevisionTest extends AbstractIntegrationTest {
         Record parent = quote(actor("owner"), "T-4");
         Actor viewer = actor("viewer");
 
-        assertThrows(RbacDeniedException.class, () -> revisions.revise(viewer, parent.getId()));
-        assertThrows(RbacDeniedException.class, () -> acceptance.createLink(viewer, parent.getId()));
+        assertThrows(ApiException.class, () -> revisions.revise(viewer, parent.getId()));
+        assertThrows(ApiException.class, () -> acceptance.createLink(viewer, parent.getId()));
     }
 
     @Test

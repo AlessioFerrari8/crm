@@ -51,8 +51,8 @@ class MergeAccessTest extends AbstractAuthzTest {
         Record second = record("contact", me, "firstName", "Mia 2", "type", "private");
         Record theirs = record("contact", user(), "firstName", "Altrui", "type", "private", "phone", "045 1");
 
-        assertEquals(403, merge(me, mine, theirs, "[\"phone\"]").getStatus());
-        assertEquals(403, merge(me, theirs, mine, "[]").getStatus());
+        assertEquals(404, merge(me, mine, theirs, "[\"phone\"]").getStatus());
+        assertEquals(404, merge(me, theirs, mine, "[]").getStatus());
         assertFalse(reload(theirs).isDeleted());
         assertFalse(reload(mine).isDeleted());
         assertEquals(200, merge(me, mine, second, "[]").getStatus());
@@ -140,7 +140,8 @@ class MergeAccessTest extends AbstractAuthzTest {
         try {
             mergeService.merge(actor, winner.getId(), loser.getId(), List.of());
             return true;
-        } catch (app.crm.exceptions.NotFoundException e) {
+        } catch (app.crm.exceptions.ApiException e) {
+            assertEquals("RECORD_NOT_FOUND", e.getCode());
             return false;
         }
     }
