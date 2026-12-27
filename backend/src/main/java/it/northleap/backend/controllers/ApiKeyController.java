@@ -3,6 +3,8 @@ package it.northleap.backend.controllers;
 import it.northleap.backend.dtos.ApiKeyCreatedResponse;
 import it.northleap.backend.dtos.ApiKeySummary;
 import it.northleap.backend.dtos.CreateApiKeyDto;
+import it.northleap.backend.security.Actor;
+import it.northleap.backend.security.CurrentActor;
 import it.northleap.backend.security.PermAction;
 import it.northleap.backend.security.RequirePerm;
 import it.northleap.backend.services.ApiKeyService;
@@ -30,14 +32,14 @@ public class ApiKeyController {
 
     @PostMapping
     @RequirePerm(resource = "apikey", action = PermAction.WRITE)
-    public ResponseEntity<ApiKeyCreatedResponse> create(@Valid @RequestBody CreateApiKeyDto dto) {
-        return ResponseEntity.ok(apiKeyService.create(dto));
+    public ResponseEntity<ApiKeyCreatedResponse> create(@CurrentActor Actor actor, @Valid @RequestBody CreateApiKeyDto dto) {
+        return ResponseEntity.ok(apiKeyService.create(actor, dto));
     }
 
     @DeleteMapping("/{id}")
     @RequirePerm(resource = "apikey", action = PermAction.WRITE)
-    public ResponseEntity<Void> revoke(@PathVariable UUID id) {
-        apiKeyService.revoke(id);
+    public ResponseEntity<Void> revoke(@CurrentActor Actor actor, @PathVariable UUID id) {
+        apiKeyService.revoke(actor, id);
         return ResponseEntity.noContent().build();
     }
 }

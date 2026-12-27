@@ -13,6 +13,7 @@ import it.northleap.backend.repositories.InviteRepository;
 import it.northleap.backend.repositories.PermissionRepository;
 import it.northleap.backend.repositories.RoleRepository;
 import it.northleap.backend.repositories.UserRoleRepository;
+import it.northleap.backend.security.Actor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +35,7 @@ public class RolesService {
     private final UserRoleRepository userRoleRepository;
     private final InviteRepository inviteRepository;
     private final ApiKeyRepository apiKeyRepository;
+    private final RoleGuard roleGuard;
 
     public List<RoleResponse> list() {
         List<Role> roles = roleRepository.findAll();
@@ -47,7 +49,8 @@ public class RolesService {
     }
 
     @Transactional
-    public RoleResponse create(CreateRoleDto dto) {
+    public RoleResponse create(Actor actor, CreateRoleDto dto) {
+        roleGuard.assertPerson(actor);
         if (roleRepository.findByKey(dto.getKey()).isPresent()) {
             throw new BadRequestException("Ruolo già esistente");
         }
@@ -61,7 +64,8 @@ public class RolesService {
 
     // upsert per (role, resource): aggiorna la riga se esiste, altrimenti la crea
     @Transactional
-    public RoleResponse setPermissions(UUID roleId, SetPermissionsDto dto) {
+    public RoleResponse setPermissions(Actor actor, UUID roleId, SetPermissionsDto dto) {
+        roleGuard.assertPerson(actor);
         Role role = roleRepository.findById(roleId)
                 .orElseThrow(() -> new BadRequestException("Ruolo inesistente"));
         // hardening (deviazione voluta dal riferimento, che permette anche questo): i permessi di
@@ -71,6 +75,10 @@ public class RolesService {
         if (role.isSystem() && "owner".equals(role.getKey())) {
             throw new BadRequestException("I permessi del ruolo owner non sono modificabili");
         }
+        roleGuard.assertCanManage(actor, role);
+        // si controlla su righe staccate, prima di toccare quelle vere: chi modifica un ruolo che ha lui stesso si vedrebbe
+        // riconosciuto il permesso che si sta dando
+        roleGuard.assertHolds(actor, dto.getPermissions().stream().map(RolesService::requested).toList());
         for (PermissionItemDto item : dto.getPermissions()) {
             Permission perm = permissionRepository.findByRole_IdAndResource(roleId, item.getResource())
                     .orElseGet(() -> {
@@ -88,13 +96,25 @@ public class RolesService {
         return toResponse(role, permissionRepository.findByRole_Id(roleId));
     }
 
+    private static Permission requested(PermissionItemDto item) {
+        Permission p = new Permission();
+        p.setResource(item.getResource());
+        p.setCanRead(item.isCanRead());
+        p.setCanWrite(item.isCanWrite());
+        p.setCanExecute(item.isCanExecute());
+        p.setScope(item.getScope() != null ? item.getScope() : PermScope.ALL);
+        return p;
+    }
+
     @Transactional
-    public void remove(UUID roleId) {
+    public void remove(Actor actor, UUID roleId) {
+        roleGuard.assertPerson(actor);
         Role role = roleRepository.findById(roleId)
                 .orElseThrow(() -> new BadRequestException("Ruolo inesistente"));
         if (role.isSystem()) {
             throw new BadRequestException("Ruolo di sistema non eliminabile");
         }
+        roleGuard.assertCanManage(actor, role);
         // UserRole/Invite/ApiKey hanno FK verso Role: senza questi guard la delete violerebbe il
         // vincolo e uscirebbe un 500 generico invece di un errore leggibile
         if (userRoleRepository.existsByRole_Id(roleId)) {

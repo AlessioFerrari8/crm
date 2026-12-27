@@ -7,6 +7,7 @@ import it.northleap.backend.entities.Invite;
 import it.northleap.backend.entities.Role;
 import it.northleap.backend.entities.Session;
 import it.northleap.backend.entities.User;
+import it.northleap.backend.entities.UserRole;
 import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.repositories.InviteRepository;
 import it.northleap.backend.repositories.RoleRepository;
@@ -60,6 +61,8 @@ class UserServiceTest {
     private AuditService auditService;
     @Mock
     private EmailService emailService;
+    @Mock
+    private RoleGuard roleGuard;
 
     private UserService service;
     private Actor actor;
@@ -67,7 +70,7 @@ class UserServiceTest {
     @BeforeEach
     void setUp() {
         service = new UserService(userRepository, roleRepository, inviteRepository, userRoleRepository,
-                sessionRepository, passwordEncoder, auditService, emailService, new AttemptGuard());
+                sessionRepository, passwordEncoder, auditService, emailService, new AttemptGuard(), roleGuard);
         // frontendBaseUrl e' iniettato con @Value: in un test Mockito puro resterebbe null e il
         // link finirebbe "null/invite?token=..."
         ReflectionTestUtils.setField(service, "frontendBaseUrl", "http://localhost:4200");
@@ -94,7 +97,7 @@ class UserServiceTest {
     @Test
     void inviteRejectsExistingEmail() {
         when(roleRepository.findByKey("agent")).thenReturn(Optional.of(role("agent")));
-        when(userRepository.existsByEmail("dup@test.com")).thenReturn(true);
+        when(userRepository.existsByEmailIgnoreCase("dup@test.com")).thenReturn(true);
 
         InviteUserDto dto = new InviteUserDto();
         dto.setEmail("dup@test.com");
@@ -106,7 +109,7 @@ class UserServiceTest {
     @Test
     void inviteSavesHashedTokenNotRawToken() {
         when(roleRepository.findByKey("agent")).thenReturn(Optional.of(role("agent")));
-        when(userRepository.existsByEmail("new@test.com")).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCase("new@test.com")).thenReturn(false);
         lenient().when(userRepository.getReferenceById(actor.id())).thenReturn(new User());
 
         InviteUserDto dto = new InviteUserDto();
@@ -123,7 +126,7 @@ class UserServiceTest {
     @Test
     void inviteSendsEmailWithTheActivationLinkWhenMailIsConfigured() {
         when(roleRepository.findByKey("agent")).thenReturn(Optional.of(role("agent")));
-        when(userRepository.existsByEmail("new@test.com")).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCase("new@test.com")).thenReturn(false);
         lenient().when(userRepository.getReferenceById(actor.id())).thenReturn(new User());
         when(emailService.isConfigured()).thenReturn(true);
 
@@ -143,7 +146,7 @@ class UserServiceTest {
     @Test
     void inviteStillSucceedsWhenMailIsNotConfigured() {
         when(roleRepository.findByKey("agent")).thenReturn(Optional.of(role("agent")));
-        when(userRepository.existsByEmail("new@test.com")).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCase("new@test.com")).thenReturn(false);
         lenient().when(userRepository.getReferenceById(actor.id())).thenReturn(new User());
         when(emailService.isConfigured()).thenReturn(false);
 
@@ -218,7 +221,7 @@ class UserServiceTest {
         var result = service.accept(dto);
 
         assertEquals("x@test.com", result.email());
-        verify(userRepository).save(any(User.class));
+        verify(userRepository).saveAndFlush(any(User.class));
         var urCaptor = org.mockito.ArgumentCaptor.forClass(it.northleap.backend.entities.UserRole.class);
         verify(userRoleRepository).save(urCaptor.capture());
         assertEquals(agentRole, urCaptor.getValue().getRole());
@@ -232,13 +235,17 @@ class UserServiceTest {
         user.setId(userId);
         when(userRepository.findForUpdate(userId)).thenReturn(Optional.of(user));
         when(roleRepository.findByKey("manager")).thenReturn(Optional.of(role("manager")));
+        UserRole old = new UserRole();
+        old.setRole(role("agent"));
+        when(userRoleRepository.findByUser_Id(userId)).thenReturn(List.of(old));
 
         UpdateUserDto dto = new UpdateUserDto();
         dto.setRoleKeys(List.of("manager"));
-        service.update(userId, dto);
+        service.update(actor, userId, dto);
 
-        verify(userRoleRepository).deleteByUser_Id(userId);
+        verify(userRoleRepository).deleteAll(List.of(old));
         verify(userRoleRepository).save(any());
+        assertEquals(1, user.getTokenVersion());
     }
 
     @Test
@@ -250,9 +257,10 @@ class UserServiceTest {
 
         UpdateUserDto dto = new UpdateUserDto();
         dto.setName("Nuovo Nome");
-        service.update(userId, dto);
+        service.update(actor, userId, dto);
 
-        verify(userRoleRepository, never()).deleteByUser_Id(any());
+        verify(userRoleRepository, never()).save(any());
+        assertEquals(0, user.getTokenVersion());
         assertEquals("Nuovo Nome", user.getName());
     }
 
@@ -268,7 +276,7 @@ class UserServiceTest {
         Session s2 = new Session();
         when(sessionRepository.findByUser_IdAndRevokedAtIsNull(userId)).thenReturn(List.of(s1, s2));
 
-        service.deactivate(userId);
+        service.deactivate(actor, userId);
 
         assertEquals(false, user.isActive());
         assertNotNull(s1.getRevokedAt());

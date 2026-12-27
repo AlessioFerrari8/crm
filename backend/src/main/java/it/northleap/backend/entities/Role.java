@@ -35,7 +35,8 @@ public class Role {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof Role other)) return false;
-        return id != null && id.equals(other.id);
+        // getId e non il campo: su un proxy di Hibernate il campo è sempre null
+        return id != null && id.equals(other.getId());
     }
 
     @Override

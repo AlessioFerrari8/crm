@@ -25,6 +25,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import it.northleap.backend.exceptions.ErrorCodes;
 import it.northleap.backend.security.AttemptGuard;
 
@@ -53,6 +54,7 @@ public class UserService {
 
     private final EmailService emailService;
     private final AttemptGuard attemptGuard;
+    private final RoleGuard roleGuard;
 
     @Value("${app.frontend.base-url:http://localhost:4200}")
     private String frontendBaseUrl;
@@ -68,10 +70,12 @@ public class UserService {
 
     @Transactional
     public InviteCreatedResponse invite(Actor actor, InviteUserDto dto) {
+        roleGuard.assertPerson(actor);
         Role role = roleRepository.findByKey(dto.getRoleKey())
                 .orElseThrow(() -> new BadRequestException("Ruolo inesistente"));
-        String email = dto.getEmail().toLowerCase();
-        if (userRepository.existsByEmail(email)) {
+        roleGuard.assertCanManage(actor, role);
+        String email = dto.getEmail().trim().toLowerCase();
+        if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new BadRequestException("Utente già esistente", ErrorCodes.EMAIL_TAKEN);
         }
 
@@ -111,13 +115,23 @@ public class UserService {
             throw new BadRequestException("Invito non valido o scaduto", ErrorCodes.INVITE_INVALID);
         }
 
+        // fra l'invito e adesso l'account può essere nato da un altro invito o dalla registrazione
+        if (userRepository.existsByEmailIgnoreCase(invite.getEmail())) {
+            throw new BadRequestException("Utente già esistente", ErrorCodes.EMAIL_TAKEN);
+        }
+
         User user = new User();
         user.setEmail(invite.getEmail());
         user.setName(dto.getName());
         PasswordPolicy.assertValid(dto.getPassword());
         user.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
         user.setActive(true);
-        userRepository.save(user);
+        try {
+            userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            // lo stesso invito aperto due volte nello stesso istante: vince il primo
+            throw new BadRequestException("Utente già esistente", ErrorCodes.EMAIL_TAKEN);
+        }
 
         UserRole userRole = new UserRole();
         userRole.setId(new UserRoleId(user.getId(), invite.getRole().getId()));
@@ -132,49 +146,71 @@ public class UserService {
     }
 
     @Transactional
-    public void update(UUID id, UpdateUserDto dto) {
-        User user = userRepository.findForUpdate(id)
-                .orElseThrow(() -> new NotFoundException("Utente non trovato"));
+    public void update(Actor actor, UUID id, UpdateUserDto dto) {
+        User user = manageable(actor, id);
 
-        // i token emessi prima di una disattivazione o di un cambio di ruolo smettono di valere subito, non fra 15 minuti
-        if (dto.getRoleKeys() != null || Boolean.FALSE.equals(dto.getIsActive())) {
-            user.revokeTokens();
-        }
         if (dto.getRoleKeys() != null) {
-            List<Role> roles = dto.getRoleKeys().stream()
-                    .map(key -> roleRepository.findByKey(key)
-                            .orElseThrow(() -> new BadRequestException("Ruolo inesistente: " + key)))
-                    .toList();
-            userRoleRepository.deleteByUser_Id(id);
-            for (Role role : roles) {
-                UserRole ur = new UserRole();
-                ur.setId(new UserRoleId(id, role.getId()));
-                ur.setUser(user);
-                ur.setRole(role);
-                userRoleRepository.save(ur);
-            }
+            replaceRoles(actor, user, dto.getRoleKeys());
         }
         if (dto.getName() != null) {
             user.setName(dto.getName());
         }
         if (dto.getIsActive() != null) {
-            user.setActive(dto.getIsActive());
+            setActive(user, dto.getIsActive());
         }
         userRepository.save(user);
-        if (!user.isActive()) {
-            revokeActiveSessions(id);
+    }
+
+    private User manageable(Actor actor, UUID id) {
+        roleGuard.assertPerson(actor);
+        User user = userRepository.findForUpdate(id)
+                .orElseThrow(() -> new NotFoundException("Utente non trovato"));
+        roleGuard.assertCanManage(actor, user);
+        return user;
+    }
+
+    // solo le differenze: il frontend rimanda tutti i ruoli anche quando ne cambia uno, e chi non ne cambia nessuno non
+    // deve perdere la sessione
+    private void replaceRoles(Actor actor, User user, List<String> roleKeys) {
+        List<Role> wanted = roleKeys.stream().distinct()
+                .map(key -> roleRepository.findByKey(key)
+                        .orElseThrow(() -> new BadRequestException("Ruolo inesistente: " + key)))
+                .toList();
+        List<UserRole> current = userRoleRepository.findByUser_Id(user.getId());
+        List<UserRole> dropped = current.stream().filter(ur -> !wanted.contains(ur.getRole())).toList();
+        List<Role> added = wanted.stream().filter(r -> current.stream().noneMatch(ur -> ur.getRole().equals(r))).toList();
+        if (dropped.isEmpty() && added.isEmpty()) return;
+
+        added.forEach(role -> roleGuard.assertCanManage(actor, role));
+        if (!dropped.isEmpty() && wanted.stream().noneMatch(r -> "owner".equals(r.getKey()))) {
+            roleGuard.assertNotLastOwner(user);
         }
+        userRoleRepository.deleteAll(dropped);
+        for (Role role : added) {
+            UserRole ur = new UserRole();
+            ur.setId(new UserRoleId(user.getId(), role.getId()));
+            ur.setUser(user);
+            ur.setRole(role);
+            userRoleRepository.save(ur);
+        }
+        user.revokeTokens();
+    }
+
+    // chi viene disattivato esce subito: i token di accesso e le sessioni non aspettano la loro scadenza
+    private void setActive(User user, boolean active) {
+        if (!active) {
+            roleGuard.assertNotLastOwner(user);
+            user.revokeTokens();
+            revokeActiveSessions(user.getId());
+        }
+        user.setActive(active);
     }
 
     @Transactional
-    public void deactivate(UUID id) {
-        User user = userRepository.findForUpdate(id)
-                .orElseThrow(() -> new NotFoundException("Utente non trovato"));
-        user.setActive(false);
-        user.revokeTokens();
+    public void deactivate(Actor actor, UUID id) {
+        User user = manageable(actor, id);
+        setActive(user, false);
         userRepository.save(user);
-
-        revokeActiveSessions(id);
     }
 
     // reset password lato admin (non c'è flusso self-service "password dimenticata" via email in
@@ -182,8 +218,7 @@ public class UserService {
     // refresh token in mano a terzi smettono di valere subito.
     @Transactional
     public void resetPassword(Actor actor, UUID id, String newPassword) {
-        User user = userRepository.findForUpdate(id)
-                .orElseThrow(() -> new NotFoundException("Utente non trovato"));
+        User user = manageable(actor, id);
         PasswordPolicy.assertValid(newPassword);
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         user.revokeTokens();
