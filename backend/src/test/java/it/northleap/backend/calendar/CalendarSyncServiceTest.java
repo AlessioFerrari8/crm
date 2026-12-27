@@ -22,8 +22,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -50,9 +52,9 @@ class CalendarSyncServiceTest {
         account.setSyncToken("vecchio");
         User u = new User();
         u.setId(account.getUserId());
-        when(cipher.decrypt("cifrato")).thenReturn("token");
+        lenient().when(cipher.decrypt("cifrato")).thenReturn("token");
         when(userRepository.findById(account.getUserId())).thenReturn(Optional.of(u));
-        when(userRoleRepository.findByUser_Id(account.getUserId())).thenReturn(List.of());
+        lenient().when(userRoleRepository.findByUser_Id(account.getUserId())).thenReturn(List.of());
     }
 
     @Test
@@ -75,5 +77,16 @@ class CalendarSyncServiceTest {
                 assertThatThrownBy(() -> service.sync(account)).isInstanceOf(IllegalStateException.class));
 
         verify(google, times(2)).events(any(), any(), any(), any());
+    }
+
+    // chi è stato disattivato scriveva ancora nel CRM dal suo calendario
+    @Test
+    void il_calendario_di_un_utente_disattivato_non_si_legge() {
+        userRepository.findById(account.getUserId()).orElseThrow().setActive(false);
+        when(accounts.findByActiveTrue()).thenReturn(List.of(account));
+
+        service.syncAll();
+
+        verifyNoInteractions(google);
     }
 }

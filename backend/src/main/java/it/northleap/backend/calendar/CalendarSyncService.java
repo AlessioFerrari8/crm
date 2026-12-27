@@ -114,6 +114,8 @@ public class CalendarSyncService {
     @Scheduled(fixedDelayString = "${app.calendar.sync-delay-ms:900000}")
     public void syncAll() {
         for (CalendarAccount a : accounts.findByActiveTrue()) {
+            // chi non lavora più qui non scrive nel CRM dal suo calendario. Se torna attivo si riprende da dove si era
+            if (!userRepository.findById(a.getUserId()).map(User::isActive).orElse(false)) continue;
             try {
                 sync(a);
                 a.setLastError(null);
