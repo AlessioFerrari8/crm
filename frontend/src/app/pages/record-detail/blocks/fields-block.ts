@@ -9,6 +9,7 @@ import { FieldDef, FieldType } from '../../../models/object-type';
 import { I18nService } from '../../../services/i18n';
 
 const COMPUTED: FieldType[] = ['AUTONUMBER', 'FORMULA', 'ROLLUP'];
+const LINKS: FieldType[] = ['EMAIL', 'PHONE', 'URL', 'RELATION', 'FILE', 'IMAGE'];
 const WIDE: FieldType[] = ['LONGTEXT', 'RICHTEXT', 'JSON'];
 
 // I dati del record, divisi per sezione. Un clic su un valore lo modifica al suo posto; i campi vuoti stanno ripiegati
@@ -23,6 +24,9 @@ export class FieldsBlock {
   protected readonly labelOf = labelOf;
   private readonly destroyRef = inject(DestroyRef);
   readonly ctx = input.required<RecordContext>();
+
+  protected readonly editClass =
+    'ml-auto shrink-0 text-xs underline cursor-pointer text-base-content/70 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-lg:min-h-8';
 
   protected readonly showEmpty = signal(false);
   protected readonly editing = signal<string | null>(null);
@@ -48,6 +52,11 @@ export class FieldsBlock {
 
   protected wide(field: FieldDef): boolean {
     return WIDE.includes(field.type);
+  }
+
+  // toccarlo apre il link: per modificarlo ci vuole il pulsante
+  protected isLink(field: FieldDef): boolean {
+    return LINKS.includes(field.type);
   }
 
   protected canEdit(field: FieldDef): boolean {

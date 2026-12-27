@@ -6,7 +6,7 @@
               [value]="noteBody()" (input)="noteBody.set($any($event.target).value)"></textarea>
     <div class="flex flex-col gap-1 self-end">
       <!-- il portale clienti mostra solo le note marcate così: il default è no -->
-      <label class="flex items-center gap-1 text-xs"><input type="checkbox" class="checkbox checkbox-xs" [checked]="noteForCustomer()" (change)="noteForCustomer.set($any($event.target).checked)" /> {{ i18n.t('detail.visibleToCustomer') }}</label>
+      <label class="flex items-center gap-1 text-xs"><input type="checkbox" class="checkbox checkbox-xs rounded-sm" [checked]="noteForCustomer()" (change)="noteForCustomer.set($any($event.target).checked)" /> {{ i18n.t('detail.visibleToCustomer') }}</label>
       <button class="btn btn-sm max-lg:min-h-11 rounded-sm" [disabled]="!noteBody().trim() || noteSaving()" (click)="addNote()">{{ i18n.t('detail.noteAdd') }}</button>
     </div>
   </div>
@@ -20,7 +20,7 @@
           <div class="flex items-center gap-2 text-xs text-base-content/70 mb-1">
             <span class="font-medium text-base-content/80">{{ n.authorName }}</span>
             <span>{{ noteDate(n) }}</span>
-            @if (isMyNote(n)) {
+            @if (ctx().canWrite() && isMyNote(n)) {
               <button class="ml-auto p-0.5 text-base-content/60 hover:text-error" [title]="i18n.t('detail.deleteNoteTitle')"
                       (click)="deleteNote(n)">✕</button>
             }

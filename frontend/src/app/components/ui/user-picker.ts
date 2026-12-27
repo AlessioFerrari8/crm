@@ -9,7 +9,7 @@ import { UserDirectory } from '../../services/user-directory.service';
     @if (options(); as people) {
       <label class="flex items-center gap-1.5 text-xs text-base-content/60">
         @if (!full()) { {{ label() }} }
-        <select class="select rounded-sm" [class.select-xs]="!full()" [class.w-full]="full()" [attr.aria-label]="full() ? label() : null" [disabled]="disabled()" (change)="pick($any($event.target).value)">
+        <select class="select rounded-sm" [class.select-xs]="!full()" [class.w-full]="full()" [class.text-base-content]="full()" [attr.aria-label]="full() ? label() : null" [disabled]="disabled()" (change)="pick($any($event.target).value)">
           <option value="" [disabled]="empty() === null" [selected]="!value()">{{ empty() ?? '—' }}</option>
           @if (stray(); as name) {
             <option [value]="name" selected>{{ name }}</option>

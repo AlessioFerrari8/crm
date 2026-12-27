@@ -23,6 +23,7 @@ export class TagPicker {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly recordId = input.required<string>();
+  readonly readonly = input(false);
 
   protected readonly mine = signal<Tag[]>([]);
   protected readonly newName = signal('');

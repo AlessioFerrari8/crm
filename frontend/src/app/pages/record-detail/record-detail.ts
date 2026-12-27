@@ -62,7 +62,11 @@ export class RecordDetail {
   });
 
   private readonly blocks = computed(() => RECORD_BLOCKS.filter((b) => b.when(this.ctx)).sort((a, b) => a.order - b.order));
-  protected readonly main = computed(() => this.blocks().filter((b) => b.area === 'main'));
+  // un blocco largo divide la colonna principale: quelli prima stanno accanto ai blocchi di lato, gli altri sotto
+  private readonly inMain = computed(() => this.blocks().filter((b) => b.area === 'main'));
+  private readonly split = computed(() => this.inMain().findIndex((b) => b.wide));
+  protected readonly main = computed(() => (this.split() < 0 ? this.inMain() : this.inMain().slice(0, this.split())));
+  protected readonly below = computed(() => (this.split() < 0 ? [] : this.inMain().slice(this.split())));
   protected readonly aside = computed(() => this.blocks().filter((b) => b.area === 'aside'));
 
   protected readonly statusField = computed(() => this.ctx.type()?.fields.find((f) => f.type === 'STATUS') ?? null);

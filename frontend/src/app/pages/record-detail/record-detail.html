@@ -26,7 +26,7 @@
         }
       }
       <ui-user-picker [label]="i18n.t('detail.owner')" [value]="rec.ownerId" [disabled]="!ctx.editable()" (valueChange)="setOwner($event)" />
-      <app-tag-picker [recordId]="rec.id" />
+      <app-tag-picker [recordId]="rec.id" [readonly]="!ctx.canWrite()" />
     </div>
     @if (ctx.superseded()) {
       <p class="mt-3 rounded-sm border border-base-300 bg-base-200 px-3 py-2 text-sm" role="note">{{ i18n.t('error.quoteSuperseded') }}</p>
@@ -46,6 +46,9 @@
       }
     </div>
   </div>
+  @for (b of below(); track b.type) {
+    <app-record-block-outlet [block]="b" [ctx]="ctx" [class.lg:max-w-3xl]="!b.wide" />
+  }
 
   <app-drawer [open]="ctx.editing()" [title]="i18n.t('detail.editOf', { what: labelOf(ctx.type()) || i18n.t('list.recordFallback') })" (close)="ctx.editing.set(false)">
     @if (ctx.editing() && ctx.type(); as type) {

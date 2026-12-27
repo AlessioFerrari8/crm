@@ -13,6 +13,8 @@ export interface RecordBlock {
   area: 'main' | 'aside';
   // posto nella pagina, dall'alto
   order: number;
+  // largo quanto la pagina, sotto le due colonne: per una tabella che stretta non si legge
+  wide?: boolean;
   // letto dentro un computed: può usare i signal del contesto
   when(ctx: RecordContext): boolean;
   load(): Promise<Type<RecordBlockComponent>>;
@@ -45,6 +47,7 @@ export const RECORD_BLOCKS: RecordBlock[] = [
     // le righe solo sui documenti: sugli altri tipi la tabella non avrebbe senso
     type: 'lines',
     area: 'main',
+    wide: true,
     order: 40,
     when: (ctx) => DOCUMENT_KEYS.includes(ctx.objectKey()),
     load: () => import('../pages/record-detail/blocks/lines-block').then((m) => m.LinesBlock)

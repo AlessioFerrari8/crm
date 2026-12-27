@@ -13,11 +13,11 @@
                                 [objectKey]="ctx().objectKey()" [recordId]="ctx().recordId()" [submitting]="saving()"
                                 (save)="save(field, $event)" (cancel)="stop(field)" />
             } @else if (canEdit(field)) {
-              <!-- un clic sul valore lo modifica; dalla tastiera, e per chi non lo sa, c'è la parola -->
+              <!-- un clic sul valore lo modifica. Con la tastiera, e col dito dove il valore è un link, c'è la parola -->
               <div class="flex items-baseline gap-2 cursor-text rounded-sm min-h-6 max-lg:min-h-8" (click)="onValueClick(field, $event)">
                 <ui-field-value class="min-w-0 whitespace-pre-line" [field]="field" [value]="valueOf(field)" />
                 <button type="button" [id]="'edit-' + field.key" [attr.aria-label]="i18n.t('detail.editOf', { what: labelOf(field) })" (click)="editing.set(field.key)"
-                        class="ml-auto shrink-0 text-xs underline cursor-pointer text-base-content/70 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100">{{ i18n.t('common.edit') }}</button>
+                        [class]="editClass + (isLink(field) ? ' [@media(hover:none)]:opacity-100' : '')">{{ i18n.t('common.edit') }}</button>
               </div>
             } @else {
               <ui-field-value class="whitespace-pre-line" [field]="field" [value]="valueOf(field)" />

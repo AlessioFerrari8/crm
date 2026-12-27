@@ -8,7 +8,7 @@ import { RecordContext } from '../../../core/record-context';
   selector: 'app-lines-block',
   imports: [DocumentLines],
   template: `
-    <app-document-lines
+    <app-document-lines class="block mt-6"
       [documentId]="ctx().recordId()"
       [documentDiscount]="numberOf('discountTotal')"
       [shippingCost]="numberOf('shippingCost')"
