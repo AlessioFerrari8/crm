@@ -166,7 +166,7 @@ public class RecordsService {
                 .orElseThrow(() -> new NotFoundException("Record non trovato"));
 
         assertOwnership(scope, actor, existing, "Puoi modificare solo i tuoi record");
-        documentLockGuard.assertEditable(key, id);
+        documentLockGuard.assertUnlocked(existing);
 
         Map<String, Object> merged = new LinkedHashMap<>(existing.getData());
         merged.putAll(dto.getData());
@@ -206,7 +206,7 @@ public class RecordsService {
         // stessa enforcement OWN-scope di update()/bulk(): senza questo un attore con WRITE in
         // scope OWN poteva cancellare (soft-delete) record altrui — lo scope qui veniva ignorato
         assertOwnership(scope, actor, existing, "Puoi eliminare solo i tuoi record");
-        documentLockGuard.assertEditable(key, id);
+        documentLockGuard.assertUnlocked(existing);
 
         existing.setDeleted(true);
         recordRepository.save(existing);
@@ -235,7 +235,7 @@ public class RecordsService {
                 : recordRepository.findByIdInAndObjectType_IdAndIsDeletedFalse(ids, obj.getId());
 
         // anche in bulk: una sola fattura trasmessa blocca tutta l'operazione, meglio di un "fatto" parziale
-        records.forEach(r -> documentLockGuard.assertEditable(key, r.getId()));
+        records.forEach(r -> documentLockGuard.assertUnlocked(r));
 
         if (req.getAction() == BulkAction.DELETE) {
             records.forEach(r -> r.setDeleted(true));

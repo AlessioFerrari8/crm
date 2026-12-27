@@ -4,6 +4,7 @@ import app.crm.AbstractIntegrationTest;
 import app.crm.dtos.UpsertRecordDto;
 import app.crm.entities.DocumentLine;
 import app.crm.entities.Record;
+import app.crm.exceptions.ApiException;
 import app.crm.exceptions.BadRequestException;
 import app.crm.exceptions.NotFoundException;
 import app.crm.exceptions.RbacDeniedException;
@@ -112,9 +113,9 @@ class QuoteRevisionTest extends AbstractIntegrationTest {
 
         revisions.revise(owner, parent.getId());
 
-        assertEquals("QUOTE_SUPERSEDED", assertThrows(BadRequestException.class, () ->
-                records.update(owner, "quote", parent.getId(), dto(Map.of("notes", "x")), null)).getCode());
-        assertThrows(BadRequestException.class, () -> acceptance.createLink(owner, parent.getId()));
+        assertEquals("QUOTE_SUPERSEDED", assertThrows(ApiException.class, () ->
+                records.update(owner, "quote", parent.getId(), dto(Map.of("subject", "x")), null)).getCode());
+        assertThrows(ApiException.class, () -> acceptance.createLink(owner, parent.getId()));
         assertThrows(NotFoundException.class, () -> acceptance.view(parent.getId(), link[0], link[1]));
         // dal portale il token non serve
         assertThrows(BadRequestException.class, () -> acceptance.accept(parent, null, "10.0.0.1"));

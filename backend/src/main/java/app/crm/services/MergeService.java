@@ -188,7 +188,7 @@ public class MergeService {
     // unire vuol dire modificare il vincitore e cestinare il perdente: su entrambi valgono le stesse regole di una modifica
     private Record load(Actor actor, UUID id) {
         Record record = recordAccess.assertWritable(actor, id);
-        documentLockGuard.assertEditable(record.getObjectType().getKey(), id);
+        documentLockGuard.assertUnlocked(record);
         return record;
     }
 }

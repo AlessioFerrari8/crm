@@ -83,7 +83,7 @@ public class QuoteAcceptService {
     public String createLink(Actor actor, UUID quoteId) {
         Record quote = recordsService.findOne(actor, "quote", quoteId).record();
         recordAccess.assertWritable(actor, quoteId);
-        documentLockGuard.assertEditable("quote", quoteId);
+        documentLockGuard.assertUnlocked(quote);
         String token = CampaignService.randomToken();
         Map<String, Object> data = new LinkedHashMap<>(data(quote));
         data.put("acceptToken", token);

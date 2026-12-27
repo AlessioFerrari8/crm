@@ -53,7 +53,7 @@ public class DocumentLineService {
         }
 
         // le righe sono la fattura quanto la testata: bloccare solo RecordsService lascerebbe la porta aperta
-        documentLockGuard.assertEditable(document.getObjectType().getKey(), documentId);
+        documentLockGuard.assertUnlocked(document);
 
         // cancella e riscrive: il diff per riga costerebbe più codice di quanto valga
         // e le righe di un documento sono poche decine
