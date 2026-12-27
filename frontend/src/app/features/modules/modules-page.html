@@ -1,67 +1,76 @@
-<p class="mb-4 max-w-prose text-sm text-base-content/70">{{ i18n.t('modules.intro') }}</p>
-
-@if (failed()) {
-  <div class="mb-4 flex flex-wrap items-center gap-3 rounded-sm border border-base-300 p-3 text-sm" role="alert">
-    <span class="flex-1">{{ i18n.t('modules.loadFailed') }}</span>
-    <ui-button variant="ghost" [small]="true" (click)="retry()">{{ i18n.t('modules.retry') }}</ui-button>
+@if (simplifying()) {
+  <app-simplify (done)="simplified()" (cancel)="simplify(false)" />
+} @else {
+  <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <p class="max-w-prose flex-1 basis-72 text-sm text-base-content/70">{{ i18n.t('modules.intro') }}</p>
+    @if (canSimplify()) {
+      <ui-button variant="accent" [small]="true" (click)="simplify(true)">{{ i18n.t('simplify.action') }}</ui-button>
+    }
   </div>
-} @else if (!modules()) {
-  <div class="flex justify-center py-8"><ui-spinner /></div>
-}
 
-@for (g of groups(); track g.id) {
-  <section class="mb-5">
-    <h2 class="mb-1.5 text-sm font-semibold">{{ i18n.t(g.labelKey) }}</h2>
-    <ul class="divide-y divide-base-300 rounded-sm border border-base-300 bg-base-100">
-      @for (m of g.modules; track m.key) {
-        <li>
-          @if (m.alwaysOn) {
-            <div class="flex items-center gap-3 px-3 py-2.5">
-              <lucide-icon aria-hidden="true" [img]="iconOf(m)" [size]="18" class="shrink-0 text-base-content/60" />
-              <span class="min-w-0 flex-1">
-                <span class="block text-sm font-medium">{{ m.name }}</span>
-                <span class="block text-sm text-base-content/70">{{ m.description }}</span>
-              </span>
-              <span class="shrink-0 text-xs text-base-content/70">{{ i18n.t('modules.alwaysOn') }}</span>
-            </div>
-          } @else {
-            <label class="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-base-200/50">
-              <lucide-icon aria-hidden="true" [img]="iconOf(m)" [size]="18" class="shrink-0 text-base-content/60" />
-              <span class="min-w-0 flex-1">
-                <span class="block text-sm font-medium">{{ m.name }}</span>
-                <span class="block text-sm text-base-content/70" [id]="'about-' + m.key">{{ m.description }}</span>
-              </span>
-              <span aria-hidden="true" class="shrink-0 text-xs text-base-content/70 max-sm:hidden">{{ i18n.t(m.enabled ? 'modules.on' : 'modules.off') }}</span>
-              <input type="checkbox" role="switch" class="toggle toggle-primary toggle-sm shrink-0" [checked]="m.enabled" [attr.aria-label]="m.name"
-                     [attr.aria-describedby]="'about-' + m.key" [attr.aria-busy]="busy() === m.key" (click)="switchModule(m, $event)" />
+  @if (failed()) {
+    <div class="mb-4 flex flex-wrap items-center gap-3 rounded-sm border border-base-300 p-3 text-sm" role="alert">
+      <span class="flex-1">{{ i18n.t('modules.loadFailed') }}</span>
+      <ui-button variant="ghost" [small]="true" (click)="retry()">{{ i18n.t('modules.retry') }}</ui-button>
+    </div>
+  } @else if (!modules()) {
+    <div class="flex justify-center py-8"><ui-spinner /></div>
+  }
+
+  @for (g of groups(); track g.id) {
+    <section class="mb-5">
+      <h2 class="mb-1.5 text-sm font-semibold">{{ i18n.t(g.labelKey) }}</h2>
+      <ul class="divide-y divide-base-300 rounded-sm border border-base-300 bg-base-100">
+        @for (m of g.modules; track m.key) {
+          <li>
+            @if (m.alwaysOn) {
+              <div class="flex items-center gap-3 px-3 py-2.5">
+                <lucide-icon aria-hidden="true" [img]="iconOf(m)" [size]="18" class="shrink-0 text-base-content/60" />
+                <span class="min-w-0 flex-1">
+                  <span class="block text-sm font-medium">{{ m.name }}</span>
+                  <span class="block text-sm text-base-content/70">{{ m.description }}</span>
+                </span>
+                <span class="shrink-0 text-xs text-base-content/70">{{ i18n.t('modules.alwaysOn') }}</span>
+              </div>
+            } @else {
+              <label class="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-base-200/50">
+                <lucide-icon aria-hidden="true" [img]="iconOf(m)" [size]="18" class="shrink-0 text-base-content/60" />
+                <span class="min-w-0 flex-1">
+                  <span class="block text-sm font-medium">{{ m.name }}</span>
+                  <span class="block text-sm text-base-content/70" [id]="'about-' + m.key">{{ m.description }}</span>
+                </span>
+                <span aria-hidden="true" class="shrink-0 text-xs text-base-content/70 max-sm:hidden">{{ i18n.t(m.enabled ? 'modules.on' : 'modules.off') }}</span>
+                <input type="checkbox" role="switch" class="toggle toggle-primary toggle-sm shrink-0" [checked]="m.enabled" [attr.aria-label]="m.name"
+                       [attr.aria-describedby]="'about-' + m.key" [attr.aria-busy]="busy() === m.key" (click)="switchModule(m, $event)" />
+              </label>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (modules() && own().length > 0) {
+    <section class="mb-5">
+      <h2 class="mb-1.5 text-sm font-semibold">{{ i18n.t('modules.group.own') }}</h2>
+      <ul class="divide-y divide-base-300 rounded-sm border border-base-300 bg-base-100">
+        @for (t of own(); track t.key) {
+          <li>
+            <label class="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-base-200/50">
+              <lucide-icon aria-hidden="true" [img]="typeIcon(t)" [size]="18" class="shrink-0 text-base-content/60" />
+              <span class="min-w-0 flex-1 text-sm font-medium">{{ pluralOf(t) }}</span>
+              <span aria-hidden="true" class="shrink-0 text-xs text-base-content/70 max-sm:hidden">{{ i18n.t(t.enabled ? 'modules.on' : 'modules.off') }}</span>
+              <input type="checkbox" role="switch" class="toggle toggle-primary toggle-sm shrink-0" [checked]="t.enabled" [attr.aria-label]="pluralOf(t)"
+                     [attr.aria-busy]="busy() === t.key" (click)="switchType(t, $event)" />
             </label>
-          }
-        </li>
-      }
-    </ul>
-  </section>
-}
+          </li>
+        }
+      </ul>
+    </section>
+  }
 
-@if (modules() && own().length > 0) {
-  <section class="mb-5">
-    <h2 class="mb-1.5 text-sm font-semibold">{{ i18n.t('modules.group.own') }}</h2>
-    <ul class="divide-y divide-base-300 rounded-sm border border-base-300 bg-base-100">
-      @for (t of own(); track t.key) {
-        <li>
-          <label class="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-base-200/50">
-            <lucide-icon aria-hidden="true" [img]="typeIcon(t)" [size]="18" class="shrink-0 text-base-content/60" />
-            <span class="min-w-0 flex-1 text-sm font-medium">{{ pluralOf(t) }}</span>
-            <span aria-hidden="true" class="shrink-0 text-xs text-base-content/70 max-sm:hidden">{{ i18n.t(t.enabled ? 'modules.on' : 'modules.off') }}</span>
-            <input type="checkbox" role="switch" class="toggle toggle-primary toggle-sm shrink-0" [checked]="t.enabled" [attr.aria-label]="pluralOf(t)"
-                   [attr.aria-busy]="busy() === t.key" (click)="switchType(t, $event)" />
-          </label>
-        </li>
-      }
-    </ul>
-  </section>
+  <!-- lane: pacchetti -->
 }
-
-<!-- lane: pacchetti -->
 
 <!-- resta in vista finché non si cambia altro; su telefono sopra la barra in fondo -->
 <div role="status" class="sticky bottom-20 z-10 lg:bottom-4">
@@ -72,7 +81,7 @@
         <a class="btn btn-ghost btn-sm rounded-sm max-lg:min-h-11" [routerLink]="route">{{ i18n.t('modules.open') }}</a>
       }
       @if (n.undo; as undo) {
-        <ui-button variant="ghost" [small]="true" [loading]="busy() === 'undo'" (click)="undo()">{{ i18n.t('modules.undo') }}</ui-button>
+        <ui-button variant="ghost" [small]="true" [loading]="busy() === 'undo'" (click)="undo()">{{ n.undoLabel ?? i18n.t('modules.undo') }}</ui-button>
       }
     </div>
   }

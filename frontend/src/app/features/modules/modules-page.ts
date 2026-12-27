@@ -1,6 +1,6 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { catchError, combineLatest, map, Observable, of, startWith, Subject, switchMap } from 'rxjs';
 
@@ -15,9 +15,12 @@ import { SettingsPagesService } from '../../core/settings-pages';
 import { ObjectType } from '../../models/object-type';
 import { I18nService, TranslationKey } from '../../services/i18n';
 import { ObjectTypeService } from '../../services/object-type.service';
+import { AuthService } from '../../services/auth.service';
 import { RecordsService } from '../../services/records.service';
+import { SetupService } from '../setup/setup.service';
 import { AppModule, changed, dependents, ModuleChange, ModuleGroup } from './modules.models';
 import { ModulesService } from './modules.service';
+import { Simplify } from './simplify';
 
 const GROUPS: { id: ModuleGroup; labelKey: TranslationKey }[] = [
   { id: 'sales', labelKey: 'nav.group.sales' },
@@ -50,12 +53,13 @@ interface Notice {
   // il modulo o il tipo appena acceso, per "Apri"
   opened: string | null;
   undo: (() => void) | null;
+  undoLabel?: string;
 }
 
 // Impostazioni > Moduli: cosa usa l'azienda. Quello che è spento sparisce dal programma, i dati restano
 @Component({
   selector: 'app-modules-page',
-  imports: [LucideAngularModule, RouterLink, UiButton, UiModal, UiSpinner],
+  imports: [LucideAngularModule, RouterLink, Simplify, UiButton, UiModal, UiSpinner],
   templateUrl: './modules-page.html'
 })
 export class ModulesPage {
@@ -67,6 +71,10 @@ export class ModulesPage {
   private readonly nav = inject(NavService);
   private readonly settings = inject(SettingsPagesService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly setup = inject(SetupService);
+  private readonly user = inject(AuthService).user;
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly pluralOf = pluralOf;
   protected readonly iconOf = (m: AppModule) => resolveObjectIcon(ICON_OF[m.key]);
@@ -80,6 +88,15 @@ export class ModulesPage {
   protected readonly busy = signal<string | null>(null);
   protected readonly asking = signal<SwitchOff | null>(null);
   protected readonly notice = signal<Notice | null>(null);
+
+  // solo il titolare, e non mentre deve ancora finire la configurazione guidata
+  protected readonly canSimplify = computed(() => {
+    const user = this.user();
+    const now = user?.installation;
+    return !!now && user.roles.includes('owner') && (now.setupDone || !now.fresh);
+  });
+  private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
+  protected readonly simplifying = computed(() => this.canSimplify() && this.query().get('simplify') === '1');
 
   private readonly reload$ = new Subject<void>();
 
@@ -110,10 +127,21 @@ export class ModulesPage {
         if (modules) this.modules.set(modules);
       });
     this.loadOwn();
+    this.offerUndo();
   }
 
   protected retry(): void {
     this.reload$.next();
+  }
+
+  protected simplify(open: boolean): void {
+    this.router.navigate([], { relativeTo: this.route, queryParams: { simplify: open ? 1 : null }, queryParamsHandling: 'merge', replaceUrl: !open });
+  }
+
+  protected simplified(): void {
+    this.reload$.next();
+    this.offerUndo();
+    this.simplify(false);
   }
 
   protected switchModule(module: AppModule, event: Event): void {
@@ -193,6 +221,21 @@ export class ModulesPage {
           }
         : null
     );
+  }
+
+  private offerUndo(): void {
+    const last = this.setup.undoable();
+    if (!last) return;
+    this.notice.set({
+      text: this.i18n.t('simplify.done'),
+      opened: null,
+      undoLabel: this.i18n.t('simplify.undo'),
+      undo: () =>
+        this.start('undo', this.setup.undo(last.undoToken), () => {
+          this.reload$.next();
+          this.notice.set({ text: this.i18n.t('modules.undone'), opened: null, undo: null });
+        })
+    });
   }
 
   private undone(back: ModuleChange): void {
