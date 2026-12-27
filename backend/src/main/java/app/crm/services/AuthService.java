@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.modules.ModuleService;
 import app.crm.dtos.*;
 import app.crm.entities.Role;
 import app.crm.entities.Session;

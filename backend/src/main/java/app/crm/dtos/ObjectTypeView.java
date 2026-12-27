@@ -47,7 +47,7 @@ public record ObjectTypeView(
     public static ObjectTypeView of(ObjectType t, String language, UnaryOperator<String> sectionName, boolean hasRecords) {
         Map<String, String> names = t.getLabels() == null ? null : t.getLabels().get(language);
         return new ObjectTypeView(t.getId(), t.getKey(), pick(names, "one", t.getLabel()),
-                pick(names, "many", t.getPluralLabel()), t.getIcon(), t.getColor(),
+                pluralLabel(t, language), t.getIcon(), t.getColor(),
                 t.isSystem(), t.isEnabled(), t.isPublicForm(), t.getSortOrder(),
                 t.getFields().stream().map(f -> Field.of(f, language, sectionName)).toList(),
                 t.getCreatedAt(), t.getUpdatedAt(),
@@ -55,6 +55,10 @@ public record ObjectTypeView(
                 t.getNumberingSeparator(),
                 t.getLabels(), t.getModuleKey(), t.getNavGroup(), t.isMenuVisible(),
                 t.getCapabilities(), t.getSettings(), t.getOrigin(), hasRecords);
+    }
+
+    public static String pluralLabel(ObjectType t, String language) {
+        return pick(t.getLabels() == null ? null : t.getLabels().get(language), "many", t.getPluralLabel());
     }
 
     // ogni opzione può avere i suoi labels {it, en}, come i campi

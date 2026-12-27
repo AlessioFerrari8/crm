@@ -1,4 +1,4 @@
-package app.crm.entities;
+package app.crm.modules;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
