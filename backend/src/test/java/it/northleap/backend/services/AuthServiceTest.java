@@ -2,6 +2,7 @@ package it.northleap.backend.services;
 
 import it.northleap.backend.dtos.LoginRequest;
 import it.northleap.backend.dtos.MeResponse;
+import it.northleap.backend.dtos.OnboardingRequest;
 import it.northleap.backend.dtos.RegisterRequest;
 import it.northleap.backend.dtos.VerifyEmailRequest;
 import it.northleap.backend.entities.Role;
@@ -10,11 +11,13 @@ import it.northleap.backend.entities.UserRole;
 import it.northleap.backend.exceptions.EmailNotVerifiedException;
 import it.northleap.backend.exceptions.RegistrationClosedException;
 import it.northleap.backend.exceptions.BadRequestException;
+import it.northleap.backend.exceptions.RbacDeniedException;
 import it.northleap.backend.repositories.RoleRepository;
 import it.northleap.backend.repositories.SessionRepository;
 import it.northleap.backend.repositories.UserRepository;
 import it.northleap.backend.repositories.UserRoleRepository;
 import it.northleap.backend.repositories.WorkspaceRepository;
+import it.northleap.backend.security.AttemptGuard;
 import it.northleap.backend.security.JwtService;
 import it.northleap.backend.security.UserPrincipal;
 import org.junit.jupiter.api.BeforeEach;
@@ -74,7 +77,8 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         service = new AuthService(authenticationManager, jwtService, userRepository, workspaceRepository,
-                sessionRepository, roleRepository, userRoleRepository, passwordEncoder, mfaService, emailService);
+                sessionRepository, roleRepository, userRoleRepository, passwordEncoder, mfaService, emailService,
+                new AttemptGuard());
     }
 
     // principal e' null quando la richiesta arriva autenticata via X-Api-Key invece che JWT
@@ -102,6 +106,22 @@ class AuthServiceTest {
 
         assertEquals("u@test.com", response.email());
         assertEquals(List.of("owner"), response.roles());
+    }
+
+    // su un'istanza raggiungibile da fuori, il primo che arriva non deve bastare
+    @Test
+    void onboardingAsksForTheSetupTokenWhenTheServerHasOne() {
+        ReflectionTestUtils.setField(service, "setupToken", "segreto-lungo");
+        when(workspaceRepository.findTopByOrderByCreatedAtAsc()).thenReturn(Optional.empty());
+
+        assertTrue(service.status().setupTokenRequired());
+        for (String wrong : new String[]{null, "", "altro"}) {
+            assertThrows(RbacDeniedException.class, () -> service.onboarding(
+                    new OnboardingRequest("Prova", "Ada", "ada@test.com", "Abcdef1!", wrong), null));
+        }
+        // col token giusto si va avanti: qui si ferma solo perché il ruolo owner non è seminato
+        assertThrows(IllegalStateException.class, () -> service.onboarding(
+                new OnboardingRequest("Prova", "Ada", "ada@test.com", "Abcdef1!", "segreto-lungo"), null));
     }
 
     @Test

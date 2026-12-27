@@ -8,6 +8,7 @@ import it.northleap.backend.entities.Role;
 import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.repositories.ApiKeyRepository;
 import it.northleap.backend.repositories.RoleRepository;
+import it.northleap.backend.security.Actor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ public class ApiKeyService {
 
     private final ApiKeyRepository apiKeyRepository;
     private final RoleRepository roleRepository;
+    private final RoleGuard roleGuard;
 
     public List<ApiKeySummary> list() {
         return apiKeyRepository.findByRevokedAtIsNullOrderByCreatedAtDesc().stream()
@@ -35,7 +37,8 @@ public class ApiKeyService {
     }
 
     @Transactional
-    public ApiKeyCreatedResponse create(CreateApiKeyDto dto) {
+    public ApiKeyCreatedResponse create(Actor actor, CreateApiKeyDto dto) {
+        roleGuard.assertPerson(actor);
         byte[] bytes = new byte[24];
         RANDOM.nextBytes(bytes);
         String raw = "nl_" + HexFormat.of().formatHex(bytes);
@@ -50,6 +53,9 @@ public class ApiKeyService {
             throw new it.northleap.backend.exceptions.BadRequestException("Scegli un ruolo per la chiave");
         }
 
+        // la chiave agisce col suo ruolo: chi la crea non può averne in mano una più potente di lui
+        roleGuard.assertCanManage(actor, role);
+
         ApiKey key = new ApiKey();
         key.setName(dto.getName());
         key.setKeyHash(HashUtil.sha256Hex(raw));
@@ -61,9 +67,13 @@ public class ApiKeyService {
     }
 
     @Transactional
-    public void revoke(UUID id) {
+    public void revoke(Actor actor, UUID id) {
+        roleGuard.assertPerson(actor);
         ApiKey key = apiKeyRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("ApiKey non trovata"));
+        if (key.getRole() != null) {
+            roleGuard.assertCanManage(actor, key.getRole());
+        }
         key.setRevokedAt(Instant.now());
         apiKeyRepository.save(key);
     }

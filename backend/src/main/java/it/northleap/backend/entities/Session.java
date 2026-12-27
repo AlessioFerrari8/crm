@@ -42,6 +42,15 @@ public class Session {
 
     private Instant revokedAt;
 
+    // valorizzato solo quando a chiudere la sessione è stato un refresh: distingue "token già usato" da "logout o revoca".
+    // Queste due colonne sono nate dopo la tabella: null nelle righe vecchie
+    @Column(name = "rotated_at")
+    private Instant rotatedAt;
+
+    // il login da cui discende: ogni refresh crea una riga nuova con la stessa famiglia
+    @Column(name = "family_id")
+    private UUID familyId;
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

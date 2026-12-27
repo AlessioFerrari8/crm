@@ -1,5 +1,7 @@
 package it.northleap.backend.portal;
 
+import it.northleap.backend.security.Actor;
+import it.northleap.backend.security.CurrentActor;
 import it.northleap.backend.security.PermAction;
 import it.northleap.backend.security.RequirePerm;
 import lombok.RequiredArgsConstructor;
@@ -30,15 +32,15 @@ public class PortalAdminController {
 
     @PostMapping("/invite")
     @RequirePerm(resource = "user", action = PermAction.WRITE)
-    public PortalAuthService.InviteResult invite(@RequestBody Map<String, UUID> body) {
-        return auth.invite(body.get("contactId"));
+    public PortalAuthService.InviteResult invite(@CurrentActor Actor actor, @RequestBody Map<String, UUID> body) {
+        return auth.invite(actor, body.get("contactId"));
     }
 
     // disattivato = il token già emesso smette di funzionare alla richiesta dopo (il filtro ricarica l'utente)
     @PatchMapping("/{id}")
     @RequirePerm(resource = "user", action = PermAction.WRITE)
-    public PortalUserView setActive(@PathVariable UUID id, @RequestBody Map<String, Boolean> body) {
-        PortalUser u = auth.setActive(id, Boolean.TRUE.equals(body.get("active")));
+    public PortalUserView setActive(@CurrentActor Actor actor, @PathVariable UUID id, @RequestBody Map<String, Boolean> body) {
+        PortalUser u = auth.setActive(actor, id, Boolean.TRUE.equals(body.get("active")));
         return new PortalUserView(u.getId(), u.getEmail(), u.getContactRecordId(), u.isActive(),
                 u.getPasswordHash() == null, u.getLastLoginAt());
     }

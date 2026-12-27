@@ -29,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 // Porting di records.service.ts: CRUD generico su Record, qualunque sia l'ObjectType. L'RBAC qui
 // NON passa da @RequirePerm (la risorsa è il {key} dinamico, non noto a tempo di annotazione) —
@@ -53,35 +54,56 @@ public class RecordsService {
     private final DocumentNumberService documentNumberService;
     private final RelationTitleService relationTitleService;
     private final DocumentLockGuard documentLockGuard;
+    private final RecordAccessService recordAccess;
 
     public RecordQueryResponse query(Actor actor, String key, QueryRecordsDto q) {
-        PermScope scope = authorize(actor, key, PermAction.READ);
+        PermScope scope = recordAccess.authorize(actor, key, PermAction.READ);
         ObjectType obj = objectOrThrow(key);
-        UUID ownerScopeId = actor.type() == ActorType.USER ? actor.id() : null;
 
-        RecordQueryService.QueryResult result = recordQueryService.query(obj, q, scope, ownerScopeId);
+        RecordQueryService.QueryResult result = recordQueryService.query(obj, q, scope,
+                RecordAccessService.ownerFilter(actor, scope));
         return new RecordQueryResponse(result.items(), result.total(), result.page(), result.pageSize(), obj,
                 relationTitleService.titlesFor(obj, result.items()));
     }
 
     public RecordDetailResponse findOne(Actor actor, String key, UUID id) {
         ObjectType obj = objectOrThrow(key);
-        authorize(actor, key, PermAction.READ);
+        PermScope scope = recordAccess.authorize(actor, key, PermAction.READ);
         Record record = recordRepository.findByIdAndIsDeletedFalse(id)
                 .filter(r -> r.getObjectType().getId().equals(obj.getId()))
+                .filter(r -> RecordAccessService.inScope(actor, scope, r))
                 .orElseThrow(() -> new NotFoundException("Record non trovato"));
-        // i link verso/da record cestinati restano a DB ma non si mostrano (vedi RecordLinkRepository)
-        List<RecordLink> outgoing = recordLinkRepository.findBySource_IdAndTarget_IsDeletedFalse(id);
-        List<RecordLink> incoming = recordLinkRepository.findByTarget_IdAndSource_IsDeletedFalse(id);
+        // i link verso/da record cestinati restano a DB ma non si mostrano (vedi RecordLinkRepository), e nemmeno quelli
+        // verso record che chi chiede non potrebbe aprire: la risposta li porta per intero
+        Predicate<Record> readable = recordAccess.readable(actor);
+        List<RecordLink> outgoing = recordLinkRepository.findBySource_IdAndTarget_IsDeletedFalse(id).stream()
+                .filter(l -> readable.test(l.getTarget())).toList();
+        List<RecordLink> incoming = recordLinkRepository.findByTarget_IdAndSource_IsDeletedFalse(id).stream()
+                .filter(l -> readable.test(l.getSource())).toList();
         return new RecordDetailResponse(record, outgoing, incoming, relationTitleService.titlesFor(obj, List.of(record)));
     }
 
     @Transactional
     public Record create(Actor actor, String key, UpsertRecordDto dto, String ip) {
-        PermScope scope = authorize(actor, key, PermAction.WRITE);
+        return create(actor, key, dto, ip, false);
+    }
+
+    // per chi scrive da dentro il CRM (posta in arrivo, calendario collegato): può valorizzare anche i campi di sola
+    // lettura, che servono proprio a mostrare quello che arriva da lì
+    @Transactional
+    public Record createInternal(Actor actor, String key, UpsertRecordDto dto, String ip) {
+        return create(actor, key, dto, ip, true);
+    }
+
+    private Record create(Actor actor, String key, UpsertRecordDto dto, String ip, boolean internal) {
+        PermScope scope = recordAccess.authorize(actor, key, PermAction.WRITE);
         ObjectType obj = objectOrThrow(key);
-        Map<String, Object> data = recordValidator.validate(obj.getFields(), dto.getData());
+        Map<String, Object> sent = new LinkedHashMap<>(dto.getData());
+        applyStatus(obj, dto.getStatus(), null, sent);
+        if (!internal) keepReadonly(obj, sent, Map.of());
+        Map<String, Object> data = recordValidator.validate(obj.getFields(), sent);
         assertUniqueConstraints(obj, data, null);
+        assertRelations(actor, obj, data, Map.of());
 
         // numerazione automatica: solo se il tipo la prevede e il campo è vuoto (se l'utente
         // ha scritto un numero a mano, quello vince: capita di dover inserire un documento vecchio
@@ -104,7 +126,7 @@ public class RecordsService {
         Record record = new Record();
         record.setObjectType(obj);
         record.setTitle(dto.getTitle() != null ? dto.getTitle() : recordValidator.deriveTitle(obj.getFields(), data));
-        record.setStatus(dto.getStatus() != null ? dto.getStatus() : recordValidator.deriveStatus(obj.getFields(), data));
+        record.setStatus(recordValidator.deriveStatus(obj.getFields(), data));
         record.setOwnerId(resolveOwnerId(actor, scope, dto.getOwnerId(), null));
         record.setData(data);
 
@@ -118,7 +140,17 @@ public class RecordsService {
 
     @Transactional
     public Record update(Actor actor, String key, UUID id, UpsertRecordDto dto, String ip) {
-        PermScope scope = authorize(actor, key, PermAction.WRITE);
+        return update(actor, key, id, dto, ip, false);
+    }
+
+    // vedi createInternal
+    @Transactional
+    public Record updateInternal(Actor actor, String key, UUID id, UpsertRecordDto dto, String ip) {
+        return update(actor, key, id, dto, ip, true);
+    }
+
+    private Record update(Actor actor, String key, UUID id, UpsertRecordDto dto, String ip, boolean internal) {
+        PermScope scope = recordAccess.authorize(actor, key, PermAction.WRITE);
         ObjectType obj = objectOrThrow(key);
         Record existing = recordRepository.findByIdAndIsDeletedFalse(id)
                 .filter(r -> r.getObjectType().getId().equals(obj.getId()))
@@ -129,8 +161,11 @@ public class RecordsService {
 
         Map<String, Object> merged = new LinkedHashMap<>(existing.getData());
         merged.putAll(dto.getData());
+        applyStatus(obj, dto.getStatus(), existing.getStatus(), merged);
+        if (!internal) keepReadonly(obj, merged, existing.getData());
         Map<String, Object> data = recordValidator.validate(obj.getFields(), merged);
         assertUniqueConstraints(obj, data, existing.getId());
+        assertRelations(actor, obj, data, existing.getData());
 
         Map<String, Object> before = existing.getData();
         String beforeStatus = existing.getStatus();
@@ -148,7 +183,7 @@ public class RecordsService {
 
     @Transactional
     public void remove(Actor actor, String key, UUID id, String ip) {
-        PermScope scope = authorize(actor, key, PermAction.WRITE);
+        PermScope scope = recordAccess.authorize(actor, key, PermAction.WRITE);
         ObjectType obj = objectOrThrow(key);
         Record existing = recordRepository.findByIdAndIsDeletedFalse(id)
                 .filter(r -> r.getObjectType().getId().equals(obj.getId()))
@@ -168,7 +203,7 @@ public class RecordsService {
 
     @Transactional
     public BulkResult bulk(Actor actor, String key, BulkRecordsRequest req, String ip) {
-        PermScope scope = authorize(actor, key, PermAction.WRITE);
+        PermScope scope = recordAccess.authorize(actor, key, PermAction.WRITE);
         ObjectType obj = objectOrThrow(key);
         // tetto anti-abuso: oltre 500 id il resto viene scartato. Il numero scartato torna nella
         // risposta (BulkResult.skipped) invece di sparire, altrimenti chi chiama con 600 id vede
@@ -179,10 +214,10 @@ public class RecordsService {
             log.warn("bulk su '{}': ricevuti {} id, tetto {} - {} scartati", key, req.getIds().size(),
                     MAX_BULK_IDS, skipped);
         }
-        boolean ownScope = scope == PermScope.OWN && actor.type() == ActorType.USER;
+        UUID ownerId = RecordAccessService.ownerFilter(actor, scope);
 
-        List<Record> records = ownScope
-                ? recordRepository.findByIdInAndObjectType_IdAndOwnerIdAndIsDeletedFalse(ids, obj.getId(), actor.id())
+        List<Record> records = ownerId != null
+                ? recordRepository.findByIdInAndObjectType_IdAndOwnerIdAndIsDeletedFalse(ids, obj.getId(), ownerId)
                 : recordRepository.findByIdInAndObjectType_IdAndIsDeletedFalse(ids, obj.getId());
 
         // anche in bulk: una sola fattura trasmessa blocca tutta l'operazione, meglio di un "fatto" parziale
@@ -201,10 +236,12 @@ public class RecordsService {
             if (req.getSet() != null) {
                 merged.putAll(req.getSet());
             }
+            keepReadonly(obj, merged, r.getData());
             Map<String, Object> data = recordValidator.validate(obj.getFields(), merged);
             // anche in bulk: impostare un campo unico allo stesso valore su piu' record deve
             // fallire dal secondo in poi, non creare duplicati in silenzio
             assertUniqueConstraints(obj, data, r.getId());
+            assertRelations(actor, obj, data, r.getData());
             r.setData(data);
             r.setTitle(recordValidator.deriveTitle(obj.getFields(), data));
             r.setStatus(recordValidator.deriveStatus(obj.getFields(), data));
@@ -218,11 +255,12 @@ public class RecordsService {
 
     // cestino: gli ultimi 50 record soft-deleted del tipo (sotto scope OWN solo i propri)
     public List<Record> trash(Actor actor, String key) {
-        PermScope scope = authorize(actor, key, PermAction.READ);
+        PermScope scope = recordAccess.authorize(actor, key, PermAction.READ);
         ObjectType obj = objectOrThrow(key);
-        if (scope == PermScope.OWN && actor.type() == ActorType.USER) {
+        UUID ownerId = RecordAccessService.ownerFilter(actor, scope);
+        if (ownerId != null) {
             return recordRepository.findTop50ByObjectType_IdAndOwnerIdAndIsDeletedTrueOrderByUpdatedAtDesc(
-                    obj.getId(), actor.id());
+                    obj.getId(), ownerId);
         }
         return recordRepository.findTop50ByObjectType_IdAndIsDeletedTrueOrderByUpdatedAtDesc(obj.getId());
     }
@@ -231,7 +269,7 @@ public class RecordsService {
     // ripristinare non è creare (i workflow "record.created" non devono riscattare)
     @Transactional
     public Record restore(Actor actor, String key, UUID id, String ip) {
-        PermScope scope = authorize(actor, key, PermAction.WRITE);
+        PermScope scope = recordAccess.authorize(actor, key, PermAction.WRITE);
         ObjectType obj = objectOrThrow(key);
         Record record = recordRepository.findById(id)
                 .filter(Record::isDeleted)
@@ -260,8 +298,8 @@ public class RecordsService {
         for (ObjectType t : objectTypeRepository.findAll()) {
             RbacService.Resolution res = rbacService.resolve(actor.roleIds(), t.getKey(), PermAction.READ);
             if (!res.allowed()) continue;
-            // sotto scope OWN la ricerca non deve esporre i titoli dei record altrui
-            if (res.scope() == PermScope.OWN && actor.type() == ActorType.USER) own.add(t.getId());
+            // sotto scope OWN la ricerca non deve esporre i titoli dei record altrui, nemmeno a una API key
+            if (res.scope() == PermScope.OWN) own.add(t.getId());
             else all.add(t.getId());
         }
 
@@ -298,8 +336,10 @@ public class RecordsService {
     }
 
     private UUID resolveOwnerId(Actor actor, PermScope scope, UUID requestedOwnerId, UUID currentOwnerId) {
-        if (scope == PermScope.OWN && actor.type() == ActorType.USER) {
-            return actor.id();
+        if (scope == PermScope.OWN) {
+            // una API key non è una persona: quello che crea nasce senza proprietario, come con scope ALL, ma con OWN
+            // non può intestarlo a nessuno
+            return actor.type() == ActorType.USER ? actor.id() : currentOwnerId;
         }
         if (requestedOwnerId != null) {
             return requestedOwnerId;
@@ -310,26 +350,61 @@ public class RecordsService {
         return actor.type() == ActorType.USER ? actor.id() : null;
     }
 
-    // Enforcement record-level dello scope OWN: un attore USER con permesso solo OWN può agire
-    // solo sui propri record. Per scope ALL/TEAM (o attori non-USER) non si applica.
+    // Enforcement record-level dello scope OWN in scrittura, con il messaggio dell'operazione
     private void assertOwnership(PermScope scope, Actor actor, Record rec, String message) {
-        if (scope == PermScope.OWN && actor.type() == ActorType.USER
-                && !actor.id().equals(rec.getOwnerId())) {
+        if (!RecordAccessService.inScope(actor, scope, rec)) {
             throw new RbacDeniedException(message);
         }
     }
 
-    private PermScope authorize(Actor actor, String key, PermAction action) {
-        RbacService.Resolution resolution = rbacService.resolve(actor.roleIds(), key, action);
-        if (!resolution.allowed()) {
-            throw new RbacDeniedException("Permesso negato: " + action + " su " + key);
+    // i campi di sola lettura li scrive solo il CRM. Un valore mandato da fuori si ignora, senza errore: le schede rimandano
+    // il record intero, compresi i campi che mostrano soltanto. Resta scrivibile solo un campo obbligatorio ancora vuoto:
+    // senza un primo valore il record non si potrebbe nemmeno salvare
+    private static void keepReadonly(ObjectType obj, Map<String, Object> incoming, Map<String, Object> current) {
+        for (FieldDef f : obj.getFields()) {
+            Object now = current.get(f.getKey());
+            if (!f.isReadonly() || (now == null && f.isRequired())) continue;
+            if (now != null) incoming.put(f.getKey(), now);
+            else incoming.remove(f.getKey());
         }
-        return resolution.scope();
+    }
+
+    // "status" nel body è la scorciatoia per il campo di stato del tipo: passa da data, quindi dalle opzioni ammesse e dalla
+    // sola lettura. Prima finiva nella colonna così com'era, anche con un valore che il tipo non prevede
+    private static void applyStatus(ObjectType obj, String requested, String current, Map<String, Object> data) {
+        if (requested == null) return;
+        obj.getFields().stream().filter(f -> f.getType() == FieldType.STATUS).findFirst()
+                .or(() -> obj.getFields().stream().filter(f -> "status".equals(f.getKey())).findFirst())
+                .ifPresent(f -> {
+                    boolean known = f.getOptions() == null || f.getOptions().isEmpty()
+                            || f.getOptions().stream().anyMatch(o -> requested.equals(String.valueOf(o.get("value"))));
+                    // rimandare indietro lo stato che il record ha già non è un errore, anche se il tipo non lo prevede più
+                    if (known || !requested.equals(current)) data.put(f.getKey(), requested);
+                });
     }
 
     private ObjectType objectOrThrow(String key) {
         return objectTypeRepository.findByKey(key)
                 .orElseThrow(() -> new NotFoundException("Object type '" + key + "' non trovato"));
+    }
+
+    // un collegamento aggiunto deve puntare a un record che esiste, del tipo dichiarato nel campo e leggibile da chi
+    // scrive: il dettaglio mostra il record collegato, quindi bastava scrivere un id per leggerlo. Un solo messaggio per
+    // tutti i casi, altrimenti si potrebbe chiedere quali id esistono. Quelli che c'erano già non si ricontrollano: chi
+    // non vede l'azienda deve comunque poter correggere il telefono del contatto
+    private void assertRelations(Actor actor, ObjectType obj, Map<String, Object> data, Map<String, Object> before) {
+        Predicate<Record> readable = recordAccess.readable(actor);
+        for (FieldDef f : obj.getFields()) {
+            if (f.getType() != FieldType.RELATION) continue;
+            List<UUID> known = extractIds(before.get(f.getKey()));
+            for (UUID targetId : extractIds(data.get(f.getKey()))) {
+                if (known.contains(targetId)) continue;
+                recordRepository.findByIdAndIsDeletedFalse(targetId)
+                        .filter(target -> RelationsService.acceptsTarget(f, target))
+                        .filter(readable)
+                        .orElseThrow(() -> new RecordValidationException(f.getLabel() + ": record collegato non trovato"));
+            }
+        }
     }
 
     private void syncRelationLinks(ObjectType obj, Record record, Map<String, Object> data) {

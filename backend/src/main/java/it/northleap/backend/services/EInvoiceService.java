@@ -23,6 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.*;
+import java.util.function.Predicate;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +32,7 @@ public class EInvoiceService {
     // vari servizi
     private final EInvoiceRepository eInvoiceRepository;
     private final RecordsService recordsService;
+    private final RecordAccessService recordAccess;
     private final RecordRepository recordRepository;
     private final DocumentLineRepository documentLineRepository;
     private final DocumentTotalService documentTotalService;
@@ -48,8 +50,9 @@ public class EInvoiceService {
     // genera (o rigenera, se DRAFT) e valida. Un XML che non passa l'XSD non viene salvato
     @Transactional
     public EInvoiceDto generate(Actor actor, UUID invoiceId, String ip) {
-        // findOne applica permessi e scope OWN: la fattura di un altro qui dà come risposta 403
+        // findOne applica permessi e scope OWN in lettura, assertWritable quelli in scrittura
         Record invoice = recordsService.findOne(actor, "invoice", invoiceId).record();
+        recordAccess.assertWritable(actor, invoiceId);
 
         EInvoice current = eInvoiceRepository.findFirstByInvoice_IdOrderByCreatedAtDesc(invoiceId).orElse(null);
         if (current != null && EInvoiceStatus.LOCKING.contains(current.getStatus())) {
@@ -91,7 +94,7 @@ public class EInvoiceService {
 
     @Transactional
     public EInvoiceDto send(Actor actor, UUID id, String ip) {
-        EInvoice e = get(id);
+        EInvoice e = writable(actor, id);
         if (e.getStatus() != EInvoiceStatus.DRAFT && e.getStatus() != EInvoiceStatus.READY) {
             throw new BadRequestException("Si trasmette solo una fattura DRAFT o READY, questa e' " + e.getStatus());
         }
@@ -111,7 +114,7 @@ public class EInvoiceService {
     // trasporto manuale: l'utente ha caricato il file sul portale e lo dice qui
     @Transactional
     public EInvoiceDto markSent(Actor actor, UUID id, String ip) {
-        EInvoice e = get(id);
+        EInvoice e = writable(actor, id);
         if (e.getStatus() != EInvoiceStatus.READY) {
             throw new BadRequestException("Si segna come inviata solo una fattura READY");
         }
@@ -123,7 +126,7 @@ public class EInvoiceService {
 
     @Transactional
     public EInvoiceDto addReceipt(Actor actor, UUID id, MultipartFile file, String ip) {
-        EInvoice e = get(id);
+        EInvoice e = writable(actor, id);
         if (e.getStatus() == EInvoiceStatus.DRAFT) {
             throw new BadRequestException("La fattura non risulta ancora trasmessa");
         }
@@ -153,27 +156,37 @@ public class EInvoiceService {
     }
 
     @Transactional(readOnly = true)
-    public List<EInvoiceDto> list(EInvoiceStatus status) {
+    public List<EInvoiceDto> list(Actor actor, EInvoiceStatus status) {
         List<EInvoice> rows = status == null
                 ? eInvoiceRepository.findAllByOrderByCreatedAtDesc()
                 : eInvoiceRepository.findByStatusOrderByCreatedAtDesc(status);
-        return rows.stream().map(EInvoiceDto::from).toList();
+        Predicate<Record> readable = recordAccess.readable(actor);
+        return rows.stream().filter(e -> readable.test(e.getInvoice())).map(EInvoiceDto::from).toList();
     }
 
     @Transactional(readOnly = true)
-    public EInvoiceDto one(UUID id) {
-        return EInvoiceDto.from(get(id));
+    public EInvoiceDto one(Actor actor, UUID id) {
+        return EInvoiceDto.from(readable(actor, id));
     }
 
     @Transactional(readOnly = true)
-    public EInvoice raw(UUID id) {
-        EInvoice e = get(id);
+    public EInvoice raw(Actor actor, UUID id) {
+        EInvoice e = readable(actor, id);
         e.getInvoice().getId(); // l'id del proxy non inizializza, ma basta al PDF di cortesia
         return e;
     }
 
-    private EInvoice get(UUID id) {
-        return eInvoiceRepository.findById(id).orElseThrow(() -> new NotFoundException("Fattura elettronica non trovata"));
+    // l'XML è la fattura con dentro cliente, righe e importi: vale lo stesso scope del record
+    private EInvoice readable(Actor actor, UUID id) {
+        return eInvoiceRepository.findById(id)
+                .filter(e -> recordAccess.readable(actor).test(e.getInvoice()))
+                .orElseThrow(() -> new NotFoundException("Fattura elettronica non trovata"));
+    }
+
+    private EInvoice writable(Actor actor, UUID id) {
+        EInvoice e = readable(actor, id);
+        recordAccess.assertWritable(actor, e.getInvoice().getId());
+        return e;
     }
 
     private SdiTransport transport() {

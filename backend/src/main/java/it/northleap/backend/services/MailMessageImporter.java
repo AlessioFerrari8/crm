@@ -85,7 +85,7 @@ public class MailMessageImporter {
         dto.setData(data);
         dto.setOwnerId(box.getDefaultOwnerId());
 
-        Record created = recordsService.create(actor, box.getTargetObjectKey(), dto, "mailscanner");
+        Record created = recordsService.createInternal(actor, box.getTargetObjectKey(), dto, "mailscanner");
 
         storeAttachments(message, created.getId(), box.getDefaultOwnerId());
     }
@@ -179,7 +179,7 @@ public class MailMessageImporter {
             try (var in = p.getInputStream()) {
                 fileStorageService.store(
                         new InMemoryMultipartFile(MimeUtility.decodeText(p.getFileName()),
-                                p.getContentType(), in.readAllBytes()), actorId, recordId);
+                                p.getContentType(), in.readAllBytes()), actorId, recordId, true);
             } catch (Exception e) {
                 // un allegato rifiutato non deve far perdere il ticket
                 log.warn("Attachment skipped on record {}: {}", recordId, e.getMessage());
@@ -202,7 +202,7 @@ public class MailMessageImporter {
         // lo controlla, e NotesService.create fa getBody().trim()
         String text = "Da " + (from == null ? "mittente sconosciuto" : from) + ":\n" + (body.isBlank() ? "(vuoto)" : body);
         note.setBody(text.length() > 4000 ? text.substring(0, 3990) + "\n[...]" : text );
-        notesService.create(actor, ticket.getId(), note);
+        notesService.createFromMail(actor, ticket, from, note);
         if ("closed".equals(ticket.getStatus())) {
             ticket.setStatus("open");
             recordRepository.save(ticket);

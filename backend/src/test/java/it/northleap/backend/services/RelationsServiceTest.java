@@ -42,7 +42,7 @@ class RelationsServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new RelationsService(recordRepository, recordLinkRepository, rbacService);
+        service = new RelationsService(recordLinkRepository, new RecordAccessService(recordRepository, rbacService));
         actor = new Actor(UUID.randomUUID(), ActorType.USER, "u@test.com", List.of(UUID.randomUUID()));
     }
 
@@ -58,7 +58,7 @@ class RelationsServiceTest {
     @Test
     void createDeniesWhenRbacWriteNotAllowed() {
         Record source = record("contact");
-        when(recordRepository.findById(source.getId())).thenReturn(Optional.of(source));
+        when(recordRepository.findByIdAndIsDeletedFalse(source.getId())).thenReturn(Optional.of(source));
         when(rbacService.resolve(actor.roleIds(), "contact", PermAction.WRITE))
                 .thenReturn(new RbacService.Resolution(false, null));
 
@@ -74,9 +74,9 @@ class RelationsServiceTest {
     void createUpsertsExistingLinkInsteadOfDuplicating() {
         Record source = record("contact");
         UUID targetId = UUID.randomUUID();
-        when(recordRepository.findById(source.getId())).thenReturn(Optional.of(source));
+        when(recordRepository.findByIdAndIsDeletedFalse(source.getId())).thenReturn(Optional.of(source));
         when(rbacService.resolve(any(), any(), any())).thenReturn(new RbacService.Resolution(true, null));
-        when(recordRepository.findById(targetId)).thenReturn(Optional.of(record("company")));
+        when(recordRepository.findByIdAndIsDeletedFalse(targetId)).thenReturn(Optional.of(record("company")));
 
         RecordLink existing = new RecordLink();
         existing.setId(UUID.randomUUID());
@@ -99,7 +99,7 @@ class RelationsServiceTest {
         link.setId(UUID.randomUUID());
         link.setSource(source);
         when(recordLinkRepository.findById(link.getId())).thenReturn(Optional.of(link));
-        when(recordRepository.findById(source.getId())).thenReturn(Optional.of(source));
+        when(recordRepository.findByIdAndIsDeletedFalse(source.getId())).thenReturn(Optional.of(source));
         when(rbacService.resolve(any(), any(), any())).thenReturn(new RbacService.Resolution(true, null));
 
         service.remove(actor, link.getId());
@@ -109,14 +109,19 @@ class RelationsServiceTest {
 
     @Test
     void listMergesOutgoingAndIncoming() {
-        UUID recordId = UUID.randomUUID();
+        Record contact = record("contact");
+        UUID recordId = contact.getId();
         RecordLink out = new RecordLink();
+        out.setTarget(record("company"));
         RecordLink in = new RecordLink();
+        in.setSource(record("company"));
+        when(recordRepository.findByIdAndIsDeletedFalse(recordId)).thenReturn(Optional.of(contact));
+        when(rbacService.resolve(any(), any(), any())).thenReturn(new RbacService.Resolution(true, null));
         // finder filtrati: i link verso/da record cestinati non compaiono qui (restano a DB)
         when(recordLinkRepository.findBySource_IdAndTarget_IsDeletedFalse(recordId)).thenReturn(List.of(out));
         when(recordLinkRepository.findByTarget_IdAndSource_IsDeletedFalse(recordId)).thenReturn(List.of(in));
 
-        List<RecordLink> result = service.list(recordId);
+        List<RecordLink> result = service.list(actor, recordId);
 
         assertEquals(2, result.size());
         verify(recordLinkRepository, never()).findBySource_Id(recordId);

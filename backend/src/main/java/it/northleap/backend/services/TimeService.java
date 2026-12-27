@@ -7,7 +7,6 @@ import it.northleap.backend.entities.User;
 import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.exceptions.RbacDeniedException;
-import it.northleap.backend.repositories.RecordRepository;
 import it.northleap.backend.repositories.TimeEntryRepository;
 import it.northleap.backend.repositories.UserRepository;
 import it.northleap.backend.security.Actor;
@@ -35,9 +34,9 @@ public class TimeService {
     private static final String RESOURCE = "time";
 
     private final TimeEntryRepository timeEntryRepository;
-    private final RecordRepository recordRepository;
     private final UserRepository userRepository;
     private final RbacService rbacService;
+    private final RecordAccessService recordAccess;
 
     // oltre questi giorni una registrazione la tocca solo chi ha scope ALL: il consuntivo di un progetto
     // chiuso non deve cambiare da solo
@@ -52,8 +51,7 @@ public class TimeService {
     public TimeEntry start(Actor actor, UUID recordId) {
         requireUser(actor);
         scope(actor, PermAction.WRITE);
-        Record record = recordRepository.findByIdAndIsDeletedFalse(recordId)
-                .orElseThrow(() -> new NotFoundException("Record non trovato"));
+        Record record = recordAccess.assertReadable(actor, recordId);
         timeEntryRepository.findByUserIdAndEndedAtIsNull(actor.id()).ifPresent(t -> {
             close(t, Instant.now());
             // flush: l'indice parziale uq_time_entry_running vede ancora il vecchio aperto finché l'update non è
@@ -87,8 +85,7 @@ public class TimeService {
         requireUser(actor);
         scope(actor, PermAction.WRITE);
         if (dto.minutes() == null) throw new BadRequestException("Indica i minuti");
-        Record record = recordRepository.findByIdAndIsDeletedFalse(dto.recordId())
-                .orElseThrow(() -> new NotFoundException("Record non trovato"));
+        Record record = recordAccess.assertReadable(actor, dto.recordId());
         TimeEntry t = new TimeEntry();
         t.setUserId(actor.id());
         t.setRecordId(dto.recordId());
@@ -113,6 +110,7 @@ public class TimeService {
 
     public List<TimeEntry> list(Actor actor, UUID recordId, UUID userId, Instant from, Instant to) {
         PermScope scope = scope(actor, PermAction.READ);
+        if (recordId != null) recordAccess.assertReadable(actor, recordId);
         // scope OWN: un agente vede le sue registrazioni, qualunque userId chieda
         UUID effectiveUser = scope == PermScope.OWN ? actor.id() : userId;
         return timeEntryRepository.search(recordId, effectiveUser, from != null ? from : Instant.EPOCH,
@@ -120,8 +118,13 @@ public class TimeService {
     }
 
     public List<TimeEntryRepository.SummaryRow> summary(Actor actor, UUID recordId) {
-        scope(actor, PermAction.READ);
-        return timeEntryRepository.summary(recordId);
+        PermScope scope = scope(actor, PermAction.READ);
+        recordAccess.assertReadable(actor, recordId);
+        // stessa regola di list(): con scope OWN il consuntivo degli altri non si vede
+        UUID onlyUser = RecordAccessService.ownerFilter(actor, scope);
+        return timeEntryRepository.summary(recordId).stream()
+                .filter(row -> onlyUser == null || onlyUser.equals(row.getUserId()))
+                .toList();
     }
 
     // il timer lasciato aperto per il weekend; senza il lunedì qualcuno ha 63 ore su un ticket

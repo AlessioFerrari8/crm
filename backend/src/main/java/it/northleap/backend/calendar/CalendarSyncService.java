@@ -187,10 +187,10 @@ public class CalendarSyncService {
 
         // via RecordsService: workflow e audit scattano come per un evento creato a mano
         if (existing.isPresent()) {
-            recordsService.update(actor, "calendar_event", existing.get().getRecordId(), dto, null);
+            recordsService.updateInternal(actor, "calendar_event", existing.get().getRecordId(), dto, null);
             existing.get().setEtag(etag);
         } else {
-            Record r = recordsService.create(actor, "calendar_event", dto, null);
+            Record r = recordsService.createInternal(actor, "calendar_event", dto, null);
             EventMapping m = new EventMapping();
             m.setAccountId(a.getId());
             m.setExternalEventId(id);

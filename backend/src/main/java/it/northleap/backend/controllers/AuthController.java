@@ -1,6 +1,7 @@
 package it.northleap.backend.controllers;
 
 import it.northleap.backend.dtos.*;
+import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.security.AuthCookieService;
 import it.northleap.backend.security.IssuedTokens;
 import it.northleap.backend.security.UserPrincipal;
@@ -16,6 +17,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -86,20 +88,20 @@ public class AuthController {
 
     @PostMapping("/mfa/setup")
     public ResponseEntity<MfaSetupResponse> setupMfa(@AuthenticationPrincipal UserPrincipal userPrincipal) {
-        return ResponseEntity.ok(mfaService.setup(userPrincipal.getUser().getId()));
+        return ResponseEntity.ok(mfaService.setup(userId(userPrincipal)));
     }
 
     // i dieci codici di recupero si vedono qui, una volta sola
     @PostMapping("/mfa/activate")
     public ResponseEntity<List<String>> activateMfa(@AuthenticationPrincipal UserPrincipal userPrincipal,
                                                     @Valid @RequestBody MfaCodeDto dto) {
-        return ResponseEntity.ok(mfaService.activate(userPrincipal.getUser().getId(), dto.code()));
+        return ResponseEntity.ok(mfaService.activate(userId(userPrincipal), dto.code()));
     }
 
     @DeleteMapping("/mfa")
     public ResponseEntity<Void> disableMfa(@AuthenticationPrincipal UserPrincipal userPrincipal,
                                            @Valid @RequestBody MfaDisableDto dto) {
-        mfaService.disable(userPrincipal.getUser().getId(), dto.password());
+        mfaService.disable(userId(userPrincipal), dto.password());
         return ResponseEntity.noContent().build();
     }
 
@@ -130,16 +132,16 @@ public class AuthController {
         return ResponseEntity.ok(authService.me(principal));
     }
 
-    // cambio password self-service (richiede la password attuale); la sessione corrente resta
-    // viva (individuata dal cookie refresh), le altre vengono revocate
+    // cambio password self-service (richiede la password attuale): tutte le sessioni si chiudono e questo browser riceve
+    // i cookie di quella nuova
     @PatchMapping("/password")
     public ResponseEntity<Void> changePassword(
             @AuthenticationPrincipal UserPrincipal principal,
-            @CookieValue(name = AuthCookieService.REFRESH_COOKIE_NAME, required = false) String refreshToken,
-            @Valid @RequestBody ChangePasswordDto dto
+            @Valid @RequestBody ChangePasswordDto dto,
+            HttpServletRequest httpRequest
     ) {
-        authService.changePassword(principal, dto.getCurrentPassword(), dto.getNewPassword(), refreshToken);
-        return ResponseEntity.noContent().build();
+        IssuedTokens tokens = authService.changePassword(principal, dto.getCurrentPassword(), dto.getNewPassword(), httpRequest);
+        return ResponseEntity.noContent().headers(cookieHeaders(tokens)).build();
     }
 
     private HttpHeaders cookieHeaders(IssuedTokens tokens) {
@@ -147,6 +149,14 @@ public class AuthController {
         h.add(HttpHeaders.SET_COOKIE, authCookieService.accessTokenCookie(tokens.accessToken()).toString());
         h.add(HttpHeaders.SET_COOKIE, authCookieService.refreshTokenCookie(tokens.refreshToken()).toString());
         return h;
+    }
+
+    // null = richiesta con X-Api-Key: una chiave non ha né password né secondo fattore
+    private static UUID userId(UserPrincipal principal) {
+        if (principal == null) {
+            throw new BadRequestException("Questo endpoint richiede un utente autenticato via JWT, non una API key");
+        }
+        return principal.getUser().getId();
     }
 
     private ResponseEntity<AuthResponse> withTokenCookies(IssuedTokens tokens) {

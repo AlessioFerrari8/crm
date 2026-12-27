@@ -1,5 +1,6 @@
 package it.northleap.backend.services;
 
+import it.northleap.backend.config.PermissionSeeder;
 import it.northleap.backend.dtos.CreateObjectTypeDto;
 import it.northleap.backend.dtos.FieldDefDto;
 import it.northleap.backend.dtos.UpdateObjectTypeDto;
@@ -23,6 +24,7 @@ public class ObjectsService {
     private final ObjectTypeRepository objectTypeRepository;
     private final FieldDefRepository fieldDefRepository;
     private final PageGeneratorService pageGeneratorService;
+    private final PermissionSeeder permissionSeeder;
 
     public List<ObjectType> list() {
         return objectTypeRepository.findAllByOrderBySortOrderAsc();
@@ -59,6 +61,7 @@ public class ObjectsService {
         }
 
         pageGeneratorService.generate(obj.getId());
+        permissionSeeder.seed(obj.getKey());
         return objectTypeOrThrow(obj.getKey());
     }
 

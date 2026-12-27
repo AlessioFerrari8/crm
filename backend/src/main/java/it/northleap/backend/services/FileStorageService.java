@@ -53,8 +53,14 @@ public class FileStorageService {
         return uploadDirPath;
     }
 
+    // interno se non si dice altro
     @Transactional
     public FileObject store(MultipartFile file, UUID actorId, UUID recordId) {
+        return store(file, actorId, recordId, false);
+    }
+
+    @Transactional
+    public FileObject store(MultipartFile file, UUID actorId, UUID recordId, boolean customerVisible) {
         String extension = extensionOf(file.getOriginalFilename());
         if (BLOCKED_EXTENSIONS.contains(extension.toLowerCase())) {
             throw new BadRequestException("Tipo di file non consentito: " + extension);
@@ -75,6 +81,7 @@ public class FileStorageService {
         entity.setPath(diskName);
         entity.setUploadedBy(actorId);
         entity.setRecordId(recordId);
+        entity.setCustomerVisible(customerVisible);
         fileObjectRepository.save(entity);
         return entity;
     }

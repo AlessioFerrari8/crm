@@ -4,6 +4,7 @@ import it.northleap.backend.entities.ObjectType;
 import it.northleap.backend.entities.Record;
 import it.northleap.backend.entities.RecordTag;
 import it.northleap.backend.entities.Tag;
+import it.northleap.backend.repositories.ObjectTypeRepository;
 import it.northleap.backend.repositories.RecordRepository;
 import it.northleap.backend.repositories.RecordTagRepository;
 import it.northleap.backend.repositories.TagRepository;
@@ -13,7 +14,6 @@ import it.northleap.backend.entities.PermScope;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -32,8 +32,9 @@ class TagServiceTest {
     @Mock private RecordTagRepository recordTagRepository;
     @Mock private RecordRepository recordRepository;
     @Mock private RbacService rbacService;
+    @Mock private ObjectTypeRepository objectTypeRepository;
 
-    @InjectMocks private TagService tagService;
+    private TagService tagService;
 
     private final UUID recordId = UUID.randomUUID();
     private final UUID tagId = UUID.randomUUID();
@@ -44,6 +45,8 @@ class TagServiceTest {
 
     @BeforeEach
     void setUp() {
+        tagService = new TagService(tagRepository, recordTagRepository, objectTypeRepository, rbacService,
+                new RecordAccessService(recordRepository, rbacService));
         ObjectType type = new ObjectType();
         type.setKey("ticket");
 
@@ -64,7 +67,7 @@ class TagServiceTest {
         existing.setRecord(record);
         existing.setTag(tag);
 
-        when(recordRepository.findById(recordId)).thenReturn(Optional.of(record));
+        when(recordRepository.findByIdAndIsDeletedFalse(recordId)).thenReturn(Optional.of(record));
         when(tagRepository.findById(tagId)).thenReturn(Optional.of(tag));
         when(recordTagRepository.findByRecordId(recordId)).thenReturn(List.of(existing));
 

@@ -3,6 +3,7 @@ package it.northleap.backend.services;
 import it.northleap.backend.dtos.CreateReportDto;
 import it.northleap.backend.dtos.ReportQuery;
 import it.northleap.backend.dtos.ReportResult;
+import it.northleap.backend.entities.PermScope;
 import it.northleap.backend.entities.Report;
 import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.exceptions.RbacDeniedException;
@@ -27,6 +28,7 @@ public class ReportService {
     private final ReportRepository reportRepository;
     private final ReportEngine reportEngine;
     private final RbacService rbacService;
+    private final RecordAccessService recordAccess;
     private final ObjectMapper objectMapper;
 
     public List<Report> list(Actor actor) {
@@ -76,22 +78,25 @@ public class ReportService {
     // una funzione pura da query a risultato, e viene chiamato anche dai widget, che hanno il loro controllo.
     public ReportResult run(Actor actor, UUID id) {
         Report report = load(actor, id);
-        assertCanRead(actor, report.getObjectKey());
-        return reportEngine.run(toQuery(report.getQuery()));
+        return execute(actor, toQuery(report.getQuery()));
     }
 
     // anteprima del wizard, una query al volo, senza salvare niente. È quello che rende il costruttore di report
     // usabile; si vede il risultato mentre lo si compone
     public ReportResult preview(Actor actor, Map<String, Object> rawQuery) {
-        ReportQuery query = toQuery(rawQuery);
-        assertCanRead(actor, query.objectKey());
-        return reportEngine.run(query);
+        return execute(actor, toQuery(rawQuery));
     }
 
     // overload
     public ReportResult preview(Actor actor, ReportQuery query) {
-        assertCanRead(actor, query.objectKey());
-        return reportEngine.run(query);
+        return execute(actor, query);
+    }
+
+    // il permesso si chiede sul modulo che la query legge davvero. Quello dichiarato dal report è un campo a parte: con
+    // "product" fuori e "lead" dentro la query, il controllo passava sul primo e il motore leggeva il secondo
+    private ReportResult execute(Actor actor, ReportQuery query) {
+        PermScope scope = recordAccess.authorize(actor, query.objectKey(), PermAction.READ);
+        return reportEngine.run(query, RecordAccessService.ownerFilter(actor, scope));
     }
 
     // export/import, il JSON della definizione. Serve a portarsi i report da un'installazione

@@ -74,7 +74,9 @@ public class ReportEngine {
         };
     }
 
-    public ReportResult run(ReportQuery query) {
+    // ownerId limita ai record di un proprietario (scope OWN), null = nessun limite. È un parametro obbligatorio apposta:
+    // chi chiama deve decidere, un totale su tutti i record è comunque un dato sui record degli altri
+    public ReportResult run(ReportQuery query, UUID ownerId) {
         ObjectType obj = objectTypeRepository.findByKey(query.objectKey())
                 .orElseThrow(() -> new NotFoundException("Object type not found: " + query.objectKey()));
 
@@ -117,6 +119,10 @@ public class ReportEngine {
         String filterSql = filterCompiler.compileWhere(query.filter(), obj, params);
         if (filterSql != null && !filterSql.isBlank()) {
             sql.append(" and ").append(filterSql);
+        }
+        if (ownerId != null) {
+            sql.append(" and r.owner_id = ?");
+            params.add(ownerId);
         }
 
         if (!groups.isEmpty()) {

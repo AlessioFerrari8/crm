@@ -7,12 +7,15 @@ import it.northleap.backend.dtos.CreateChartDto;
 import it.northleap.backend.entities.Chart;
 import it.northleap.backend.entities.ObjectType;
 import it.northleap.backend.entities.Page;
+import it.northleap.backend.entities.PermScope;
 import it.northleap.backend.entities.Record;
 import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.repositories.ChartRepository;
 import it.northleap.backend.repositories.ObjectTypeRepository;
 import it.northleap.backend.repositories.PageRepository;
 import it.northleap.backend.repositories.RecordRepository;
+import it.northleap.backend.security.Actor;
+import it.northleap.backend.security.PermAction;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,13 +36,20 @@ public class ChartService {
     private final ObjectTypeRepository objectTypeRepository;
     private final RecordRepository recordRepository;
     private final PageRepository pageRepository;
+    private final RbacService rbacService;
+    private final RecordAccessService recordAccess;
 
-    public List<Chart> list() {
-        return chartRepository.findAllByOrderByLabelAsc();
+    // un grafico su un modulo che chi guarda non può leggere non si elenca: aprirlo risponderebbe solo 403
+    public List<Chart> list(Actor actor) {
+        return chartRepository.findAllByOrderByLabelAsc().stream()
+                .filter(chart -> chart.getQuery() == null || chart.getQuery().get("objectKey") == null
+                        || rbacService.resolve(actor.roleIds(), String.valueOf(chart.getQuery().get("objectKey")), PermAction.READ).allowed())
+                .toList();
     }
 
     @Transactional
-    public Chart create(CreateChartDto dto) {
+    public Chart create(Actor actor, CreateChartDto dto) {
+        recordAccess.authorize(actor, dto.getQuery().getObjectKey(), PermAction.READ);
         Chart chart = new Chart();
         chart.setLabel(dto.getLabel());
         chart.setType(dto.getType());
@@ -62,7 +72,7 @@ public class ChartService {
         chartRepository.deleteById(id);
     }
 
-    public ChartRunResponse run(UUID id) {
+    public ChartRunResponse run(Actor actor, UUID id) {
         Chart chart = chartRepository.findById(id)
                 .orElseThrow(() -> new BadRequestException("Grafico inesistente"));
         Map<String, Object> query = chart.getQuery();
@@ -71,11 +81,14 @@ public class ChartService {
         if (obj == null) {
             throw new BadRequestException("Object type inesistente");
         }
+        // il permesso su "chart" dice che si possono guardare i grafici, non che si possa leggere il modulo sotto
+        PermScope scope = recordAccess.authorize(actor, obj.getKey(), PermAction.READ);
         String groupBy = query.get("groupBy") != null ? String.valueOf(query.get("groupBy")) : null;
         String aggregate = query.get("aggregate") != null ? String.valueOf(query.get("aggregate")) : null;
         String field = query.get("field") != null ? String.valueOf(query.get("field")) : null;
 
-        List<Record> records = recordRepository.findByObjectType_IdAndIsDeletedFalse(obj.getId());
+        List<Record> records = recordRepository.findByObjectType_IdAndIsDeletedFalse(obj.getId()).stream()
+                .filter(r -> RecordAccessService.inScope(actor, scope, r)).toList();
 
         Map<String, Double> buckets = new LinkedHashMap<>();
         boolean sum = "sum".equalsIgnoreCase(aggregate) && field != null;

@@ -8,19 +8,23 @@ import it.northleap.backend.entities.UserRole;
 import it.northleap.backend.entities.UserRoleId;
 import it.northleap.backend.entities.Workspace;
 import it.northleap.backend.exceptions.*;
+import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.repositories.RoleRepository;
 import it.northleap.backend.repositories.SessionRepository;
 import it.northleap.backend.repositories.UserRepository;
 import it.northleap.backend.repositories.UserRoleRepository;
 import it.northleap.backend.repositories.WorkspaceRepository;
+import it.northleap.backend.security.AttemptGuard;
 import it.northleap.backend.security.IssuedTokens;
 import it.northleap.backend.security.JwtService;
 import it.northleap.backend.security.UserPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -28,12 +32,14 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.HtmlUtils;
 
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -43,6 +49,8 @@ public class AuthService {
 
     private static SecureRandom RANDOM = new SecureRandom();
     private static final int VERIFICATION_HOURS = 24;
+    // per quanto un refresh token già usato vale ancora: il tempo di due richieste partite insieme
+    private static final Duration REFRESH_OVERLAP = Duration.ofSeconds(10);
 
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
@@ -55,6 +63,7 @@ public class AuthService {
     private final MfaService mfaService;
 
     private final EmailService emailService;
+    private final AttemptGuard attemptGuard;
 
     // origin del frontend: finisce nel link della mail (stessa proprietà di UserService)
     @Value("${app.frontend.base-url:http://localhost:4200}")
@@ -70,15 +79,26 @@ public class AuthService {
     @Value("${app.registration.enabled:false}")
     private boolean registrationEnabled;
 
+    // su un'istanza già raggiungibile da fuori il primo che arriva diventa owner. Con APP_SETUP_TOKEN valorizzato serve
+    // anche questo segreto; vuoto (default) = come prima
+    @Value("${app.setup.token:}")
+    private String setupToken;
+
     public StatusResponse status() {
         boolean onboarded = isOnboarded();
-        return new StatusResponse(onboarded, onboarded && registrationEnabled);
+        return new StatusResponse(onboarded, onboarded && registrationEnabled, !onboarded && setupTokenRequired());
     }
 
     @Transactional
     public IssuedTokens onboarding(OnboardingRequest request, HttpServletRequest httpRequest) {
+        workspaceRepository.lockOnboarding();
         if (isOnboarded()) {
             throw new WorkspaceAlreadyOnboardedException();
+        }
+        // si confrontano gli hash: così il tempo di risposta non dice quanti caratteri sono giusti
+        if (setupTokenRequired() && (request.setupToken() == null
+                || !HashUtil.sha256Hex(setupToken).equals(HashUtil.sha256Hex(request.setupToken())))) {
+            throw new RbacDeniedException("Token di configurazione mancante o errato");
         }
 
         Workspace workspace = new Workspace();
@@ -87,7 +107,7 @@ public class AuthService {
         workspaceRepository.save(workspace);
 
         User user = new User();
-        user.setEmail(request.email());
+        user.setEmail(request.email().trim().toLowerCase());
         user.setName(request.name());
         PasswordPolicy.assertValid(request.password());
         user.setPasswordHash(passwordEncoder.encode(request.password()));
@@ -108,7 +128,7 @@ public class AuthService {
     public record RegisterOutcome(IssuedTokens tokens) { }
 
     // registrazione pubblica: crea un utente "member" nel workspace che esiste già. Non crea un workspace nuovo (il modello
-    // dati ne ha uno solo): chi si registra vde gli stessi dati
+    // dati ne ha uno solo): chi si registra lavora sui propri record, il resto lo apre un amministratore (PermissionSeeder)
     @Transactional
     public RegisterOutcome register(RegisterRequest request, HttpServletRequest httpRequest) {
         if (!registrationEnabled) {
@@ -214,9 +234,12 @@ public class AuthService {
     public record LoginOutcome(IssuedTokens tokens, String mfaToken) { }
 
     public LoginOutcome login(LoginRequest request, HttpServletRequest httpRequest) {
+        String attempts = AttemptGuard.login(request.email());
+        attemptGuard.attempt(attempts);
         var authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.email(), request.password())
         );
+        attemptGuard.clear(attempts);
 
         UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
         User user = userPrincipal.getUser();
@@ -245,44 +268,70 @@ public class AuthService {
             // scaduto, manomesso o di tipo sbagliato: un solo messaggio
             throw new BadRequestException("Invalid or expired MFA challenge");
         }
-        User user = userRepository.findById(userId)
+        // fra i due passi del login l'utente può essere stato disattivato, aver cambiato password o spento il secondo fattore
+        // Col lock: due richieste insieme con lo stesso codice passerebbero entrambe l'anti-replay
+        User user = userRepository.findForUpdate(userId)
+                .filter(u -> u.isActive() && u.isMfaEnabled() && u.getTokenVersion() == jwtService.extractVersion(dto.mfaToken()))
                 .orElseThrow(() -> new BadRequestException("Invalid or expired MFA challenge"));
 
+        attemptGuard.attempt(AttemptGuard.secondFactor(userId));
         mfaService.assertSecondFactor(user, dto.code(), dto.recoveryCode());
+        attemptGuard.clear(AttemptGuard.secondFactor(userId));
 
         return issueTokens(user, httpServletRequest.getHeader("User-Agent"),
                 httpServletRequest.getRemoteAddr());
     }
 
-    @Transactional
+    // ogni refresh token vale una volta sola: il refresh chiude la sessione e ne apre una nuova nella stessa famiglia.
+    // Uno già usato che ricompare è stato copiato, e non si sa quale dei due sia il ladro: si chiude tutta la famiglia.
+    // noRollbackFor: il 401 che ne segue non deve annullare la revoca
+    @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
     public IssuedTokens refresh(String refreshToken) {
         if (refreshToken == null || refreshToken.isBlank()) {
             throw new InvalidRefreshTokenException();
         }
 
-        String userId;
+        UUID userId;
         try {
-            userId = jwtService.extractUserIdFromRefresh(refreshToken);
+            userId = UUID.fromString(jwtService.extractUserIdFromRefresh(refreshToken));
         } catch (Exception e) {
             throw new InvalidRefreshTokenException();
         }
 
-        String hash = jwtService.hashToken(refreshToken);
-        Session session = sessionRepository.findByRefreshHash(hash)
+        // prima il lock sull'utente, poi la lettura della sessione: così si legge quello che ha scritto chi era in fila prima
+        User user = userRepository.findForUpdate(userId)
+                .filter(User::isActive)
+                .orElseThrow(InvalidRefreshTokenException::new);
+        Session session = sessionRepository.findByRefreshHash(jwtService.hashToken(refreshToken))
                 .orElseThrow(InvalidRefreshTokenException::new);
 
-        if (session.getRevokedAt() != null || session.getExpiresAt().isBefore(Instant.now())) {
+        Instant now = Instant.now();
+        if (session.getExpiresAt().isBefore(now)) {
             throw new InvalidRefreshTokenException();
         }
+        UUID family = family(session);
+        if (session.getRevokedAt() == null) {
+            session.setFamilyId(family);
+            session.setRotatedAt(now);
+            session.setRevokedAt(now);
+            sessionRepository.save(session);
+        } else if (session.getRotatedAt() == null || !sessionRepository.existsByFamilyIdAndRevokedAtIsNull(family)) {
+            // chiusa da un logout, da un cambio password o da un amministratore
+            throw new InvalidRefreshTokenException();
+        } else if (session.getRotatedAt().isBefore(now.minus(REFRESH_OVERLAP))) {
+            log.warn("Refresh token già usato ripresentato: chiuso l'accesso {} dell'utente {}", family, userId);
+            sessionRepository.revokeFamily(family, now);
+            user.revokeTokens();
+            throw new InvalidRefreshTokenException();
+        }
+        // altrimenti è appena stato usato: due schede si sono svegliate insieme, la seconda riceve una sessione sua
 
-        User user = userRepository.findById(UUID.fromString(userId))
-                .orElseThrow(InvalidRefreshTokenException::new);
+        return issueTokens(user, session.getUserAgent(), session.getIp(), family);
+    }
 
-        // rotation: il refresh consuma la sessione precedente, mitiga replay
-        session.setRevokedAt(Instant.now());
-        sessionRepository.save(session);
-
-        return issueTokens(user, session.getUserAgent(), session.getIp());
+    // una riga scritta prima che esistessero le famiglie ne fonda una con il proprio id
+    private static UUID family(Session session) {
+        return session.getFamilyId() != null ? session.getFamilyId() : session.getId();
     }
 
     @Transactional
@@ -298,34 +347,37 @@ public class AuthService {
                 session.setRevokedAt(Instant.now());
                 sessionRepository.save(session);
             }
+            // e i token gemelli nati dallo stesso login
+            sessionRepository.revokeFamily(family(session), Instant.now());
         });
     }
 
-    // cambio password self-service: verifica la password attuale, applica la policy, revoca
-    // tutte le sessioni TRANNE quella corrente (individuata dal cookie refresh, che viaggia su
-    // questo path /api/auth) - eventuali sessioni rubate/altrui muoiono, l'utente resta loggato
+    // cambio password self-service: verifica la password attuale, applica la policy, chiude TUTTE le sessioni (anche
+    // quella corrente, che può essere stata copiata) e ne apre una nuova per questo browser: l'utente resta dentro
     @Transactional
-    public void changePassword(UserPrincipal principal, String currentPassword, String newPassword, String refreshToken) {
+    public IssuedTokens changePassword(UserPrincipal principal, String currentPassword, String newPassword, HttpServletRequest httpRequest) {
         if (principal == null) {
             throw new BadRequestException("Questo endpoint richiede un utente autenticato via JWT, non una API key");
         }
-        User user = principal.getUser();
+        // riletto qui: quello nel principal l'ha caricato il filtro, fuori da questa transazione
+        User user = userRepository.findForUpdate(principal.getUser().getId())
+                .orElseThrow(() -> new NotFoundException("Utente non trovato"));
+        attemptGuard.attempt(AttemptGuard.currentPassword(user.getId()));
         if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
             throw new BadRequestException("La password attuale non è corretta", ErrorCodes.CURRENT_PASSWORD_INVALID);
         }
+        attemptGuard.clear(AttemptGuard.currentPassword(user.getId()));
         PasswordPolicy.assertValid(newPassword);
         user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.revokeTokens();
         userRepository.save(user);
 
-        String keepHash = refreshToken != null ? jwtService.hashToken(refreshToken) : null;
         Instant now = Instant.now();
         List<Session> sessions = sessionRepository.findByUser_IdAndRevokedAtIsNull(user.getId());
-        for (Session session : sessions) {
-            if (keepHash == null || !keepHash.equals(session.getRefreshHash())) {
-                session.setRevokedAt(now);
-            }
-        }
+        sessions.forEach(session -> session.setRevokedAt(now));
         sessionRepository.saveAll(sessions);
+
+        return issueTokens(user, httpRequest.getHeader("User-Agent"), httpRequest.getRemoteAddr());
     }
 
     public MeResponse me(UserPrincipal principal) {
@@ -344,6 +396,10 @@ public class AuthService {
         return new MeResponse(user.getId(), user.getEmail(), user.getName(), user.getAvatarUrl(), roles, user.isMfaEnabled());
     }
 
+    private boolean setupTokenRequired() {
+        return setupToken != null && !setupToken.isBlank();
+    }
+
     private boolean isOnboarded() {
         return workspaceRepository.findTopByOrderByCreatedAtAsc()
                 .map(Workspace::isOnboarded)
@@ -351,6 +407,10 @@ public class AuthService {
     }
 
     private IssuedTokens issueTokens(User user, String userAgent, String ip) {
+        return issueTokens(user, userAgent, ip, UUID.randomUUID());
+    }
+
+    private IssuedTokens issueTokens(User user, String userAgent, String ip, UUID familyId) {
         UserPrincipal principal = new UserPrincipal(user);
         String accessToken = jwtService.generateAccessToken(principal);
         String refreshToken = jwtService.generateRefreshToken(user);
@@ -360,11 +420,16 @@ public class AuthService {
         session.setRefreshHash(jwtService.hashToken(refreshToken));
         session.setUserAgent(userAgent);
         session.setIp(ip);
+        session.setFamilyId(familyId);
         session.setExpiresAt(jwtService.extractRefreshExpiration(refreshToken).toInstant());
         sessionRepository.save(session);
 
-        user.setLastLoginAt(Instant.now());
-        userRepository.save(user);
+        // dopo aver scritto la sessione, non prima: chi disattiva l'utente o gli cambia la password in questo istante o vede
+        // già la sessione (e la revoca), o fa trovare zero righe a questo UPDATE
+        if (userRepository.confirmLogin(user.getId(), user.getTokenVersion(), Instant.now()) == 0) {
+            sessionRepository.delete(session);
+            throw new BadCredentialsException("L'utente è cambiato durante l'accesso");
+        }
 
         AuthResponse body = new AuthResponse(user.getId(), user.getEmail(), user.getName());
         return new IssuedTokens(accessToken, refreshToken, body);

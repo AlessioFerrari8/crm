@@ -2,17 +2,25 @@ package it.northleap.backend.repositories;
 
 import it.northleap.backend.entities.Record;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import jakarta.persistence.LockModeType;
 
 @Repository
 public interface RecordRepository extends JpaRepository<Record, UUID> {
     Optional<Record> findByIdAndIsDeletedFalse(UUID id);
+
+    // SELECT ... FOR UPDATE in ordine di id, così due richieste sulle stesse righe si aspettano invece di incrociarsi
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from Record r where r.id in :ids order by r.id")
+    List<Record> lockAll(@Param("ids") Collection<UUID> ids);
 
     // full-text sui valori del jsonb più il titolo, già filtrata per permessi. La stessa espressione dell'indice
     // idx_record_data_fts (IndexRunner), o l'indice non viene usato

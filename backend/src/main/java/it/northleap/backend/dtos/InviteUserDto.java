@@ -1,7 +1,8 @@
 package it.northleap.backend.dtos;
 
 import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -10,10 +11,12 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class InviteUserDto {
-    @NotNull
+    @NotBlank
     @Email
+    @Size(max = 254)
     private String email;
 
-    @NotNull
+    @NotBlank
+    @Size(max = 64)
     private String roleKey;
 }

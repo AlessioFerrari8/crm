@@ -3,6 +3,8 @@ package it.northleap.backend.controllers;
 
 import it.northleap.backend.dtos.NpsStats;
 import it.northleap.backend.entities.NpsSurvey;
+import it.northleap.backend.security.Actor;
+import it.northleap.backend.security.CurrentActor;
 import it.northleap.backend.security.PermAction;
 import it.northleap.backend.security.RequirePerm;
 import it.northleap.backend.services.NpsService;
@@ -48,8 +50,8 @@ public class NpsController {
     // invio a mano (trigger MANUAL): gli altri partono dal workflow, azione create_nps_resource
     @PostMapping("/api/nps/{id}/invite")
     @RequirePerm(resource = "campaign", action = PermAction.EXECUTE)
-    public Map<String, Long> invite(@PathVariable UUID id, @RequestBody List<UUID> contactIds) {
-        long sent = contactIds.stream().limit(500).filter(c -> npsService.invite(id, c).isPresent()).count();
+    public Map<String, Long> invite(@CurrentActor Actor actor, @PathVariable UUID id, @RequestBody List<UUID> contactIds) {
+        long sent = contactIds.stream().limit(500).filter(c -> npsService.invite(actor, id, c).isPresent()).count();
         return Map.of("sent", sent, "skipped", contactIds.size() - sent);
     }
 

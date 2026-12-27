@@ -1,5 +1,6 @@
 package it.northleap.backend.services;
 
+import it.northleap.backend.config.PermissionSeeder;
 import it.northleap.backend.dtos.FieldDefDto;
 import it.northleap.backend.entities.FieldDef;
 import it.northleap.backend.entities.ObjectType;
@@ -27,9 +28,10 @@ class ObjectsServiceTest {
     @Mock private ObjectTypeRepository objectTypeRepository;
     @Mock private FieldDefRepository fieldDefRepository;
     @Mock private PageGeneratorService pageGeneratorService;
+    @Mock private PermissionSeeder permissionSeeder;
 
     private ObjectsService newService() {
-        return new ObjectsService(objectTypeRepository, fieldDefRepository, pageGeneratorService);
+        return new ObjectsService(objectTypeRepository, fieldDefRepository, pageGeneratorService, permissionSeeder);
     }
 
     private ObjectType objectType() {

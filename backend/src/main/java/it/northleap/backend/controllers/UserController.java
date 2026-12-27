@@ -48,8 +48,8 @@ public class UserController {
 
     @PatchMapping("/{id}")
     @RequirePerm(resource = "user", action = PermAction.WRITE)
-    public ResponseEntity<Void> update(@PathVariable UUID id, @RequestBody UpdateUserDto dto) {
-        userService.update(id, dto);
+    public ResponseEntity<Void> update(@CurrentActor Actor actor, @PathVariable UUID id, @Valid @RequestBody UpdateUserDto dto) {
+        userService.update(actor, id, dto);
         return ResponseEntity.noContent().build();
     }
 
@@ -57,8 +57,8 @@ public class UserController {
     // comportamento dell'originale
     @DeleteMapping("/{id}")
     @RequirePerm(resource = "user", action = PermAction.WRITE)
-    public ResponseEntity<Void> deactivate(@PathVariable UUID id) {
-        userService.deactivate(id);
+    public ResponseEntity<Void> deactivate(@CurrentActor Actor actor, @PathVariable UUID id) {
+        userService.deactivate(actor, id);
         return ResponseEntity.noContent().build();
     }
 

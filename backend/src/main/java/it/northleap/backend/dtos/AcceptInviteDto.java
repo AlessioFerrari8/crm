@@ -1,6 +1,6 @@
 package it.northleap.backend.dtos;
 
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -10,13 +10,15 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class AcceptInviteDto {
-    @NotNull
+    @NotBlank
+    @Size(max = 128)
     private String token;
 
-    @NotNull
+    @NotBlank
+    @Size(max = 100)
     private String name;
 
-    @NotNull
-    @Size(min = 8)
+    @NotBlank
+    @Size(min = 8, max = 128)
     private String password;
 }

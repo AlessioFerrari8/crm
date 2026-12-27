@@ -1,16 +1,19 @@
 package it.northleap.backend.dtos;
 
-import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 @Getter
 @Setter
 @NoArgsConstructor
 public class CreateApiKeyDto {
-    @NotNull
+    @NotBlank
+    @Size(max = 100)
     private String name;
 
+    @Size(max = 64)
     private String roleKey;
 }

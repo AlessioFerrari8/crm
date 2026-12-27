@@ -4,21 +4,22 @@ import it.northleap.backend.dtos.DocumentLineDto;
 import it.northleap.backend.dtos.DocumentTotals;
 import it.northleap.backend.entities.DocumentLine;
 import it.northleap.backend.entities.Record;
-import it.northleap.backend.exceptions.NotFoundException;
-import it.northleap.backend.exceptions.RbacDeniedException;
+import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.repositories.DocumentLineRepository;
 import it.northleap.backend.repositories.RecordRepository;
 import it.northleap.backend.security.Actor;
-import it.northleap.backend.security.PermAction;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 
 // le righe si salvano sempre tutte insieme (replaceAll), mai una per volta: i totali del documento
@@ -28,31 +29,39 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class DocumentLineService {
 
+    // gli unici tipi che hanno righe: su un altro record writeTotals scriverebbe un totale in un campo qualsiasi
+    private static final Set<String> DOCUMENTS = Set.of("quote", "sales_order", "delivery_note", "invoice");
+
     private final DocumentLineRepository documentLineRepository;
     private final RecordRepository recordRepository;
     private final DocumentLineCalculator documentLineCalculator;
-    private final RbacService rbacService;
+    private final RecordAccessService recordAccess;
     private final DocumentTotalService documentTotalService;
     private final DocumentLockGuard documentLockGuard;
 
     public List<DocumentLine> list(Actor actor, UUID documentId) {
-        assertPerm(actor, documentId, PermAction.READ);
+        recordAccess.assertReadable(actor, documentId);
         return documentLineRepository.findByDocumentIdOrderByLineNo(documentId);
     }
 
 
     @Transactional
     public List<DocumentLine> replaceAll(Actor actor, UUID documentId, List<DocumentLineDto> dtos) {
-        Record document = assertPerm(actor, documentId, PermAction.WRITE);
+        Record document = recordAccess.assertWritable(actor, documentId);
+        if (!DOCUMENTS.contains(document.getObjectType().getKey())) {
+            throw new BadRequestException("Questo tipo di record non ha righe");
+        }
 
         // le righe sono la fattura quanto la testata: bloccare solo RecordsService lascerebbe la porta aperta
         documentLockGuard.assertEditable(document.getObjectType().getKey(), documentId);
 
         // cancella e riscrive: il diff per riga costerebbe più codice di quanto valga
         // e le righe di un documento sono poche decine
+        Set<UUID> known = referencedRecords(documentLineRepository.findByDocumentIdOrderByLineNo(documentId));
         documentLineRepository.deleteByDocumentId(documentId);
         documentLineRepository.flush();
 
+        Predicate<Record> readable = recordAccess.readable(actor);
         int lineNo = 1;
         for (DocumentLineDto dto : dtos) {
             DocumentLine line = new DocumentLine();
@@ -67,11 +76,11 @@ public class DocumentLineService {
             line.setDiscountValue(dto.discountValue() != null ? dto.discountValue() : BigDecimal.ZERO);
 
             if (dto.productId() != null) {
-                line.setProduct(recordRepository.getReferenceById(dto.productId()));
+                line.setProduct(referenced(dto.productId(), "product", "Articolo non trovato", known, readable));
             }
             if (dto.vatRateId() != null) {
-                Record rate = recordRepository.findById(dto.vatRateId())
-                        .orElseThrow(() -> new NotFoundException("VAT rate not found"));
+                // niente permesso di lettura: le aliquote sono una tabella di sistema, servono a chiunque scriva un documento
+                Record rate = referenced(dto.vatRateId(), "vat_rate", "Aliquota IVA non trovata", known, r -> true);
                 line.setVatRate(rate);
                 // la percentuale viene copiata sulla riga: se domani l'aliquota
                 // viene modificata, i documenti già emessi non devono cambiare
@@ -133,13 +142,21 @@ public class DocumentLineService {
         writeTotals(target, documentLineRepository.findByDocumentIdOrderByLineNo(toDocumentId));
     }
 
-    private Record assertPerm(Actor actor, UUID documentId, PermAction action) {
-        Record document = recordRepository.findById(documentId)
-                .orElseThrow(() -> new NotFoundException("Document not found"));
-        if (!rbacService.resolve(actor.roleIds(),
-                document.getObjectType().getKey(), action).allowed()) {
-            throw new RbacDeniedException("Not allowed on " + document.getObjectType().getKey());
+    // l'articolo o l'aliquota di una riga dev'essere del tipo giusto e visibile a chi scrive: il titolo dell'articolo torna
+    // nella risposta. Quelli già sul documento restano ammessi, anche se messi da qualcuno che vede di più o cestinati dopo
+    private Record referenced(UUID id, String type, String notFound, Set<UUID> known, Predicate<Record> visible) {
+        return recordRepository.findById(id)
+                .filter(r -> type.equals(r.getObjectType().getKey()))
+                .filter(r -> known.contains(id) || (!r.isDeleted() && visible.test(r)))
+                .orElseThrow(() -> new BadRequestException(notFound));
+    }
+
+    private Set<UUID> referencedRecords(List<DocumentLine> lines) {
+        Set<UUID> ids = new HashSet<>();
+        for (DocumentLine line : lines) {
+            if (line.getProduct() != null) ids.add(line.getProduct().getId());
+            if (line.getVatRate() != null) ids.add(line.getVatRate().getId());
         }
-        return document;
+        return ids;
     }
 }

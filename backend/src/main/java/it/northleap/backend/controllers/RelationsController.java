@@ -24,8 +24,8 @@ public class RelationsController {
     private final RelationsService relationsService;
 
     @GetMapping("/{recordId}/links")
-    public ResponseEntity<List<RecordLink>> list(@PathVariable UUID recordId) {
-        return ResponseEntity.ok(relationsService.list(recordId));
+    public ResponseEntity<List<RecordLink>> list(@CurrentActor Actor actor, @PathVariable UUID recordId) {
+        return ResponseEntity.ok(relationsService.list(actor, recordId));
     }
 
     @PostMapping("/{recordId}/links")

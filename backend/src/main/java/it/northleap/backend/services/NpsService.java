@@ -9,6 +9,8 @@ import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.repositories.NpsResponseRepository;
 import it.northleap.backend.repositories.NpsSurveyRepository;
 import it.northleap.backend.repositories.RecordRepository;
+import it.northleap.backend.security.Actor;
+import it.northleap.backend.security.PermAction;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -32,6 +34,7 @@ public class NpsService {
     private final NpsSurveyRepository surveyRepository;
     private final NpsResponseRepository responseRepository;
     private final RecordRepository recordRepository;
+    private final RecordAccessService recordAccess;
     private final EmailService emailService;
 
     @Value("${app.frontend.base-url}")
@@ -51,6 +54,16 @@ public class NpsService {
         s.setActive(in.isActive());
         s.setCooldownDays(Math.max(0, in.getCooldownDays()));
         return surveyRepository.save(s);
+    }
+
+    // invio a mano: solo ai contatti che chi preme il bottone può vedere, gli altri contano come saltati
+    @Transactional
+    public Optional<NpsResponse> invite(Actor actor, UUID surveyId, UUID contactId) {
+        recordAccess.authorize(actor, "contact", PermAction.READ);
+        if (recordRepository.findByIdAndIsDeletedFalse(contactId).filter(recordAccess.readable(actor)).isEmpty()) {
+            return Optional.empty();
+        }
+        return invite(surveyId, contactId);
     }
 
     // il cooldown sta qui, non nel workflow: chi configura l'automazione non deve ricordarsi di non tempestare

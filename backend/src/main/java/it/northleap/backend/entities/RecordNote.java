@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
@@ -39,7 +40,9 @@ public class RecordNote {
 
     // il portale mostra al cliente solo le note marcate così. Default false: una nota interna che finisce davanti
     // al cliente è l'incidente peggiore che il portale possa fare
+    // @ColumnDefault: la colonna e' nata dopo la tabella, e senza default ddl-auto=update non la aggiunge dove ci sono note
     @Column(name = "customer_visible", nullable = false)
+    @ColumnDefault("false")
     private boolean customerVisible = false;
 
     @CreationTimestamp

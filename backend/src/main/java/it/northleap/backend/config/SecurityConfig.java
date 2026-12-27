@@ -1,5 +1,6 @@
 package it.northleap.backend.config;
 
+import it.northleap.backend.security.AuthCookieService;
 import it.northleap.backend.security.CsrfCookieFilter;
 import it.northleap.backend.security.JwtAuthenticationFilter;
 import it.northleap.backend.security.RateLimitFilter;
@@ -25,12 +26,16 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.util.WebUtils;
 
+import java.io.IOException;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 
@@ -95,6 +100,11 @@ public class SecurityConfig {
         // nostra (server o pagine embeddabili), protetti da firma HMAC / honeypot+rate-limit
         String uri = request.getRequestURI();
         String ctx = request.getContextPath();
+        // un client MCP che si presenta senza chiave deve leggere 401, non un errore CSRF che riguarda i browser. Con il
+        // cookie di sessione invece il controllo resta
+        if (uri.equals(ctx + "/api/mcp") && WebUtils.getCookie(request, AuthCookieService.ACCESS_COOKIE_NAME) == null) {
+            return false;
+        }
         return !uri.startsWith(ctx + "/api/webhooks/in/")
                 && !uri.startsWith(ctx + "/api/integrations/calcom/")
                 && !uri.startsWith(ctx + "/api/public/");
@@ -172,16 +182,22 @@ public class SecurityConfig {
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(rateLimitFilter, JwtAuthenticationFilter.class)
                 .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
-                .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, authException) -> {
-                    // senza questo spring security nega con 403 generico
-                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                    response.getWriter().write("{\"message\":\"Unauthorized\"}");
-                }));
-
-
-
+                // 401 = non hai fatto accesso, 403 = non puoi: il frontend rinnova la sessione solo sul primo
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, e) ->
+                                writeError(response, HttpServletResponse.SC_UNAUTHORIZED, "Accesso richiesto: credenziali mancanti o scadute"))
+                        .accessDeniedHandler((request, response, e) ->
+                                writeError(response, HttpServletResponse.SC_FORBIDDEN, e instanceof CsrfException
+                                        ? "Token CSRF mancante o non valido" : "Permesso negato")));
         return http.build();
 
+    }
+
+    // stessa forma delle advice: queste risposte partono dai filtri, prima di qualunque controller
+    private static void writeError(HttpServletResponse response, int status, String message) throws IOException {
+        response.setStatus(status);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().write("{\"timestamp\":\"%s\",\"status\":%d,\"message\":\"%s\"}".formatted(Instant.now(), status, message));
     }
 }

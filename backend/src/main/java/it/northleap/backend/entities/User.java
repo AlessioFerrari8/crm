@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
@@ -12,7 +13,10 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+// @DynamicUpdate: si scrivono solo le colonne cambiate. Senza, chi salva un utente letto un attimo prima rimette anche
+// is_active e token_version di prima, e una disattivazione arrivata nel mezzo si perde
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 @Getter
 @Setter
@@ -101,4 +105,15 @@ public class User {
 
     @Column(name = "verification_expires_at")
     private Instant verificationExpiresAt;
+
+    // versione dei token: ogni token di accesso porta quella del momento in cui è nato e il filtro le confronta. Alzarla
+    // è l'unico modo di far morire un JWT prima della scadenza. Default 0 anche nel database: chi c'era già parte da lì
+    @Column(name = "token_version", nullable = false)
+    @ColumnDefault("0")
+    private int tokenVersion = 0;
+
+    // da chiamare quando i token in giro non devono più valere: disattivazione, password, ruoli
+    public void revokeTokens() {
+        tokenVersion++;
+    }
 }

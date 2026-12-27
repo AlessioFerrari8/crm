@@ -7,12 +7,15 @@ import it.northleap.backend.entities.Role;
 import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.repositories.ApiKeyRepository;
 import it.northleap.backend.repositories.RoleRepository;
+import it.northleap.backend.security.Actor;
+import it.northleap.backend.security.ActorType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,9 +34,12 @@ class ApiKeyServiceTest {
     private ApiKeyRepository apiKeyRepository;
     @Mock
     private RoleRepository roleRepository;
+    @Mock
+    private RoleGuard roleGuard;
+    private final Actor actor = new Actor(UUID.randomUUID(), ActorType.USER, "admin@test.com", List.of());
 
     private ApiKeyService newService() {
-        return new ApiKeyService(apiKeyRepository, roleRepository);
+        return new ApiKeyService(apiKeyRepository, roleRepository, roleGuard);
     }
 
     @Test
@@ -44,7 +50,7 @@ class ApiKeyServiceTest {
         dto.setName("integration");
         dto.setRoleKey("agent");
 
-        ApiKeyCreatedResponse result = svc.create(dto);
+        ApiKeyCreatedResponse result = svc.create(actor, dto);
 
         assertNotNull(result.apiKey());
         assertTrue(result.apiKey().startsWith("nl_"));
@@ -61,7 +67,7 @@ class ApiKeyServiceTest {
     void createWithoutRoleIsRefused() {
         CreateApiKeyDto dto = new CreateApiKeyDto();
         dto.setName("integration");
-        assertThrows(it.northleap.backend.exceptions.BadRequestException.class, () -> newService().create(dto));
+        assertThrows(it.northleap.backend.exceptions.BadRequestException.class, () -> newService().create(actor, dto));
     }
 
     @Test
@@ -75,7 +81,7 @@ class ApiKeyServiceTest {
         CreateApiKeyDto dto = new CreateApiKeyDto();
         dto.setName("integration");
         dto.setRoleKey("admin");
-        svc.create(dto);
+        svc.create(actor, dto);
 
         ArgumentCaptor<ApiKey> captor = ArgumentCaptor.forClass(ApiKey.class);
         verify(apiKeyRepository).save(captor.capture());
@@ -89,7 +95,7 @@ class ApiKeyServiceTest {
         key.setId(UUID.randomUUID());
         when(apiKeyRepository.findById(key.getId())).thenReturn(Optional.of(key));
 
-        svc.revoke(key.getId());
+        svc.revoke(actor, key.getId());
 
         assertNotNull(key.getRevokedAt());
         verify(apiKeyRepository).save(key);
@@ -101,6 +107,6 @@ class ApiKeyServiceTest {
         UUID id = UUID.randomUUID();
         when(apiKeyRepository.findById(id)).thenReturn(Optional.empty());
 
-        assertThrows(NotFoundException.class, () -> svc.revoke(id));
+        assertThrows(NotFoundException.class, () -> svc.revoke(actor, id));
     }
 }

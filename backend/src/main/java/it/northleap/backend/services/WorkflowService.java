@@ -8,6 +8,7 @@ import it.northleap.backend.entities.Workflow;
 import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.repositories.WorkflowRepository;
 import it.northleap.backend.repositories.WorkflowRunRepository;
+import it.northleap.backend.security.Actor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,7 @@ public class WorkflowService {
     private final WorkflowRepository workflowRepository;
     private final WorkflowRunRepository workflowRunRepository;
     private final WorkflowEngine workflowEngine;
+    private final RecordAccessService recordAccess;
 
     public List<Workflow> list() {
         return workflowRepository.findAllByOrderByCreatedAtDesc();
@@ -67,7 +69,9 @@ public class WorkflowService {
         workflowRepository.delete(wf);
     }
 
-    public RunQueuedResponse run(UUID id, UUID recordId) {
+    // il workflow scrive sul record con i permessi del CRM: chi lo avvia deve poterlo modificare anche da solo
+    public RunQueuedResponse run(Actor actor, UUID id, UUID recordId) {
+        if (recordId != null) recordAccess.assertWritable(actor, recordId);
         workflowEngine.runManual(id, recordId);
         return new RunQueuedResponse(true);
     }
