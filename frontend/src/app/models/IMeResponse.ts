@@ -5,6 +5,11 @@ export interface IPermission {
   scope: 'OWN' | 'TEAM' | 'ALL';
 }
 
+// una voce del menu: chiave di un tipo o id di una pagina
+export interface IMenuEntry {
+  id: string;
+}
+
 export interface IMeResponse {
   userId: string;
   email: string;
@@ -15,4 +20,6 @@ export interface IMeResponse {
   // assenti con un server più vecchio
   permissions?: Record<string, IPermission>;
   disabledModules?: string[];
+  // il menu scelto per l'azienda, senza quello che è spento. null: valgono i gruppi di sempre
+  menu?: { first: IMenuEntry[]; other: IMenuEntry[] } | null;
 }

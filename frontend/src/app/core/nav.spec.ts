@@ -88,4 +88,47 @@ describe('menu', () => {
       expect(ids()['money']).toContain('invoice');
     });
   });
+
+  it('leaves out the pages of a module that is off', () => {
+    user.set({ disabledModules: ['reports', 'marketing', 'tasks', 'invoices'] });
+    expect(nav.pages().map((p) => p.id)).toEqual(['home', 'customers', 'duplicates', 'settings']);
+  });
+
+  it('shows the products only when a module uses them', () => {
+    objects.set([type('product')]);
+    user.set({ disabledModules: ['quotes', 'invoices'] });
+    expect(nav.types().map((t) => t.id)).toEqual(['product']);
+    user.set({ disabledModules: ['invoices', 'quotes', 'stock'] });
+    expect(nav.types()).toEqual([]);
+  });
+
+  describe('chosen by the firm', () => {
+    const menu = (first: string[], other: string[] = []) => ({ first: first.map((id) => ({ id })), other: other.map((id) => ({ id })) });
+    const ids = () => nav.sections().map((s) => [s.id, ...s.entries.map((e) => e.id)]);
+
+    it('keeps the groups until there is a menu', () => {
+      user.set({ menu: null });
+      expect(nav.sections().map((s) => s.id)).toContain('money');
+      expect(nav.canArrange()).toBe(false);
+    });
+
+    it('has two levels, in the order that was chosen', () => {
+      user.set({ menu: menu(['home', 'invoice', 'customers'], ['duplicates', 'contact']) });
+      expect(ids()).toEqual([['first', 'invoice', 'customers'], ['other', 'duplicates', 'contact']]);
+      expect(nav.sections()[0].entries.map((e) => e.route)).toEqual(['/o/invoice', '/customers']);
+      expect(nav.canArrange()).toBe(true);
+    });
+
+    it('skips what is off, unknown or not readable', () => {
+      user.set({ disabledModules: ['marketing'], permissions: { contact: read, campaign: read }, menu: menu(['campaigns', 'goal', 'nothing', 'invoice', 'contact']) });
+      expect(ids()).toEqual([['first', 'contact']]);
+    });
+
+    it('is arranged only by who may change the modules', () => {
+      user.set({ permissions: { contact: read, module: read }, menu: menu(['contact']) });
+      expect(nav.canArrange()).toBe(false);
+      user.set({ permissions: { contact: read, module: { ...read, write: true } }, menu: menu(['contact']) });
+      expect(nav.canArrange()).toBe(true);
+    });
+  });
 });

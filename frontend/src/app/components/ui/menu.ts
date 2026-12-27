@@ -15,8 +15,9 @@ export interface MenuItem {
   run(): void;
 }
 
-// larghezza dell'elenco, w-56
+// larghezze dell'elenco, w-56 e w-48
 const LIST_WIDTH = 224;
+const NARROW_WIDTH = 192;
 
 // Pulsante che apre un elenco di azioni, come "Altro". Tastiera: frecce, Inizio, Fine, Esc
 @Component({
@@ -35,14 +36,14 @@ const LIST_WIDTH = 224;
     </button>
     @if (open()) {
       <ul role="menu" [attr.aria-label]="label()"
-           class="menu flex-nowrap absolute z-30 w-56 max-h-[70vh] overflow-y-auto bg-base-100 border border-base-300 rounded-sm shadow p-1 text-base-content"
-          [class.right-0]="alignRight() && !center()" [class.left-1/2]="center()" [class.-translate-x-1/2]="center()" [class.mt-1]="!up()" [class.mb-1]="up()" [class.bottom-full]="up()">
+           class="menu flex-nowrap absolute z-30 max-h-[70vh] overflow-y-auto bg-base-100 border border-base-300 rounded-sm shadow p-1 text-base-content"
+          [class.w-56]="!narrow()" [class.w-48]="narrow()" [class.right-0]="alignRight() && !center()" [class.left-1/2]="center()" [class.-translate-x-1/2]="center()" [class.mt-1]="!up()" [class.mb-1]="up()" [class.bottom-full]="up()">
         @for (item of items(); track $index) {
           @if (item.heading) {
             <li role="presentation" class="menu-title px-3 pt-2 pb-1 text-xs font-medium">{{ item.heading }}</li>
           }
           <li role="none">
-            <button type="button" [attr.role]="item.checked === undefined ? 'menuitem' : 'menuitemradio'" [attr.aria-checked]="item.checked ?? null" class="rounded-sm max-lg:min-h-11" [class.text-error]="item.danger" [disabled]="item.disabled" (click)="pick(item)">
+            <button type="button" [attr.role]="item.checked === undefined ? 'menuitem' : 'menuitemradio'" [attr.aria-checked]="item.checked ?? null" class="rounded-sm max-lg:min-h-11 content-center" [class.text-error]="item.danger" [disabled]="item.disabled" (click)="pick(item)">
               @if (item.icon; as icon) {
                 <lucide-icon aria-hidden="true" [img]="iconFor(icon)" [size]="16" />
               }
@@ -72,6 +73,8 @@ export class UiMenu {
   readonly up = input(false);
   // al centro del pulsante invece che a filo: per la barra del telefono
   readonly center = input(false);
+  // elenco più stretto: per il menu laterale
+  readonly narrow = input(false);
   readonly triggerClass = input('btn btn-ghost rounded-sm');
 
   protected readonly ChevronIcon = ChevronDown;
@@ -90,7 +93,7 @@ export class UiMenu {
 
   show(): void {
     // a filo del bordo destro del pulsante, a meno che così esca dallo schermo a sinistra
-    this.alignRight.set(this.host.getBoundingClientRect().right >= LIST_WIDTH + 8);
+    this.alignRight.set(this.host.getBoundingClientRect().right >= (this.narrow() ? NARROW_WIDTH : LIST_WIDTH) + 8);
     this.open.set(true);
     setTimeout(() => this.entries()[0]?.focus());
   }

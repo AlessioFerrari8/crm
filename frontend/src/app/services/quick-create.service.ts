@@ -1,6 +1,7 @@
 import { computed, inject, Injector, runInInjectionContext, Service, signal } from '@angular/core';
 
 import { labelOf } from '../core/label';
+import { typeUsed } from '../core/nav';
 import { PermissionService } from '../core/permissions';
 import { QUICK_CREATE, QUICK_FORMS, QuickCreateContext } from '../core/quick-create';
 import { RecordRef } from '../models/customer';
@@ -34,7 +35,7 @@ export class QuickCreateService implements QuickCreateContext {
   // il cliente della scheda aperta: è già scritto nei moduli che ne vogliono uno
   readonly customer = signal<RecordRef | null>(null);
 
-  readonly types = computed(() => (this.objectTypes.objects() ?? []).filter((o) => o.menuVisible !== false && this.type(o.key)));
+  readonly types = computed(() => (this.objectTypes.objects() ?? []).filter((o) => o.menuVisible !== false && typeUsed(o.key, this.permissions) && this.type(o.key)));
 
   readonly items = computed<MenuItem[]>(() => {
     const entries: MenuItem[] = QUICK_CREATE.filter((e) => e.when(this)).map((e) => ({

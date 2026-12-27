@@ -9,6 +9,7 @@ import { QuickCreateService } from '../../services/quick-create.service';
 import { Shell } from '../../core/shell';
 import { NotificationService } from '../../services/notification.service';
 import { UserPreferenceService } from '../../services/user-preference.service';
+import { PermissionService } from '../../core/permissions';
 import { I18nService } from '../../services/i18n';
 import { Workspace } from '../../services/workspace';
 import { UiMenu } from '../ui/menu';
@@ -39,6 +40,7 @@ export class Topbar {
   protected readonly quick = inject(QuickCreateService);
   private readonly newMenu = viewChild<UiMenu>('newMenu');
   private readonly workspace = inject(Workspace);
+  protected readonly permissions = inject(PermissionService);
 
   protected readonly notifications = this.notificationService.items;
   protected readonly unreadCount = this.notificationService.unreadCount;

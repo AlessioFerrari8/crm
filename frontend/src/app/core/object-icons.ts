@@ -28,6 +28,7 @@ import {
   DollarSign,
   Factory,
   File,
+  Ellipsis,
   FileCode,
   FilePen,
   FileText,
@@ -210,6 +211,7 @@ const ICONS = {
   // voci del menu e azioni della scheda
   'calendar-days': CalendarDays,
   'chart-column': ChartColumn,
+  ellipsis: Ellipsis,
   'file-code': FileCode,
   'layout-dashboard': LayoutDashboard,
   copy: Copy,

@@ -13,7 +13,9 @@
   </button>
 
   <div class="lg:ml-auto flex items-center gap-1">
-    <app-time-tracker />
+    @if (permissions.moduleOn('projects')) {
+      <app-time-tracker />
+    }
     <div class="dropdown dropdown-end">
       <button tabindex="0" class="btn btn-ghost btn-sm max-lg:min-h-11 rounded-sm relative" [title]="i18n.t('topbar.notificationsAria')" [attr.aria-label]="bellLabel()">
         <lucide-icon [img]="BellIcon" [size]="18" />

@@ -86,6 +86,10 @@ export class RecordContext {
       .pipe(tap(() => this.reload()));
   }
 
+  moduleOn(key: string): boolean {
+    return this.permissions.moduleOn(key);
+  }
+
   canWrite(): boolean {
     return this.permissions.can(this.objectKey(), 'write');
   }
