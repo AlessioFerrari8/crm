@@ -7,6 +7,14 @@ import { AuthService } from '../../services/auth.service';
 import { ObjectTypeService } from '../../services/object-type.service';
 import { AppModule, ModuleChange } from './modules.models';
 
+// una riga di GET /api/numbering
+export interface InvoiceNumbering {
+  type: string;
+  lastUsed: number | null;
+  next: number;
+  example: string;
+}
+
 @Service()
 export class ModulesService {
   private readonly http = inject(HttpClient);
@@ -16,6 +24,15 @@ export class ModulesService {
 
   list(): Observable<AppModule[]> {
     return this.http.get<AppModule[]>(this.base);
+  }
+
+  // undefined se le fatture non sono numerate dal programma
+  invoiceNumbering(): Observable<InvoiceNumbering | undefined> {
+    return this.http.get<InvoiceNumbering[]>(`${API_BASE_URL}/api/numbering`).pipe(map((all) => all.find((n) => n.type === 'invoice')));
+  }
+
+  startInvoices(next: number): Observable<InvoiceNumbering> {
+    return this.http.put<InvoiceNumbering>(`${API_BASE_URL}/api/numbering/invoice`, { next });
   }
 
   // spegnendo si spengono anche i moduli che ne hanno bisogno: chi chiama li ha già mostrati

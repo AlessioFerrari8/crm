@@ -14,6 +14,8 @@ export const modulesEn: Record<keyof typeof modulesIt, string> = {
   'modules.turnedOn': 'Switched on: {names}.',
   'modules.turnedOff': 'Switched off: {names}.',
   'modules.undone': 'Done, everything is back as it was.',
+  'modules.changeNumber': 'Change',
+  'modules.nextInvoice': 'Next invoice: {number}',
   'modules.open': 'Open',
   'modules.undo': 'Undo',
   'modules.off.title': 'Switch off "{name}"?',

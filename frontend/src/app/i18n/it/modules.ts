@@ -12,6 +12,8 @@ export const modulesIt = {
   'modules.turnedOn': 'Acceso: {names}.',
   'modules.turnedOff': 'Spento: {names}.',
   'modules.undone': 'Fatto, è tutto come prima.',
+  'modules.changeNumber': 'Cambia',
+  'modules.nextInvoice': 'Prossima fattura: {number}',
   'modules.open': 'Apri',
   'modules.undo': 'Annulla',
   'modules.off.title': 'Spegnere "{name}"?',

@@ -19,7 +19,8 @@ import { AuthService } from '../../services/auth.service';
 import { RecordsService } from '../../services/records.service';
 import { SetupService } from '../setup/setup.service';
 import { AppModule, changed, dependents, ModuleChange, ModuleGroup } from './modules.models';
-import { ModulesService } from './modules.service';
+import { InvoiceNumberDialog } from './invoice-number';
+import { InvoiceNumbering, ModulesService } from './modules.service';
 import { Simplify } from './simplify';
 
 const GROUPS: { id: ModuleGroup; labelKey: TranslationKey }[] = [
@@ -59,7 +60,7 @@ interface Notice {
 // Impostazioni > Moduli: cosa usa l'azienda. Quello che è spento sparisce dal programma, i dati restano
 @Component({
   selector: 'app-modules-page',
-  imports: [LucideAngularModule, RouterLink, Simplify, UiButton, UiModal, UiSpinner],
+  imports: [InvoiceNumberDialog, LucideAngularModule, RouterLink, Simplify, UiButton, UiModal, UiSpinner],
   templateUrl: './modules-page.html'
 })
 export class ModulesPage {
@@ -100,6 +101,12 @@ export class ModulesPage {
 
   private readonly reload$ = new Subject<void>();
 
+  // null se le fatture sono spente o se chi guarda non vede la numerazione
+  protected readonly numbering = signal<InvoiceNumbering | null>(null);
+  protected readonly numberingAsked = signal(false);
+  protected readonly canNumber = computed(() => this.permissions.can('numbering', 'write'));
+  private readonly invoicesOn = computed(() => this.modules()?.find((m) => m.key === 'invoices')?.enabled);
+
   protected readonly groups = computed(() =>
     GROUPS.map((g) => ({ ...g, modules: (this.modules() ?? []).filter((m) => m.group === g.id) })).filter((g) => g.modules.length > 0)
   );
@@ -128,6 +135,33 @@ export class ModulesPage {
       });
     this.loadOwn();
     this.offerUndo();
+    this.followInvoices();
+  }
+
+  protected numbered(numbering: InvoiceNumbering): void {
+    this.numbering.set(numbering);
+    this.numberingAsked.set(false);
+  }
+
+  // quando le fatture si accendono qui, da sole o con altri moduli, e non c'è ancora un numero, lo si chiede subito
+  private followInvoices(): void {
+    let before: boolean | undefined;
+    toObservable(this.invoicesOn)
+      .pipe(
+        switchMap((on) => {
+          const turnedOn = before === false && on === true;
+          before = on;
+          const read = on && this.permissions.can('numbering', 'read');
+          return (read ? this.service.invoiceNumbering().pipe(catchError(() => of(undefined))) : of(undefined)).pipe(
+            map((numbering) => ({ numbering: numbering ?? null, turnedOn }))
+          );
+        }),
+        takeUntilDestroyed()
+      )
+      .subscribe(({ numbering, turnedOn }) => {
+        this.numbering.set(numbering);
+        this.numberingAsked.set(turnedOn && this.canNumber() && numbering?.lastUsed === null && numbering.next === 1);
+      });
   }
 
   protected retry(): void {

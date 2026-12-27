@@ -43,6 +43,12 @@
                 <input type="checkbox" role="switch" class="toggle toggle-primary toggle-sm shrink-0" [checked]="m.enabled" [attr.aria-label]="m.name"
                        [attr.aria-describedby]="'about-' + m.key" [attr.aria-busy]="busy() === m.key" (click)="switchModule(m, $event)" />
               </label>
+              @if (m.key === 'invoices' && m.enabled && canNumber() && numbering(); as n) {
+                <p class="flex flex-wrap items-center gap-x-1 py-1 pl-[2.625rem] pr-3 text-sm">
+                  <span class="tabular-nums">{{ i18n.t('modules.nextInvoice', { number: n.example }) }}</span>
+                  <button type="button" class="link min-h-11 px-1" (click)="numberingAsked.set(true)">{{ i18n.t('modules.changeNumber') }}</button>
+                </p>
+              }
             }
           </li>
         }
@@ -86,6 +92,10 @@
     </div>
   }
 </div>
+
+@if (numberingAsked() && numbering(); as n) {
+  <app-invoice-number [numbering]="n" (saved)="numbered($event)" (close)="numberingAsked.set(false)" />
+}
 
 @if (asking(); as a) {
   <ui-modal size="sm" [title]="i18n.t('modules.off.title', { name: a.name })" (close)="asking.set(null)">
