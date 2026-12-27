@@ -1,4 +1,4 @@
-import { Component, DestroyRef, WritableSignal, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, WritableSignal, computed, effect, inject, Injector, signal, untracked } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -51,6 +51,7 @@ import {
 import { Tag } from '../../models/tag';
 import { TagService } from '../../services/tag.service';
 import { labelOf, pluralOf } from '../../core/label';
+import { ColumnCell, LIST_COLUMNS, loadColumns } from '../../core/list-columns';
 import { decodeFilter, encodeFilter } from '../../core/list-link';
 import { currentLocale, I18nService } from '../../services/i18n';
 
@@ -89,6 +90,7 @@ export class RecordList {
   private readonly confirmService = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly tagService = inject(TagService);
+  private readonly injector = inject(Injector);
 
   protected readonly loading: WritableSignal<boolean> = signal(true);
   protected readonly drawerOpen: WritableSignal<boolean> = signal(false);
@@ -266,6 +268,22 @@ export class RecordList {
     ),
     { initialValue: {} as Record<string, Tag[]> }
   );
+
+  // colonne calcolate del tipo in vista, dopo quelle dei campi
+  protected readonly extraColumns = computed(() => LIST_COLUMNS.filter((c) => c.type === this.object()?.key));
+  private readonly extraValues = toSignal(
+    toObservable(this.records).pipe(
+      switchMap((rows) => loadColumns(this.extraColumns(), rows.map((r) => r.id), this.injector))
+    ),
+    { initialValue: {} }
+  );
+
+  protected extraCell(key: string, id: string): ColumnCell {
+    const values: Record<string, Record<string, ColumnCell>> = this.extraValues();
+    return values[key]?.[id] ?? { text: '' };
+  }
+
+  protected readonly tones = { success: 'text-success', warning: 'text-warning', error: 'text-error', muted: 'text-base-content/60' };
 
   // colonne: i field con showInList, fallback ai primi 6 (stesso criterio dell'originale)
   protected readonly columns = computed<FieldDef[]>(() => {

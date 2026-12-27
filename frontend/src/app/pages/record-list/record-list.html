@@ -143,6 +143,9 @@
                 }
               </th>
             }
+            @for (col of extraColumns(); track col.key) {
+              <th>{{ i18n.t(col.labelKey) }}</th>
+            }
             <th>{{ i18n.t('common.tag') }}</th>
           </tr>
         </thead>
@@ -173,6 +176,10 @@
                     @default { {{ c.text }} }
                   }
                 </td>
+              }
+              @for (col of extraColumns(); track col.key) {
+                @let x = extraCell(col.key, rec.id);
+                <td [class]="x.tone ? tones[x.tone] : ''">{{ x.text }}</td>
               }
             <td>
               @for (t of tagsByRecord()[rec.id] ?? []; track t.id) {
