@@ -3,6 +3,7 @@ package app.crm.services;
 import app.crm.entities.Workflow;
 import app.crm.entities.WorkflowRun;
 import app.crm.entities.WorkflowRunStatus;
+import app.crm.i18n.Messages;
 import app.crm.repositories.ObjectTypeRepository;
 import app.crm.repositories.RecordRepository;
 import app.crm.repositories.WorkflowRepository;
@@ -15,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -45,9 +47,10 @@ class WorkflowRunnerTest {
     private Workflow wf;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws IOException {
         runner = new WorkflowRunner(workflowRepository, workflowRunRepository, objectTypeRepository, recordRepository,
-                new ConditionEvaluator(), graphWorkflowRunner, workflowActionExecutor, mock(PlatformTransactionManager.class));
+                new ConditionEvaluator(), graphWorkflowRunner, workflowActionExecutor, new Messages(),
+                mock(PlatformTransactionManager.class));
         lenient().when(workflowRunRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         wf = new Workflow();
         wf.setId(UUID.randomUUID());

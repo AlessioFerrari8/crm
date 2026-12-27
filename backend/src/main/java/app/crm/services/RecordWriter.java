@@ -240,7 +240,7 @@ public class RecordWriter {
             Object value = change.data().get(f.getKey());
             if (!f.isUnique() || !change.changedKeys().contains(f.getKey()) || value == null || value.toString().isBlank()) continue;
             if (recordQueryService.hasDuplicateValue(change.type().getId(), f.getKey(), String.valueOf(value), change.record().getId())) {
-                throw new RecordValidationException(f.getLabel() + ": valore già esistente");
+                throw new RecordValidationException("FIELD_VALUE_TAKEN", f);
             }
         }
     }
@@ -395,7 +395,7 @@ public class RecordWriter {
                 for (UUID id : ids(change.data().get(f.getKey()))) {
                     if (known.contains(id)) continue;
                     target(id).filter(t -> RelationsService.acceptsTarget(f, t)).filter(reachable)
-                            .orElseThrow(() -> new RecordValidationException(f.getLabel() + ": record collegato non trovato"));
+                            .orElseThrow(() -> new RecordValidationException("FIELD_VALUE_NO_RECORD", f));
                 }
             }
         }

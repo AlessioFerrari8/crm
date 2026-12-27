@@ -1,6 +1,7 @@
 package app.crm.services;
 
 import app.crm.entities.Record;
+import app.crm.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -26,6 +27,7 @@ public class GraphWorkflowRunner {
 
     private final WorkflowActionExecutor workflowActionExecutor;
     private final ConditionEvaluator conditionEvaluator;
+    private final Messages messages;
 
     @SuppressWarnings("unchecked")
     public void run(Map<String, Object> graph, Record record, WorkflowExecution execution, List<Map<String, Object>> stepsOut) {
@@ -80,7 +82,7 @@ public class GraphWorkflowRunner {
                     step.put("result", result);
                     stepsOut.add(step);
                 } catch (RuntimeException ex) {
-                    step.put("error", ex.getMessage());
+                    step.put("error", messages.describe(ex));
                     stepsOut.add(step);
                     throw ex;
                 }

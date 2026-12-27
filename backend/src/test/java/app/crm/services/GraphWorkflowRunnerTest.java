@@ -1,6 +1,6 @@
 package app.crm.services;
 
-import app.crm.entities.Record;
+import app.crm.i18n.Messages;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,8 +33,8 @@ class GraphWorkflowRunnerTest {
     private GraphWorkflowRunner runner;
 
     @BeforeEach
-    void setUp() {
-        runner = new GraphWorkflowRunner(workflowActionExecutor, conditionEvaluator);
+    void setUp() throws java.io.IOException {
+        runner = new GraphWorkflowRunner(workflowActionExecutor, conditionEvaluator, new Messages());
     }
 
     private Map<String, Object> node(String id, String type, Map<String, Object> data) {

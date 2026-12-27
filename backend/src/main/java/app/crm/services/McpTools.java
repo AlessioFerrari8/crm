@@ -5,8 +5,6 @@ import app.crm.dtos.ObjectTypeView;
 import app.crm.dtos.QueryRecordsDto;
 import app.crm.dtos.RecordQueryResponse;
 import app.crm.dtos.UpsertRecordDto;
-import app.crm.entities.FieldDef;
-import app.crm.entities.ObjectType;
 import app.crm.entities.Record;
 import app.crm.exceptions.BadRequestException;
 import app.crm.exceptions.NotFoundException;

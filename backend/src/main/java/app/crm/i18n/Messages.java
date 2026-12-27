@@ -1,5 +1,6 @@
 package app.crm.i18n;
 
+import app.crm.exceptions.ApiException;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Component;
@@ -46,6 +47,12 @@ public class Messages {
             text = text.replace("{" + param.getKey() + "}", String.valueOf(param.getValue()));
         }
         return text;
+    }
+
+    // l'errore di un lavoro in sottofondo, da conservare: lì non c'è una richiesta di cui seguire la lingua
+    public String describe(RuntimeException e) {
+        if (e instanceof ApiException api) return text(api.getCode(), api.getParams(), RequestLanguage.DEFAULT);
+        return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
     }
 
     Map<String, String> all(String language) {

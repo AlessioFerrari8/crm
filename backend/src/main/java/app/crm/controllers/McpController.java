@@ -5,14 +5,12 @@ import app.crm.exceptions.ApiException;
 import app.crm.exceptions.BadRequestException;
 import app.crm.exceptions.NotFoundException;
 import app.crm.exceptions.RbacDeniedException;
-import app.crm.exceptions.RecordValidationException;
 import app.crm.i18n.Messages;
 import app.crm.i18n.RequestLanguage;
 import app.crm.security.Actor;
 import app.crm.security.CurrentActor;
 import app.crm.security.RateLimiter;
 import app.crm.services.McpTools;
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -115,7 +113,7 @@ public class McpController {
         } catch (ApiException e) {
             // un errore del tool (403, campo mancante, 404) è un risultato con isError: il modello lo legge e corregge
             return toolError(id, messages.text(e.getCode(), e.getParams(), language.current()));
-        } catch (BadRequestException | NotFoundException | RbacDeniedException | RecordValidationException e) {
+        } catch (BadRequestException | NotFoundException | RbacDeniedException e) {
             return toolError(id, e.getMessage());
         } catch (RuntimeException e) {
             // tutto il resto resta nel log: il messaggio può contenere SQL, host interni o valori di altri record

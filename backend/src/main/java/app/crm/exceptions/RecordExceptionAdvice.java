@@ -35,11 +35,6 @@ public class RecordExceptionAdvice {
         return answer(HttpStatus.NOT_FOUND, ex.getMessage(), ex.getCode());
     }
 
-    @ExceptionHandler(RecordValidationException.class)
-    public ResponseEntity<Map<String, Object>> handleValidation(RecordValidationException ex) {
-        return answer(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.getCode());
-    }
-
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<Map<String, Object>> handleBadRequest(BadRequestException ex) {
         return answer(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.getCode());

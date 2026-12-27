@@ -5,6 +5,7 @@ import app.crm.entities.Record;
 import app.crm.entities.Workflow;
 import app.crm.entities.WorkflowRun;
 import app.crm.entities.WorkflowRunStatus;
+import app.crm.i18n.Messages;
 import app.crm.repositories.ObjectTypeRepository;
 import app.crm.repositories.RecordRepository;
 import app.crm.repositories.WorkflowRepository;
@@ -46,6 +47,7 @@ public class WorkflowRunner {
     private final ConditionEvaluator conditionEvaluator;
     private final GraphWorkflowRunner graphWorkflowRunner;
     private final WorkflowActionExecutor workflowActionExecutor;
+    private final Messages messages;
     // sempre una transazione nuova: con la coda piena si lavora nel thread di chi ha appena salvato, dove quella vecchia è già
     // chiusa ma ancora agganciata, e quello che si scrive lì andrebbe perso
     private final TransactionTemplate fresh;
@@ -55,7 +57,9 @@ public class WorkflowRunner {
     public WorkflowRunner(WorkflowRepository workflowRepository, WorkflowRunRepository workflowRunRepository,
                           ObjectTypeRepository objectTypeRepository, RecordRepository recordRepository,
                           ConditionEvaluator conditionEvaluator, GraphWorkflowRunner graphWorkflowRunner,
-                          WorkflowActionExecutor workflowActionExecutor, PlatformTransactionManager transactions) {
+                          WorkflowActionExecutor workflowActionExecutor, Messages messages,
+                          PlatformTransactionManager transactions) {
+        this.messages = messages;
         this.workflowRepository = workflowRepository;
         this.workflowRunRepository = workflowRunRepository;
         this.objectTypeRepository = objectTypeRepository;
@@ -83,7 +87,7 @@ public class WorkflowRunner {
             perform(wf, record, chain, steps);
         } catch (RuntimeException e) {
             log.error("Workflow {} failed on record {}", workflowId, recordId, e);
-            error = describe(e);
+            error = messages.describe(e);
         }
         finish(run, steps, error);
     }
@@ -118,7 +122,7 @@ public class WorkflowRunner {
             }
         } catch (RuntimeException e) {
             log.error("Scheduled workflow {} stopped", workflowId, e);
-            pass.error = describe(e);
+            pass.error = messages.describe(e);
         }
         run.setCheckedRecords(pass.checked);
         run.setMatchedRecords(pass.matched);
@@ -165,7 +169,7 @@ public class WorkflowRunner {
             } catch (RuntimeException e) {
                 failed++;
                 log.warn("Scheduled workflow {} failed on record {}", workflow.getId(), listed == null ? null : listed.getId(), e);
-                if (error == null) error = listed == null ? describe(e) : listed.getTitle() + ": " + describe(e);
+                if (error == null) error = listed == null ? messages.describe(e) : listed.getTitle() + ": " + messages.describe(e);
             }
             if (listed == null) steps.addAll(done);
             else if (steps.size() < MAX_LOGGED) steps.add(Map.of("recordId", listed.getId().toString(), "steps", done));
@@ -208,10 +212,6 @@ public class WorkflowRunner {
         run.setError(error == null || error.length() <= MAX_ERROR ? error : error.substring(0, MAX_ERROR));
         run.setFinishedAt(Instant.now());
         inNew(() -> workflowRunRepository.save(run));
-    }
-
-    private static String describe(RuntimeException e) {
-        return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
     }
 
     private <T> T inNew(Supplier<T> work) {
