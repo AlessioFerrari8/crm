@@ -5,8 +5,9 @@ import { DynamicForm } from '../../../components/dynamic-form/dynamic-form';
 import { UiFieldValue } from '../../../components/ui/field-value';
 import { labelOf } from '../../../core/label';
 import { RecordContext } from '../../../core/record-context';
-import { FieldDef, FieldType } from '../../../models/object-type';
+import { FieldDef, FieldType, pointsToOff } from '../../../models/object-type';
 import { I18nService } from '../../../services/i18n';
+import { ObjectTypeService } from '../../../services/object-type.service';
 
 const COMPUTED: FieldType[] = ['AUTONUMBER', 'FORMULA', 'ROLLUP'];
 const LINKS: FieldType[] = ['EMAIL', 'PHONE', 'URL', 'RELATION', 'FILE', 'IMAGE'];
@@ -23,6 +24,7 @@ export class FieldsBlock {
   protected readonly i18n = inject(I18nService);
   protected readonly labelOf = labelOf;
   private readonly destroyRef = inject(DestroyRef);
+  private readonly types = inject(ObjectTypeService).objects;
   readonly ctx = input.required<RecordContext>();
 
   protected readonly editClass =
@@ -34,7 +36,7 @@ export class FieldsBlock {
 
   // lo stato è nella testata
   private readonly fields = computed<FieldDef[]>(() =>
-    (this.ctx().type()?.fields ?? []).filter((f) => !f.hidden && f.type !== 'STATUS').sort((a, b) => a.sortOrder - b.sortOrder)
+    (this.ctx().type()?.fields ?? []).filter((f) => !f.hidden && f.type !== 'STATUS' && !pointsToOff(f, this.types())).sort((a, b) => a.sortOrder - b.sortOrder)
   );
   protected readonly emptyCount = computed(() => this.fields().filter((f) => this.isEmpty(f)).length);
 

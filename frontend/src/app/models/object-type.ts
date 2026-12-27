@@ -18,6 +18,8 @@ export interface ObjectType {
   // modulo pubblico di lead capture attivo per questo tipo (/f/{key})
   publicForm: boolean;
   sortOrder: number;
+  // modulo a cui appartiene
+  moduleKey?: string | null;
   // posto nel menu. Assenti con un server più vecchio
   navGroup?: string | null;
   menuVisible?: boolean;
@@ -81,4 +83,11 @@ export interface FieldDef {
   sortable: boolean;
   unique: boolean;
   icon: string | null;
+}
+
+// Il campo collega a un tipo spento: non si mostra, il valore resta salvato. `types` sono i tipi accesi, null finché non
+// sono arrivati
+export function pointsToOff(field: FieldDef, types: ObjectType[] | null): boolean {
+  const target = field.config?.['targetObject'];
+  return !!target && types !== null && !types.some((t) => t.key === target);
 }

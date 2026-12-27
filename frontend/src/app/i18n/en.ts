@@ -19,6 +19,7 @@ import { customersEn } from './en/customers';
 
 // lane: oggi
 import { todayEn } from './en/today';
+import { modulesEn } from './en/modules';
 
 // lane: cronologia
 
@@ -90,6 +91,7 @@ export const en = {
   // lane: attivita
 
   // lane: moduli-avvio
+  ...modulesEn,
 
   // lane: documenti
 

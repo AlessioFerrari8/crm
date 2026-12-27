@@ -1,8 +1,10 @@
+import { signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 
-import { FieldDef, FieldType } from '../../models/object-type';
+import { FieldDef, FieldType, ObjectType } from '../../models/object-type';
+import { ObjectTypeService } from '../../services/object-type.service';
 import { DynamicForm } from './dynamic-form';
 
 function field(key: string, type: FieldType, extra: Partial<FieldDef> = {}): FieldDef {
@@ -47,5 +49,16 @@ describe('dynamic form defaults', () => {
     expect(fixture.componentInstance.value()).toEqual({ name: 'Rossi' });
     type(fixture, 'source', 'fiera');
     expect(fixture.componentInstance.value()).toEqual({ name: 'Rossi', source: 'fiera' });
+  });
+});
+
+describe('dynamic form links', () => {
+  it('neither show nor send a link to a type that is off', () => {
+    const types = signal([{ key: 'company' } as ObjectType]);
+    TestBed.configureTestingModule({ providers: [{ provide: ObjectTypeService, useValue: { objects: types } }] });
+    const link = (key: string) => field(key, 'RELATION', { required: true, config: { targetObject: key } });
+    const fixture = form([field('name', 'TEXT'), link('project')], { name: 'Rossi', project: 'p1' }, 'r1');
+    expect(fixture.nativeElement.textContent).not.toContain('project');
+    expect(fixture.componentInstance.value()).toEqual({ name: 'Rossi' });
   });
 });

@@ -5,7 +5,7 @@ import { catchError, map, of, switchMap } from 'rxjs';
 import { labelOf } from '../../core/label';
 import { QUICK_FORMS } from '../../core/quick-create';
 import { RecordRef } from '../../models/customer';
-import { FieldDef, ObjectType } from '../../models/object-type';
+import { FieldDef, ObjectType, pointsToOff } from '../../models/object-type';
 import { RecordItem } from '../../models/record';
 import { I18nService, TranslationKey } from '../../services/i18n';
 import { ObjectTypeService } from '../../services/object-type.service';
@@ -68,7 +68,7 @@ export class QuickForm implements OnInit {
   protected readonly note = signal('');
   protected readonly saving = signal(false);
 
-  protected readonly allFields = computed(() => (this.type()?.fields ?? []).filter((f) => !f.hidden && !f.readonly));
+  protected readonly allFields = computed(() => (this.type()?.fields ?? []).filter((f) => !f.hidden && !f.readonly && !pointsToOff(f, this.objectTypes.objects())));
   protected readonly fields = computed<FieldDef[]>(() => {
     const all = this.allFields();
     if (this.full()) return all;

@@ -2,7 +2,7 @@ import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, i
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 
-import { FieldDef, FieldType } from '../../models/object-type';
+import { FieldDef, FieldType, pointsToOff } from '../../models/object-type';
 import { SimilarCustomer } from '../../models/customer';
 import { CustomerService } from '../../services/customer.service';
 import { FileInput } from '../file-input/file-input';
@@ -14,6 +14,7 @@ import { UiUserPicker } from '../ui/user-picker';
 import { fromLocalInput, toLocalInput } from '../../core/date-time';
 import { labelOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
+import { ObjectTypeService } from '../../services/object-type.service';
 
 // come renderizzare un campo in base al suo FieldType (semplifica i 39 tipi nei pochi widget
 // realmente diversi)
@@ -87,6 +88,7 @@ export class DynamicForm implements OnInit {
   protected readonly i18n = inject(I18nService);
   protected readonly labelOf = labelOf;
   private readonly fb = inject(FormBuilder);
+  private readonly types = inject(ObjectTypeService).objects;
 
   readonly fields = input.required<FieldDef[]>();
   readonly initialData = input<Record<string, unknown>>({});
@@ -140,6 +142,8 @@ export class DynamicForm implements OnInit {
     const raw = this.form.getRawValue() as Record<string, unknown>;
     for (const [key, { iso, local }] of this.instants) raw[key] = raw[key] === local ? iso : fromLocalInput(raw[key]);
     for (const def of this.fields()) {
+      // di un collegamento a un tipo spento non si dice niente: resta quello salvato
+      if (pointsToOff(def, this.types())) delete raw[def.key];
       // un campo che il record non aveva, e che nessuno ha toccato, resta com'era
       if (this.recordId() !== null && this.initialData()[def.key] == null && !def.required && this.form.get(def.key)?.pristine) {
         delete raw[def.key];
@@ -182,7 +186,7 @@ export class DynamicForm implements OnInit {
     const group: Record<string, unknown> = {};
     const data = this.initialData();
     for (const def of this.fields()) {
-      if (def.type === 'AUTONUMBER' || def.type === 'FORMULA' || def.type === 'ROLLUP') continue;
+      if (def.type === 'AUTONUMBER' || def.type === 'FORMULA' || def.type === 'ROLLUP' || pointsToOff(def, this.types())) continue;
       const creating = this.recordId() === null;
       // il predefinito vale solo per un record nuovo
       let initial = data[def.key] ?? (creating ? def.defaultValue : null) ?? defaultFor(def, creating);
@@ -200,7 +204,7 @@ export class DynamicForm implements OnInit {
   // di prima apparizione della sezione - stesso comportamento del DynamicForm React originale)
   protected readonly sections = computed<Section[]>(() => {
     const visible = this.fields()
-      .filter((f) => !f.hidden && f.type !== 'AUTONUMBER' && f.type !== 'FORMULA' && f.type !== 'ROLLUP')
+      .filter((f) => !f.hidden && !pointsToOff(f, this.types()) && f.type !== 'AUTONUMBER' && f.type !== 'FORMULA' && f.type !== 'ROLLUP')
       .sort((a, b) => a.sortOrder - b.sortOrder);
 
     const order: string[] = [];
