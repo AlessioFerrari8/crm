@@ -1,10 +1,9 @@
 package it.northleap.backend.services;
 
-import it.northleap.backend.config.PermissionSeeder;
 import it.northleap.backend.dtos.FieldDefDto;
 import it.northleap.backend.entities.FieldDef;
 import it.northleap.backend.entities.ObjectType;
-import it.northleap.backend.exceptions.BadRequestException;
+import it.northleap.backend.exceptions.ApiException;
 import it.northleap.backend.repositories.FieldDefRepository;
 import it.northleap.backend.repositories.ObjectTypeRepository;
 import org.junit.jupiter.api.Test;
@@ -28,10 +27,10 @@ class ObjectsServiceTest {
     @Mock private ObjectTypeRepository objectTypeRepository;
     @Mock private FieldDefRepository fieldDefRepository;
     @Mock private PageGeneratorService pageGeneratorService;
-    @Mock private PermissionSeeder permissionSeeder;
 
     private ObjectsService newService() {
-        return new ObjectsService(objectTypeRepository, fieldDefRepository, pageGeneratorService, permissionSeeder);
+        return new ObjectsService(objectTypeRepository, fieldDefRepository, pageGeneratorService,
+                null, null, null, null);
     }
 
     private ObjectType objectType() {
@@ -54,16 +53,18 @@ class ObjectsServiceTest {
         when(objectTypeRepository.findByKey("pipeline")).thenReturn(Optional.of(objectType()));
         when(fieldDefRepository.findByObjectType_IdAndKey(any(), eq("name"))).thenReturn(Optional.of(field(true)));
 
-        assertThrows(BadRequestException.class, () -> newService().removeField("pipeline", "name"));
+        assertThrows(ApiException.class, () -> newService().removeField("pipeline", "name"));
         verify(fieldDefRepository, never()).delete(any());
     }
 
     @Test
-    void updateFieldThrowsWhenRequired() {
+    void aRequiredFieldCannotBecomeOptional() {
+        FieldDefDto optional = new FieldDefDto();
+        optional.setRequired(false);
         when(objectTypeRepository.findByKey("pipeline")).thenReturn(Optional.of(objectType()));
         when(fieldDefRepository.findByObjectType_IdAndKey(any(), eq("name"))).thenReturn(Optional.of(field(true)));
 
-        assertThrows(BadRequestException.class, () -> newService().updateField("pipeline", "name", new FieldDefDto()));
+        assertThrows(ApiException.class, () -> newService().updateField("pipeline", "name", optional));
         verify(fieldDefRepository, never()).save(any());
     }
 
