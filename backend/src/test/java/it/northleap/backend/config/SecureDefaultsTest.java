@@ -8,11 +8,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // Il contesto dei test non imposta né COOKIE_SECURE né SWAGGER_ENABLED: quello che si vede qui è un'installazione in cui
@@ -20,12 +22,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SecureDefaultsTest extends AbstractWebTest {
 
     @Autowired private AuthCookieService cookies;
+    @Autowired private CookieCsrfTokenRepository csrfTokens;
 
     @Test
-    void i_cookie_viaggiano_solo_in_https() throws Exception {
+    void i_cookie_viaggiano_solo_in_https() {
         assertThat(cookies.accessTokenCookie("x").isSecure()).isTrue();
         assertThat(cookies.refreshTokenCookie("x").isSecure()).isTrue();
-        mvc.perform(get("/api/auth/status")).andExpect(status().isOk()).andExpect(cookie().secure("XSRF-TOKEN", true));
+        // non da una richiesta: csrf() negli altri test sostituisce il repository del filtro, e il contesto è lo stesso
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        csrfTokens.saveToken(csrfTokens.generateToken(request), request, response);
+        assertThat(response.getCookie("XSRF-TOKEN").getSecure()).isTrue();
     }
 
     @ParameterizedTest

@@ -114,12 +114,17 @@ public class SecurityConfig {
         return SESSION_COOKIES.stream().anyMatch(name -> WebUtils.getCookie(request, name) != null);
     }
 
+    @Bean
+    public CookieCsrfTokenRepository csrfTokenRepository() {
+        CookieCsrfTokenRepository csrfTokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        csrfTokens.setCookieCustomizer(cookie -> cookie.secure(cookieSecure));
+        return csrfTokens;
+    }
+
     // richieste http al login
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         RequestMatcher csrfProtectionMatcher = this::requiresCsrfProtection;
-        CookieCsrfTokenRepository csrfTokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
-        csrfTokens.setCookieCustomizer(cookie -> cookie.secure(cookieSecure));
 
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -128,7 +133,7 @@ public class SecurityConfig {
                         // ha bisongo di rimanere leggibile da TS; questo meccanismo double-submit: il frontend lo
                         // legge e lo rimanda come header X-XSRF-TOKEN, il server confronta i due.
                         // Angular HttpClient cerca esattamente questi nomi di default.
-                        .csrfTokenRepository(csrfTokens)
+                        .csrfTokenRepository(csrfTokenRepository())
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                         .requireCsrfProtectionMatcher(csrfProtectionMatcher)
                         // Di default Spring registra CsrfAuthenticationStrategy come
