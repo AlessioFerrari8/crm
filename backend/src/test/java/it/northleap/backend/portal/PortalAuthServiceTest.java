@@ -1,6 +1,7 @@
 package it.northleap.backend.portal;
 
-import it.northleap.backend.repositories.RecordRepository;
+import it.northleap.backend.services.RecordAccessService;
+import it.northleap.backend.services.RoleGuard;
 import it.northleap.backend.security.AttemptGuard;
 import it.northleap.backend.services.EmailService;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,8 @@ import static org.mockito.Mockito.when;
 class PortalAuthServiceTest {
 
     @Mock private PortalUserRepository users;
-    @Mock private RecordRepository records;
+    @Mock private RecordAccessService recordAccess;
+    @Mock private RoleGuard roleGuard;
     @Mock private PasswordEncoder encoder;
     @Mock private EmailService emailService;
 
@@ -41,7 +43,7 @@ class PortalAuthServiceTest {
         when(users.findByEmailIgnoreCase("sconosciuto@cliente.com")).thenReturn(Optional.empty());
         when(users.findByEmailIgnoreCase("invitato@cliente.com")).thenReturn(Optional.of(customer(null, true)));
         when(users.findByEmailIgnoreCase("disattivato@cliente.com")).thenReturn(Optional.of(customer("hash-vero", false)));
-        PortalAuthService service = new PortalAuthService(users, records, encoder, emailService, new AttemptGuard());
+        PortalAuthService service = new PortalAuthService(users, recordAccess, roleGuard, encoder, emailService, new AttemptGuard());
 
         for (String who : new String[]{"sconosciuto", "invitato", "disattivato"}) {
             ResponseStatusException e = assertThrows(ResponseStatusException.class, () -> service.login(who + "@cliente.com", "pw-" + who));

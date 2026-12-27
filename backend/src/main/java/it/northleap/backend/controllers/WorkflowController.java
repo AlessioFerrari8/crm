@@ -6,6 +6,8 @@ import it.northleap.backend.dtos.RunWorkflowRequest;
 import it.northleap.backend.dtos.UpdateWorkflowDto;
 import it.northleap.backend.dtos.WorkflowDetailResponse;
 import it.northleap.backend.entities.Workflow;
+import it.northleap.backend.security.Actor;
+import it.northleap.backend.security.CurrentActor;
 import it.northleap.backend.security.PermAction;
 import it.northleap.backend.security.RequirePerm;
 import it.northleap.backend.services.WorkflowService;
@@ -53,9 +55,9 @@ public class WorkflowController {
     // la X di RBAC, esplicitamente richiesta da 05-WORKFLOW-ENGINE.md per l'esecuzione manuale
     @PostMapping("/{id}/run")
     @RequirePerm(resource = "workflow", action = PermAction.EXECUTE)
-    public ResponseEntity<RunQueuedResponse> run(@PathVariable UUID id, @RequestBody(required = false) RunWorkflowRequest body) {
+    public ResponseEntity<RunQueuedResponse> run(@CurrentActor Actor actor, @PathVariable UUID id, @RequestBody(required = false) RunWorkflowRequest body) {
         UUID recordId = body != null ? body.getRecordId() : null;
-        return ResponseEntity.ok(workflowService.run(id, recordId));
+        return ResponseEntity.ok(workflowService.run(actor, id, recordId));
     }
 
     @DeleteMapping("/{id}")

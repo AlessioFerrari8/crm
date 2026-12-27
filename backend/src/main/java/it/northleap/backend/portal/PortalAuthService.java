@@ -4,11 +4,13 @@ package it.northleap.backend.portal;
 import it.northleap.backend.entities.Record;
 import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.exceptions.NotFoundException;
-import it.northleap.backend.repositories.RecordRepository;
+import it.northleap.backend.security.Actor;
 import it.northleap.backend.security.AttemptGuard;
 import it.northleap.backend.services.EmailService;
 import it.northleap.backend.services.HashUtil;
 import it.northleap.backend.services.PasswordPolicy;
+import it.northleap.backend.services.RecordAccessService;
+import it.northleap.backend.services.RoleGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -22,6 +24,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 // il flusso di UserService.invite riscritto, non condiviso: due metodi simili sono meglio di uno che decide con un
@@ -33,7 +36,8 @@ public class PortalAuthService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final PortalUserRepository users;
-    private final RecordRepository recordRepository;
+    private final RecordAccessService recordAccess;
+    private final RoleGuard roleGuard;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final AttemptGuard attemptGuard;
@@ -46,8 +50,9 @@ public class PortalAuthService {
 
     // lato interno: invita un contatto. Il link torna anche all'admin, che lo può mandare a mano se le email sono spente
     @Transactional
-    public InviteResult invite(UUID contactId) {
-        Record contact = recordRepository.findByIdAndIsDeletedFalse(contactId)
+    public InviteResult invite(Actor actor, UUID contactId) {
+        roleGuard.assertPerson(actor);
+        Record contact = Optional.of(recordAccess.assertReadable(actor, contactId))
                 .filter(r -> "contact".equals(r.getObjectType().getKey()))
                 .orElseThrow(() -> new NotFoundException("Contatto non trovato"));
         Object e = contact.getData().get("email");
@@ -128,7 +133,8 @@ public class PortalAuthService {
     }
 
     @Transactional
-    public PortalUser setActive(UUID id, boolean active) {
+    public PortalUser setActive(Actor actor, UUID id, boolean active) {
+        roleGuard.assertPerson(actor);
         PortalUser u = users.findById(id).orElseThrow(() -> new NotFoundException("Utente portale non trovato"));
         u.setActive(active);
         return u;
