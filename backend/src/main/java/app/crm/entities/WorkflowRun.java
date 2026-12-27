@@ -46,6 +46,11 @@ public class WorkflowRun {
 
     private String error;
 
+    // solo per un giro a orario: quanti record ha guardato, quanti rispettavano le condizioni e su quanti qualcosa è andato storto
+    private Integer checkedRecords;
+    private Integer matchedRecords;
+    private Integer failedRecords;
+
     @Column(nullable = false)
     private Instant startedAt;
 

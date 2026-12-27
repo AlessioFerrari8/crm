@@ -49,12 +49,12 @@ public class QuoteRevisionService {
 
         // SYSTEM: da fuori i campi di sola lettura si scartano, e una revisione senza righe perderebbe i totali
         Record revision = recordWriter.create(actor, parent.getObjectType(), data,
-                new WriteOptions(null, null, parent.getOwnerId(), null, WriteOrigin.SYSTEM, true, 0));
+                new WriteOptions(null, null, parent.getOwnerId(), null, WriteOrigin.SYSTEM, true));
         documentLineService.copyLines(actor, parent.getId(), revision.getId());
 
         // il link già mandato non deve più accettare
         recordWriter.update(actor, parent, Collections.singletonMap("acceptToken", null),
-                new WriteOptions(null, DocumentLockGuard.SUPERSEDED, null, null, WriteOrigin.SYSTEM, true, 0));
+                new WriteOptions(null, DocumentLockGuard.SUPERSEDED, null, null, WriteOrigin.SYSTEM, true));
         return revision;
     }
 }

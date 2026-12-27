@@ -58,7 +58,7 @@ public class MergeService {
 
         // 3. il perdente nel cestino, prima del vincitore: un campo unico preso da lui risulterebbe già usato. Unire non è
         // eliminare né modificare: le automazioni su quegli eventi non partono
-        WriteOptions quiet = new WriteOptions(null, null, null, null, WriteOrigin.SYSTEM, false, 0);
+        WriteOptions quiet = new WriteOptions(null, null, null, null, WriteOrigin.SYSTEM, false);
         recordWriter.delete(actor, loser, quiet);
 
         // 4. i campi scelti: solo quelli che il tipo dichiara e che si possono scrivere a mano

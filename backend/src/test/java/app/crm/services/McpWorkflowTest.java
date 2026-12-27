@@ -17,12 +17,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 // Il giro vero: tool MCP -> RecordsService -> evento -> WorkflowEngine -> azione. Un testo letto dal modello (una mail, un
 // form pubblico) può contenere istruzioni di terzi: scrivere un record non deve bastare a spedire dati fuori dal CRM
@@ -57,7 +59,7 @@ class McpWorkflowTest extends AbstractIntegrationTest {
     @AfterEach
     void cleanup() {
         tx.executeWithoutResult(s -> {
-            workflowRunRepository.deleteAll(runs());
+            workflowRunRepository.deleteAll(runs(workflow));
             workflowRepository.deleteById(workflow.getId());
         });
     }
@@ -86,11 +88,38 @@ class McpWorkflowTest extends AbstractIntegrationTest {
         assertThat(steps().toString()).doesNotContain("MCP");
     }
 
-    private List<Map<String, Object>> steps() {
-        return runs().getFirst().getSteps();
+    // il workflow aggiorna l'azienda, un secondo reagisce a quell'aggiornamento: anche lui è partito da un assistente
+    @Test
+    void anAutomationStartedByAnotherOneIsStillBlocked() {
+        Workflow second = new Workflow();
+        second.setName("Avvisa fuori, dopo");
+        second.setActive(true);
+        second.setTrigger(Map.of("type", "field.changed", "objectKey", "company", "field", "notes"));
+        second.setActions(List.of(Map.of("type", "send_webhook", "url", "http://169.254.169.254/")));
+        workflowRepository.save(second);
+        try {
+            mcpTools.call(actor, "create_record", Map.of("objectKey", "company", "data", Map.of("name", "Catena da MCP")));
+            assertThat(String.valueOf(finished(second).getSteps().getFirst().get("result"))).contains("MCP");
+        } finally {
+            steps();
+            tx.executeWithoutResult(s -> {
+                workflowRunRepository.deleteAll(runs(second));
+                workflowRepository.deleteById(second.getId());
+            });
+        }
     }
 
-    private List<WorkflowRun> runs() {
-        return workflowRunRepository.findTop20ByWorkflow_IdOrderByStartedAtDesc(workflow.getId());
+    private List<Map<String, Object>> steps() {
+        return finished(workflow).getSteps();
+    }
+
+    // il workflow parte dopo il salvataggio, in un altro thread
+    private WorkflowRun finished(Workflow wf) {
+        await().atMost(Duration.ofSeconds(10)).until(() -> runs(wf).stream().anyMatch(r -> r.getFinishedAt() != null));
+        return runs(wf).getFirst();
+    }
+
+    private List<WorkflowRun> runs(Workflow wf) {
+        return workflowRunRepository.findTop20ByWorkflow_IdOrderByStartedAtDesc(wf.getId());
     }
 }

@@ -40,6 +40,7 @@ class CalendarSyncServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private UserRoleRepository userRoleRepository;
     @Mock private app.crm.config.StartupGate startupGate;
+    @Mock private app.crm.services.OutboundGate outboundGate;
     @InjectMocks private CalendarSyncService service;
 
     private CalendarAccount account;
@@ -87,6 +88,7 @@ class CalendarSyncServiceTest {
         when(accounts.findByActiveTrue()).thenReturn(List.of(account));
 
         when(startupGate.isReady()).thenReturn(true);
+        when(outboundGate.open()).thenReturn(true);
 
         service.syncAll();
 

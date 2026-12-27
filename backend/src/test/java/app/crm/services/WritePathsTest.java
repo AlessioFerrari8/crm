@@ -54,8 +54,12 @@ class WritePathsTest extends AbstractAuthzTest {
         colleague = user(systemRole("owner"));
     }
 
+    private Map<String, Object> execute(Map<String, Object> action, Record source) {
+        return executor.execute(action, source, WorkflowExecution.of(UUID.randomUUID(), source.getId(), WorkflowChain.from(WriteOrigin.USER)));
+    }
+
     private Record created(Map<String, Object> action, Record source) {
-        return records.findById((UUID) executor.execute(action, source).get("created")).orElseThrow();
+        return records.findById((UUID) execute(action, source).get("created")).orElseThrow();
     }
 
     private List<AuditLog> audit(String type, Record r) {
@@ -82,17 +86,17 @@ class WritePathsTest extends AbstractAuthzTest {
         assertThat(born.getFirst().getData()).containsEntry("title", "Verifica W-1").containsEntry("done", false)
                 .containsEntry("sourceId", invoice.getId().toString()).containsEntry("sourceObject", "invoice");
         assertThat(born.get(1).getStatus()).isEqualTo("todo");
-        // per ora le automazioni non ne fanno partire altre
-        assertThat(published.stream(RecordCreatedEvent.class)).hasSize(4).noneMatch(RecordCreatedEvent::workflows);
+        assertThat(published.stream(RecordCreatedEvent.class)).hasSize(4)
+                .allMatch(e -> e.workflows() && e.origin() == WriteOrigin.WORKFLOW && e.chain().depth() == 1);
     }
 
     @Test
     void anAutomationCannotWriteWhatAPersonCouldNot() {
         Record deal = record("opportunity", owner, "name", "Tetto", "stage", "prospect");
 
-        assertThatThrownBy(() -> executor.execute(Map.of("type", "update_record", "set", Map.of("stage", "inventato")), deal))
+        assertThatThrownBy(() -> execute(Map.of("type", "update_record", "set", Map.of("stage", "inventato")), deal))
                 .isInstanceOf(RecordValidationException.class);
-        assertThatThrownBy(() -> executor.execute(Map.of("type", "create_record", "objectKey", "project", "map", Map.of("status", "planned")), deal))
+        assertThatThrownBy(() -> execute(Map.of("type", "create_record", "objectKey", "project", "map", Map.of("status", "planned")), deal))
                 .isInstanceOf(RecordValidationException.class);
         assertThat(reload(deal).getData()).containsEntry("stage", "prospect");
     }
@@ -107,7 +111,7 @@ class WritePathsTest extends AbstractAuthzTest {
         e.setFilename("IT" + UUID.randomUUID() + ".xml");
         eInvoices.save(e);
 
-        executor.execute(Map.of("type", "update_record", "set", Map.of("status", "overdue")), invoice);
+        execute(Map.of("type", "update_record", "set", Map.of("status", "overdue")), invoice);
 
         assertThat(reload(invoice).getStatus()).isEqualTo("overdue");
         assertThat(invoice.getStatus()).isEqualTo("overdue");

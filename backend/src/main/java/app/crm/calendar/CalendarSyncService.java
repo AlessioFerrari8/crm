@@ -12,6 +12,7 @@ import app.crm.security.Actor;
 import app.crm.security.ActorType;
 import app.crm.services.HashUtil;
 import app.crm.services.RecordsService;
+import app.crm.services.OutboundGate;
 import app.crm.services.WriteOrigin;
 import app.crm.services.SecretCipher;
 import lombok.RequiredArgsConstructor;
@@ -45,6 +46,7 @@ public class CalendarSyncService {
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
     private final StartupGate startupGate;
+    private final OutboundGate outboundGate;
 
     @Value("${app.frontend.base-url}")
     private String frontendBaseUrl;
@@ -117,7 +119,7 @@ public class CalendarSyncService {
 
     @Scheduled(fixedDelayString = "${app.calendar.sync-delay-ms:900000}")
     public void syncAll() {
-        if (!startupGate.isReady()) return;
+        if (!startupGate.isReady() || !outboundGate.open()) return;
         for (CalendarAccount a : accounts.findByActiveTrue()) {
             // chi non lavora più qui non scrive nel CRM dal suo calendario. Se torna attivo si riprende da dove si era
             if (!userRepository.findById(a.getUserId()).map(User::isActive).orElse(false)) continue;
@@ -196,7 +198,7 @@ public class CalendarSyncService {
 
         // via RecordsService: workflow e audit scattano come per un evento creato a mano
         if (existing.isPresent()) {
-            recordsService.updateInternal(actor, "calendar_event", existing.get().getRecordId(), dto, null);
+            recordsService.updateInternal(actor, "calendar_event", existing.get().getRecordId(), dto, null, WriteOrigin.SYSTEM);
             existing.get().setEtag(etag);
         } else {
             Record r = recordsService.createInternal(actor, "calendar_event", dto, null, WriteOrigin.SYSTEM);

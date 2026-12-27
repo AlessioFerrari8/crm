@@ -22,6 +22,9 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class GraphWorkflowRunnerTest {
 
+    private static final WorkflowExecution EXECUTION =
+            WorkflowExecution.of(java.util.UUID.randomUUID(), null, WorkflowChain.from(WriteOrigin.USER));
+
     @Mock
     private WorkflowActionExecutor workflowActionExecutor;
     @Mock
@@ -52,23 +55,23 @@ class GraphWorkflowRunnerTest {
 
     @Test
     void linearChainTriggerToAction() {
-        when(workflowActionExecutor.execute(any(), any())).thenReturn(Map.of("ok", true));
+        when(workflowActionExecutor.execute(any(), any(), any())).thenReturn(Map.of("ok", true));
         Map<String, Object> graph = Map.of(
                 "nodes", List.of(node("t", "trigger", Map.of()), node("a", "action", Map.of("type", "notify_user"))),
                 "edges", List.of(edge("t", "a", "out"))
         );
         List<Map<String, Object>> steps = new ArrayList<>();
-        runner.run(graph, null, steps);
+        runner.run(graph, null, EXECUTION, steps);
 
         assertEquals(1, steps.size());
         assertEquals("a", steps.get(0).get("nodeId"));
-        verify(workflowActionExecutor, times(1)).execute(any(), any());
+        verify(workflowActionExecutor, times(1)).execute(any(), any(), any());
     }
 
     @Test
     void conditionBranchFollowsTruePath() {
         when(conditionEvaluator.evaluate(any(), any())).thenReturn(true);
-        when(workflowActionExecutor.execute(any(), any())).thenReturn(Map.of());
+        when(workflowActionExecutor.execute(any(), any(), any())).thenReturn(Map.of());
         Map<String, Object> graph = Map.of(
                 "nodes", List.of(
                         node("t", "trigger", Map.of()),
@@ -83,9 +86,9 @@ class GraphWorkflowRunnerTest {
                 )
         );
         List<Map<String, Object>> steps = new ArrayList<>();
-        runner.run(graph, null, steps);
+        runner.run(graph, null, EXECUTION, steps);
 
-        verify(workflowActionExecutor, times(1)).execute(any(), any());
+        verify(workflowActionExecutor, times(1)).execute(any(), any(), any());
         boolean ranYes = steps.stream().anyMatch(s -> "yes".equals(s.get("nodeId")));
         boolean ranNo = steps.stream().anyMatch(s -> "no".equals(s.get("nodeId")));
         assertTrue(ranYes);
@@ -95,7 +98,7 @@ class GraphWorkflowRunnerTest {
     @Test
     void conditionBranchFollowsFalsePath() {
         when(conditionEvaluator.evaluate(any(), any())).thenReturn(false);
-        when(workflowActionExecutor.execute(any(), any())).thenReturn(Map.of());
+        when(workflowActionExecutor.execute(any(), any(), any())).thenReturn(Map.of());
         Map<String, Object> graph = Map.of(
                 "nodes", List.of(
                         node("t", "trigger", Map.of()),
@@ -110,7 +113,7 @@ class GraphWorkflowRunnerTest {
                 )
         );
         List<Map<String, Object>> steps = new ArrayList<>();
-        runner.run(graph, null, steps);
+        runner.run(graph, null, EXECUTION, steps);
 
         boolean ranNo = steps.stream().anyMatch(s -> "no".equals(s.get("nodeId")));
         assertTrue(ranNo);
@@ -118,7 +121,7 @@ class GraphWorkflowRunnerTest {
 
     @Test
     void loopIteratesOverItemsEachThenDone() {
-        when(workflowActionExecutor.execute(any(), any())).thenReturn(Map.of());
+        when(workflowActionExecutor.execute(any(), any(), any())).thenReturn(Map.of());
         Map<String, Object> graph = Map.of(
                 "nodes", List.of(
                         node("t", "trigger", Map.of()),
@@ -131,9 +134,9 @@ class GraphWorkflowRunnerTest {
                 )
         );
         List<Map<String, Object>> steps = new ArrayList<>();
-        runner.run(graph, null, steps);
+        runner.run(graph, null, EXECUTION, steps);
 
-        verify(workflowActionExecutor, times(3)).execute(any(), any());
+        verify(workflowActionExecutor, times(3)).execute(any(), any(), any());
         boolean loopStepLogged = steps.stream().anyMatch(s -> "loop".equals(s.get("type"))
                 && Map.of("iterations", 3).equals(s.get("result")));
         assertTrue(loopStepLogged);
@@ -147,7 +150,7 @@ class GraphWorkflowRunnerTest {
         );
         List<Map<String, Object>> steps = new ArrayList<>();
         long start = System.currentTimeMillis();
-        runner.run(graph, null, steps);
+        runner.run(graph, null, EXECUTION, steps);
         long elapsed = System.currentTimeMillis() - start;
 
         assertTrue(elapsed < 5000);
@@ -156,7 +159,7 @@ class GraphWorkflowRunnerTest {
 
     @Test
     void maxStepsGuardTerminatesOnCyclicGraph() {
-        when(workflowActionExecutor.execute(any(), any())).thenReturn(Map.of());
+        when(workflowActionExecutor.execute(any(), any(), any())).thenReturn(Map.of());
         // ciclo infinito: l'azione "a" punta a se stessa
         Map<String, Object> graph = Map.of(
                 "nodes", List.of(node("t", "trigger", Map.of()), node("a", "action", Map.of("type", "noop"))),
@@ -165,23 +168,23 @@ class GraphWorkflowRunnerTest {
         List<Map<String, Object>> steps = new ArrayList<>();
 
         long start = System.currentTimeMillis();
-        runner.run(graph, null, steps);
+        runner.run(graph, null, EXECUTION, steps);
         long elapsed = System.currentTimeMillis() - start;
 
         assertTrue(elapsed < 10_000, "la guardia MAX_STEPS deve far terminare l'esecuzione rapidamente");
-        verify(workflowActionExecutor, org.mockito.Mockito.atMost(500)).execute(any(), any());
+        verify(workflowActionExecutor, org.mockito.Mockito.atMost(500)).execute(any(), any(), any());
     }
 
     @Test
     void actionExceptionPropagatesAfterLoggingErrorStep() {
-        when(workflowActionExecutor.execute(any(), any())).thenThrow(new RuntimeException("boom"));
+        when(workflowActionExecutor.execute(any(), any(), any())).thenThrow(new RuntimeException("boom"));
         Map<String, Object> graph = Map.of(
                 "nodes", List.of(node("t", "trigger", Map.of()), node("a", "action", Map.of("type", "create_record"))),
                 "edges", List.of(edge("t", "a", "out"))
         );
         List<Map<String, Object>> steps = new ArrayList<>();
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> runner.run(graph, null, steps));
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> runner.run(graph, null, EXECUTION, steps));
         assertEquals("boom", ex.getMessage());
         assertEquals(1, steps.size());
         assertEquals("boom", steps.get(0).get("error"));

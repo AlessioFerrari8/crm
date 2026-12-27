@@ -90,11 +90,11 @@ public class McpTools {
                 Record r = recordsService.findOne(actor, keyOf(uuid(args, "recordId")), uuid(args, "recordId")).record();
                 yield full(r);
             }
-            // McpOrigin: i workflow partono, ma senza send_email, send_webhook e gli altri invii verso l'esterno
-            case "create_record" -> full(McpOrigin.call(() -> recordsService.create(actor, str(args, "objectKey"), dto(args), "mcp")));
+            // MCP: i workflow partono, ma senza send_email, send_webhook e gli altri invii verso l'esterno
+            case "create_record" -> full(recordsService.createInternal(actor, str(args, "objectKey"), dto(args), "mcp", WriteOrigin.MCP));
             case "update_record" -> {
                 UUID id = uuid(args, "recordId");
-                yield full(McpOrigin.call(() -> recordsService.update(actor, keyOf(id), id, dto(args), "mcp")));
+                yield full(recordsService.updateInternal(actor, keyOf(id), id, dto(args), "mcp", WriteOrigin.MCP));
             }
             case "run_report" -> reportService.run(actor, uuid(args, "reportId"));
             default -> throw new BadRequestException("Tool sconosciuto: " + name);

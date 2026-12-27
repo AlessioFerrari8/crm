@@ -2,6 +2,8 @@ package app.crm.repositories;
 
 import app.crm.entities.Record;
 import jakarta.persistence.QueryHint;
+import org.springframework.data.domain.Limit;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -18,6 +20,25 @@ import jakarta.persistence.LockModeType;
 @Repository
 public interface RecordRepository extends JpaRepository<Record, UUID> {
     Optional<Record> findByIdAndIsDeletedFalse(UUID id);
+
+    // con il tipo già letto, per chi usa il record fuori dalla transazione
+    @EntityGraph(attributePaths = "objectType")
+    Optional<Record> findWithTypeById(UUID id);
+
+    // una pagina di un tipo, dall'ultimo id letto in poi
+    @Query("select r from Record r where r.objectType.id = :type and r.isDeleted = false and r.id > :after order by r.id")
+    List<Record> findPageAfter(@Param("type") UUID type, @Param("after") UUID after, Limit limit);
+
+    // quello che un'automazione ha già creato per la stessa scadenza dello stesso record, anche se è fatto o nel cestino.
+    // except: gli id da non contare
+    @Query(value = """
+            select exists (select 1 from record r
+                where r.object_type_id = :type and r.id not in (:except)
+                and r.data->>'sourceWorkflow' = :workflow and r.data->>'sourceObject' = :object
+                and r.data->>'sourceId' = :source and r.data->>'sourceDue' = :due)
+            """, nativeQuery = true)
+    boolean existsFromWorkflow(@Param("type") UUID type, @Param("workflow") String workflow, @Param("object") String object,
+                               @Param("source") String source, @Param("due") String due, @Param("except") Collection<UUID> except);
 
     // SELECT ... FOR UPDATE in ordine di id, così due richieste sulle stesse righe si aspettano invece di incrociarsi
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -28,7 +28,7 @@ public class GraphWorkflowRunner {
     private final ConditionEvaluator conditionEvaluator;
 
     @SuppressWarnings("unchecked")
-    public void run(Map<String, Object> graph, Record record, List<Map<String, Object>> stepsOut) {
+    public void run(Map<String, Object> graph, Record record, WorkflowExecution execution, List<Map<String, Object>> stepsOut) {
         List<Map<String, Object>> nodes = (List<Map<String, Object>>) graph.getOrDefault("nodes", List.of());
         List<Map<String, Object>> edges = (List<Map<String, Object>>) graph.getOrDefault("edges", List.of());
 
@@ -46,7 +46,7 @@ public class GraphWorkflowRunner {
 
         Map<String, Object> vars = new LinkedHashMap<>();
         int[] budget = {MAX_STEPS};
-        walk(String.valueOf(start.get("id")), nodesById, edges, record, vars, stepsOut, budget);
+        walk(String.valueOf(start.get("id")), nodesById, edges, record, execution, vars, stepsOut, budget);
     }
 
     private List<Map<String, Object>> outEdges(List<Map<String, Object>> edges, String nodeId, String handle) {
@@ -57,7 +57,7 @@ public class GraphWorkflowRunner {
 
     @SuppressWarnings("unchecked")
     private void walk(String nodeId, Map<String, Map<String, Object>> nodesById, List<Map<String, Object>> edges,
-                       Record record, Map<String, Object> vars, List<Map<String, Object>> stepsOut, int[] budget) {
+                       Record record, WorkflowExecution execution, Map<String, Object> vars, List<Map<String, Object>> stepsOut, int[] budget) {
         Map<String, Object> node = nodesById.get(nodeId);
         if (node == null || budget[0]-- <= 0) {
             return;
@@ -68,7 +68,7 @@ public class GraphWorkflowRunner {
         switch (type) {
             case "trigger" -> {
                 for (Map<String, Object> e : outEdges(edges, nodeId, "out")) {
-                    walk(String.valueOf(e.get("target")), nodesById, edges, record, vars, stepsOut, budget);
+                    walk(String.valueOf(e.get("target")), nodesById, edges, record, execution, vars, stepsOut, budget);
                 }
             }
             case "action" -> {
@@ -76,7 +76,7 @@ public class GraphWorkflowRunner {
                 step.put("nodeId", nodeId);
                 step.put("type", data.getOrDefault("type", "action"));
                 try {
-                    Map<String, Object> result = workflowActionExecutor.execute(data, record);
+                    Map<String, Object> result = workflowActionExecutor.execute(data, record, execution);
                     step.put("result", result);
                     stepsOut.add(step);
                 } catch (RuntimeException ex) {
@@ -85,7 +85,7 @@ public class GraphWorkflowRunner {
                     throw ex;
                 }
                 for (Map<String, Object> e : outEdges(edges, nodeId, "out")) {
-                    walk(String.valueOf(e.get("target")), nodesById, edges, record, vars, stepsOut, budget);
+                    walk(String.valueOf(e.get("target")), nodesById, edges, record, execution, vars, stepsOut, budget);
                 }
             }
             case "condition", "branch" -> {
@@ -94,7 +94,7 @@ public class GraphWorkflowRunner {
                 boolean ok = conditionEvaluator.evaluate(conditions, record);
                 stepsOut.add(Map.of("nodeId", nodeId, "type", "condition", "result", ok));
                 for (Map<String, Object> e : outEdges(edges, nodeId, ok ? "true" : "false")) {
-                    walk(String.valueOf(e.get("target")), nodesById, edges, record, vars, stepsOut, budget);
+                    walk(String.valueOf(e.get("target")), nodesById, edges, record, execution, vars, stepsOut, budget);
                 }
             }
             case "loop" -> {
@@ -103,12 +103,12 @@ public class GraphWorkflowRunner {
                 for (Object item : items) {
                     vars.put(as, item);
                     for (Map<String, Object> e : outEdges(edges, nodeId, "each")) {
-                        walk(String.valueOf(e.get("target")), nodesById, edges, record, vars, stepsOut, budget);
+                        walk(String.valueOf(e.get("target")), nodesById, edges, record, execution, vars, stepsOut, budget);
                     }
                 }
                 stepsOut.add(Map.of("nodeId", nodeId, "type", "loop", "result", Map.of("iterations", items.size())));
                 for (Map<String, Object> e : outEdges(edges, nodeId, "done")) {
-                    walk(String.valueOf(e.get("target")), nodesById, edges, record, vars, stepsOut, budget);
+                    walk(String.valueOf(e.get("target")), nodesById, edges, record, execution, vars, stepsOut, budget);
                 }
             }
             case "delay" -> {
@@ -122,7 +122,7 @@ public class GraphWorkflowRunner {
                 }
                 stepsOut.add(Map.of("nodeId", nodeId, "type", "delay", "result", Map.of("ms", ms)));
                 for (Map<String, Object> e : outEdges(edges, nodeId, "out")) {
-                    walk(String.valueOf(e.get("target")), nodesById, edges, record, vars, stepsOut, budget);
+                    walk(String.valueOf(e.get("target")), nodesById, edges, record, execution, vars, stepsOut, budget);
                 }
             }
             default -> {

@@ -86,7 +86,7 @@ public class QuoteAcceptService {
         // si accetta solo un preventivo inviato: rimandarne uno rifiutato lo riapre
         String status = "accepted".equals(quote.getStatus()) ? null : "sent";
         recordWriter.update(actor, quote, Map.of("acceptToken", token, "sentAt", Instant.now().toString()),
-                new WriteOptions(null, status, null, null, WriteOrigin.SYSTEM, true, 0));
+                new WriteOptions(null, status, null, null, WriteOrigin.SYSTEM, true));
         auditService.log(actor, "quote.link", "quote", quoteId.toString(), null, null);
         return frontendBaseUrl + "/q/" + quoteId + "?t=" + token + "&s=" + sign(quoteId, token);
     }
@@ -127,7 +127,7 @@ public class QuoteAcceptService {
         data.put("acceptIp", ip);
         if (note != null && !note.isBlank()) data.put("acceptNote", note.strip().substring(0, Math.min(note.strip().length(), 1000)));
         data.put("acceptToken", null); // il link ha fatto il suo lavoro
-        recordWriter.update(actor, q, data, new WriteOptions(null, "accepted", null, ip, WriteOrigin.PORTAL, true, 0));
+        recordWriter.update(actor, q, data, new WriteOptions(null, "accepted", null, ip, WriteOrigin.PORTAL, true));
     }
 
     // 404 per tutto: token sbagliato, firma sbagliata, record inesistente. Un 403 confermerebbe che esiste

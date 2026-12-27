@@ -81,7 +81,7 @@ public class PortalService {
         raw.put("fromEmail", p.email());
         UUID ownerId = recordRepository.findById(p.contactId()).map(Record::getOwnerId).orElse(null);
         return ticketView(recordWriter.create(actor(p), type, raw,
-                new WriteOptions(null, null, ownerId, ip, WriteOrigin.PORTAL, true, 0)));
+                new WriteOptions(null, null, ownerId, ip, WriteOrigin.PORTAL, true)));
     }
 
     @Transactional
@@ -97,7 +97,7 @@ public class PortalService {
         noteRepository.save(n);
         // il cliente ha risposto: un ticket in attesa o risolto torna aperto
         if (List.of("pending", "resolved").contains(t.getStatus())) {
-            recordWriter.update(actor(p), t, Map.of(), new WriteOptions(null, "open", null, null, WriteOrigin.PORTAL, true, 0));
+            recordWriter.update(actor(p), t, Map.of(), new WriteOptions(null, "open", null, null, WriteOrigin.PORTAL, true));
         }
         return new MessageView(n.getAuthorName(), n.getBody(), n.getCreatedAt(), true);
     }

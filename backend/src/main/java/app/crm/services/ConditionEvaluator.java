@@ -1,13 +1,14 @@
 package app.crm.services;
 
 import app.crm.entities.Record;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,9 @@ import java.util.regex.Pattern;
 public class ConditionEvaluator {
 
     private static final Pattern TEMPLATE = Pattern.compile("\\{\\{record\\.([\\w.]+)}}");
+
+    @Value("${app.timezone:Europe/Rome}")
+    private String timezone = "Europe/Rome";
 
     @SuppressWarnings("unchecked")
     public boolean evaluate(Map<String, Object> conditions, Record record) {
@@ -128,6 +132,15 @@ public class ConditionEvaluator {
         return Objects.equals(a, b);
     }
 
+    // il giorno di una scadenza, che sia salvata come data o come istante
+    LocalDate dayOf(Instant instant) {
+        return instant.atZone(zone()).toLocalDate();
+    }
+
+    private ZoneId zone() {
+        return ZoneId.of(timezone);
+    }
+
     private double toDouble(Object raw) {
         if (raw instanceof Number n) {
             return n.doubleValue();
@@ -140,9 +153,10 @@ public class ConditionEvaluator {
     }
 
     // Parsing data permissivo: i valori dentro Record.data sono normalmente già ISO-8601 (RecordValidator
-    // li normalizza al salvataggio), ma accetta anche una data semplice senza orario: i campi DATE sono salvati così.
+    // li normalizza al salvataggio), ma accetta anche una data semplice senza orario: i campi DATE sono salvati così,
+    // ed è la mezzanotte di qui, non quella UTC.
     // null = non è una data. Lo usa anche WorkflowActionExecutor per le scadenze
-    static Instant parseDate(Object raw) {
+    Instant parseDate(Object raw) {
         if (raw == null) {
             return null;
         }
@@ -153,7 +167,7 @@ public class ConditionEvaluator {
             // prova il formato successivo
         }
         try {
-            return LocalDate.parse(s.length() > 10 ? s.substring(0, 10) : s).atStartOfDay(ZoneOffset.UTC).toInstant();
+            return LocalDate.parse(s.length() > 10 ? s.substring(0, 10) : s).atStartOfDay(zone()).toInstant();
         } catch (DateTimeParseException e) {
             return null;
         }

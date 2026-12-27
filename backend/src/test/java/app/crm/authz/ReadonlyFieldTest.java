@@ -99,7 +99,7 @@ class ReadonlyFieldTest extends AbstractAuthzTest {
         assertEquals("EXT-1", reload(r).getData().get("code"));
 
         dto.setData(new HashMap<>(Map.of("code", "EXT-2")));
-        recordsService.updateInternal(actor(owner), type, r.getId(), dto, null);
+        recordsService.updateInternal(actor(owner), type, r.getId(), dto, null, app.crm.services.WriteOrigin.SYSTEM);
         assertEquals("EXT-2", reload(r).getData().get("code"));
     }
 

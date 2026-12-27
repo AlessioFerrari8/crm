@@ -290,7 +290,7 @@ public class MailMessageImporter {
         boolean fromRequester = notesService.createFromMail(actor, ticket, from, note).isCustomerVisible();
         if ("closed".equals(ticket.getStatus())) {
             recordWriter.update(actor, ticket, Map.of(),
-                    new WriteOptions(null, "open", null, "mailscanner", WriteOrigin.MAIL, true, 0));
+                    new WriteOptions(null, "open", null, "mailscanner", WriteOrigin.MAIL, true));
         }
         return fromRequester;
     }

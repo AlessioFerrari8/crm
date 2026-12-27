@@ -82,7 +82,7 @@ public class DocumentConversionService {
 
         // l'ordine resta a chi segue il preventivo, chiunque lo converta
         Record order = recordWriter.create(actor, orderType, data,
-                new WriteOptions(null, "created", quote.getOwnerId(), null, WriteOrigin.SYSTEM, true, 0));
+                new WriteOptions(null, "created", quote.getOwnerId(), null, WriteOrigin.SYSTEM, true));
 
         // le righe si copiano identiche: è il senso della conversione
         documentLineService.copyLines(actor, quote.getId(), order.getId());

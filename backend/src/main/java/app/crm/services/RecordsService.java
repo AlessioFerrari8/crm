@@ -83,8 +83,8 @@ public class RecordsService {
         return create(actor, key, dto, ip, originOf(actor));
     }
 
-    // per chi scrive da dentro il CRM (posta in arrivo, calendario collegato): può valorizzare anche i campi di sola
-    // lettura, che servono proprio a mostrare quello che arriva da lì
+    // per chi non scrive dalle schermate né con una chiave API, e lo dichiara: posta in arrivo, calendario collegato, assistente.
+    // I primi due possono valorizzare anche i campi di sola lettura, che servono proprio a mostrare quello che arriva da lì
     @Transactional
     public Record createInternal(Actor actor, String key, UpsertRecordDto dto, String ip, WriteOrigin origin) {
         return create(actor, key, dto, ip, origin);
@@ -102,8 +102,8 @@ public class RecordsService {
 
     // vedi createInternal
     @Transactional
-    public Record updateInternal(Actor actor, String key, UUID id, UpsertRecordDto dto, String ip) {
-        return update(actor, key, id, dto, ip, WriteOrigin.SYSTEM);
+    public Record updateInternal(Actor actor, String key, UUID id, UpsertRecordDto dto, String ip, WriteOrigin origin) {
+        return update(actor, key, id, dto, ip, origin);
     }
 
     private Record update(Actor actor, String key, UUID id, UpsertRecordDto dto, String ip, WriteOrigin origin) {
@@ -206,11 +206,10 @@ public class RecordsService {
     // Con gli altri scope sì, è così che si assegna un lead a un agente
     private static WriteOptions options(UpsertRecordDto dto, PermScope scope, String ip, WriteOrigin origin) {
         return new WriteOptions(dto.getTitle(), dto.getStatus(), scope == PermScope.OWN ? null : dto.getOwnerId(), ip, origin,
-                true, 0);
+                true);
     }
 
     private static WriteOrigin originOf(Actor actor) {
-        if (McpOrigin.isActive()) return WriteOrigin.MCP;
         return actor.type() == ActorType.APIKEY ? WriteOrigin.API : WriteOrigin.USER;
     }
 

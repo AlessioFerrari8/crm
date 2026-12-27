@@ -174,7 +174,7 @@ class RecordWriterTest extends AbstractAuthzTest {
             assertThatThrownBy(() -> update(me, invoice, Map.of("status", "paid"), origin))
                     .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getCode()).isEqualTo("INVOICE_LOCKED"));
         }
-        assertThatThrownBy(() -> update(me, invoice, Map.of(), new WriteOptions("Altro titolo", null, null, null, WriteOrigin.USER, true, 0)))
+        assertThatThrownBy(() -> update(me, invoice, Map.of(), new WriteOptions("Altro titolo", null, null, null, WriteOrigin.USER, true)))
                 .isInstanceOf(ApiException.class);
         assertThatThrownBy(() -> recordsService.remove(me, "invoice", invoice.getId(), null)).isInstanceOf(ApiException.class);
 
@@ -281,22 +281,23 @@ class RecordWriterTest extends AbstractAuthzTest {
 
     @Test
     void eventsSayWhereTheWriteComesFrom() {
-        WriteOptions quiet = new WriteOptions(null, null, null, null, WriteOrigin.WORKFLOW, false, 2);
+        WriteOptions quiet = new WriteOptions(null, null, null, null, WriteOrigin.WORKFLOW, false,
+                WorkflowChain.from(WriteOrigin.USER).then(UUID.randomUUID(), null).then(UUID.randomUUID(), null));
         Record r = tx.execute(s -> writer.create(Actor.SYSTEM, objectTypes.findByKey("company").orElseThrow(), Map.of("name", "Eco"), quiet));
         update(Actor.SYSTEM, r, Map.of("name", "Eco 2"), quiet);
         tx.executeWithoutResult(s -> writer.delete(Actor.SYSTEM, records.findById(r.getId()).orElseThrow(), quiet));
 
         assertThat(published.stream(RecordCreatedEvent.class).filter(e -> e.record().getId().equals(r.getId())))
-                .singleElement().matches(e -> e.origin() == WriteOrigin.WORKFLOW && !e.workflows() && e.depth() == 2);
+                .singleElement().matches(e -> e.origin() == WriteOrigin.WORKFLOW && !e.workflows() && e.chain().depth() == 2);
         assertThat(published.stream(RecordUpdatedEvent.class).filter(e -> e.record().getId().equals(r.getId())))
-                .singleElement().matches(e -> e.origin() == WriteOrigin.WORKFLOW && !e.workflows() && e.depth() == 2);
+                .singleElement().matches(e -> e.origin() == WriteOrigin.WORKFLOW && !e.workflows() && e.chain().depth() == 2);
         assertThat(published.stream(RecordDeletedEvent.class).filter(e -> e.record().getId().equals(r.getId())))
-                .singleElement().matches(e -> e.origin() == WriteOrigin.WORKFLOW && !e.workflows() && e.depth() == 2);
+                .singleElement().matches(e -> e.origin() == WriteOrigin.WORKFLOW && !e.workflows() && e.chain().depth() == 2);
 
         Record mine = recordsService.create(me, "company", dto(Map.of("name", "Mia")), null);
         Record keyed = recordsService.create(new Actor(UUID.randomUUID(), ActorType.APIKEY, null, me.roleIds()), "company",
                 dto(Map.of("name", "Chiave")), null);
-        Record assisted = McpOrigin.call(() -> recordsService.create(me, "company", dto(Map.of("name", "Assistente")), null));
+        Record assisted = recordsService.createInternal(me, "company", dto(Map.of("name", "Assistente")), null, WriteOrigin.MCP);
         Map<UUID, WriteOrigin> origins = new HashMap<>();
         published.stream(RecordCreatedEvent.class).forEach(e -> origins.put(e.record().getId(), e.origin()));
         assertThat(origins).containsEntry(mine.getId(), WriteOrigin.USER).containsEntry(keyed.getId(), WriteOrigin.API)
@@ -326,7 +327,7 @@ class RecordWriterTest extends AbstractAuthzTest {
     void theOwnerChangeIsWrittenInTheAudit() {
         Record r = record("company", owner, "name", "Verdi");
         User other = user();
-        update(me, r, Map.of(), new WriteOptions(null, null, other.getId(), null, WriteOrigin.USER, true, 0));
+        update(me, r, Map.of(), new WriteOptions(null, null, other.getId(), null, WriteOrigin.USER, true));
         assertThat(reload(r).getOwnerId()).isEqualTo(other.getId());
         assertThat(audit("company", r).getFirst().getDiff()).isEqualTo(Map.of(
                 "before", Map.of("ownerId", owner.getId().toString()), "after", Map.of("ownerId", other.getId().toString())));

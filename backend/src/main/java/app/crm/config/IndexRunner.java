@@ -30,6 +30,8 @@ public class IndexRunner implements ApplicationRunner {
             // la ricerca full-text. to_tsvector(config, jsonb) indicizza solo i valori di tipo stringa, non le
             // chiavi: con data::text cercare "company" troverebbe ogni record che ha quel campo
             "CREATE INDEX IF NOT EXISTS idx_record_data_fts ON record USING gin (to_tsvector('italian', data))",
+            // un'automazione a orario chiede per ogni record se il suo promemoria c'è già
+            "CREATE INDEX IF NOT EXISTS idx_record_source ON record ((data ->> 'sourceId')) WHERE data ->> 'sourceId' IS NOT NULL",
             // l'invariante che oggi vive dentro replaceAll lo garantisce il database
             "CREATE UNIQUE INDEX IF NOT EXISTS uq_document_line_no ON document_line (document_id, line_no)",
             //un solo timer attivo per utente. Due tab aperte aggirano qualunque controllo nel service

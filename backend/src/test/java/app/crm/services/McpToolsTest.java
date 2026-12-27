@@ -79,7 +79,7 @@ class McpToolsTest {
         keyWithWrite(null);
         Record created = new Record();
         created.setObjectType(new ObjectType());
-        when(recordsService.create(eq(key), eq("lead"), any(), eq("mcp"))).thenReturn(created);
+        when(recordsService.createInternal(eq(key), eq("lead"), any(), eq("mcp"), eq(WriteOrigin.MCP))).thenReturn(created);
 
         assertThat(toolNames()).contains("create_record", "update_record");
         assertThat(tools.call(key, "create_record", Map.of("objectKey", "lead", "data", Map.of("name", "x")))).isNotNull();

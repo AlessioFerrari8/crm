@@ -89,7 +89,7 @@ public class RecordWriter {
 
         auditService.log(actor, "create", type.getKey(), record.getId().toString(), null, options.ip());
         batch.hooks.forEach(h -> h.afterSave(change));
-        events.publishEvent(new RecordCreatedEvent(type.getKey(), record, options.origin(), options.workflows(), options.depth()));
+        events.publishEvent(new RecordCreatedEvent(type.getKey(), record, options.origin(), options.workflows(), options.chain()));
         return record;
     }
 
@@ -159,8 +159,8 @@ public class RecordWriter {
                     options.ip());
         }
         batch.hooks.forEach(h -> h.afterSave(change));
-        return new RecordUpdatedEvent(type.getKey(), record, before, beforeStatus, options.origin(), options.workflows(),
-                options.depth());
+        return new RecordUpdatedEvent(type.getKey(), record, before, beforeStatus, data, record.getStatus(),
+                options.origin(), options.workflows(), options.chain());
     }
 
     public void delete(Actor actor, Record record, WriteOptions options) {
@@ -181,7 +181,7 @@ public class RecordWriter {
             own.forEach(h -> h.afterDelete(record));
         }
         records.forEach(r -> events.publishEvent(
-                new RecordDeletedEvent(key, r, options.origin(), options.workflows(), options.depth())));
+                new RecordDeletedEvent(key, r, options.origin(), options.workflows(), options.chain())));
     }
 
     // ogni riferimento a from diventa un riferimento a to, che è la stessa persona o azienda sotto un altro id. Non è una
