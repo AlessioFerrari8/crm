@@ -4,12 +4,14 @@ import it.northleap.backend.entities.Record;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -71,8 +73,8 @@ public class ConditionEvaluator {
         return switch (String.valueOf(rule.get("op"))) {
             // eq/neq: confronto diretto come l'originale (v === rule.value), non una coercizione
             // di tipo permissiva — un numero 5 e la stringa "5" NON sono uguali, fedele a JS strict equality
-            case "eq" -> java.util.Objects.equals(v, ruleValue);
-            case "neq" -> !java.util.Objects.equals(v, ruleValue);
+            case "eq" -> sameValue(v, ruleValue);
+            case "neq" -> !sameValue(v, ruleValue);
             case "gt" -> toDouble(v) > toDouble(ruleValue);
             case "lt" -> "today".equals(ruleValue)
                     ? parseDate(v) != null && parseDate(v).isBefore(Instant.now())
@@ -115,6 +117,15 @@ public class ConditionEvaluator {
             cur = ((Map<String, Object>) m).get(p);
         }
         return cur;
+    }
+
+    // due numeri si confrontano per valore: un importo è BigDecimal appena salvato e Double quando si rilegge dal
+    // jsonb, e per equals 500.00 e 500.0 sono diversi. Lo usa anche WorkflowEngine per field.changed
+    static boolean sameValue(Object a, Object b) {
+        if (a instanceof Number x && b instanceof Number y) {
+            return new BigDecimal(x.toString()).compareTo(new BigDecimal(y.toString())) == 0;
+        }
+        return Objects.equals(a, b);
     }
 
     private double toDouble(Object raw) {

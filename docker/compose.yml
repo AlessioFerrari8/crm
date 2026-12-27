@@ -56,6 +56,8 @@ services:
     environment:
       # dentro la rete docker il database e' "postgres-db:5432", non la porta 5433 dell'host usata da bootRun
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/crm_db
+      # facoltativo: vuoto = il primo account si crea senza codice
+      APP_SETUP_TOKEN: ${APP_SETUP_TOKEN:-}
     volumes:
       # allegati caricati dagli utenti (app.files.upload-dir, default ./uploads sotto /app)
       - uploads_data:/app/uploads

@@ -1,15 +1,12 @@
 package it.northleap.backend.services;
 
-import it.northleap.backend.entities.PermScope;
 import it.northleap.backend.entities.Record;
 import it.northleap.backend.events.RecordUpdatedEvent;
 import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.exceptions.NotFoundException;
-import it.northleap.backend.exceptions.RbacDeniedException;
 import it.northleap.backend.repositories.DocumentLineRepository;
 import it.northleap.backend.repositories.RecordRepository;
 import it.northleap.backend.security.Actor;
-import it.northleap.backend.security.PermAction;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
@@ -19,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -37,7 +36,7 @@ public class QuoteAcceptService {
     private final DocumentTotalService documentTotalService;
     private final PdfService pdfService;
     private final DocumentLockGuard documentLockGuard;
-    private final RbacService rbacService;
+    private final RecordAccessService recordAccess;
     private final AuditService auditService;
     private final ApplicationEventPublisher events;
 
@@ -52,13 +51,29 @@ public class QuoteAcceptService {
         return fieldKey.equals("sentAt") || fieldKey.startsWith("accept");
     }
 
-    // mandare un preventivo o rifarlo lo cambia: serve la scrittura, e con scope OWN dev'essere il proprio
-    static void assertWritable(RbacService rbacService, Actor actor, Record quote) {
-        RbacService.Resolution resolution = rbacService.resolve(actor.roleIds(), "quote", PermAction.WRITE);
-        if (!resolution.allowed()) throw new RbacDeniedException("Permesso negato: WRITE su quote");
-        if (resolution.scope() == PermScope.OWN && !actor.id().equals(quote.getOwnerId())) {
-            throw new RbacDeniedException("Puoi modificare solo i tuoi record");
+    // l'unica risposta alla domanda "si può accettare?": la usano il link pubblico e il portale
+    public static boolean acceptable(Record quote) {
+        return "sent".equals(quote.getStatus()) && data(quote).get("acceptedAt") == null && !expired(quote);
+    }
+
+    private static boolean expired(Record quote) {
+        LocalDate validUntil = validUntil(quote);
+        return validUntil != null && validUntil.isBefore(LocalDate.now());
+    }
+
+    // null = nessuna scadenza. Un dato importato può non essere una data: non deve fermare il cliente con un errore
+    private static LocalDate validUntil(Record quote) {
+        String raw = String.valueOf(data(quote).get("validUntil"));
+        try {
+            return LocalDate.parse(raw.length() > 10 ? raw.substring(0, 10) : raw);
+        } catch (DateTimeParseException e) {
+            return null;
         }
+    }
+
+    // un preventivo mai compilato ha data null
+    private static Map<String, Object> data(Record quote) {
+        return quote.getData() != null ? quote.getData() : Map.of();
     }
 
     public record PublicQuote(String number, String customer, String total, String validUntil, boolean accepted) { }
@@ -67,14 +82,15 @@ public class QuoteAcceptService {
     @Transactional
     public String createLink(Actor actor, UUID quoteId) {
         Record quote = recordsService.findOne(actor, "quote", quoteId).record();
-        assertWritable(rbacService, actor, quote);
+        recordAccess.assertWritable(actor, quoteId);
         documentLockGuard.assertEditable("quote", quoteId);
         String token = CampaignService.randomToken();
-        Map<String, Object> data = new LinkedHashMap<>(quote.getData());
+        Map<String, Object> data = new LinkedHashMap<>(data(quote));
         data.put("acceptToken", token);
         data.put("sentAt", Instant.now().toString());
         quote.setData(data);
-        if (quote.getStatus() == null || "draft".equals(quote.getStatus())) RecordStatus.write(quote, "sent");
+        // si accetta solo un preventivo inviato: rimandarne uno rifiutato lo riapre
+        if (!"accepted".equals(quote.getStatus())) RecordStatus.write(quote, "sent");
         auditService.log(actor, "quote.link", "quote", quoteId.toString(), null, null);
         return frontendBaseUrl + "/q/" + quoteId + "?t=" + token + "&s=" + sign(quoteId, token);
     }
@@ -83,7 +99,7 @@ public class QuoteAcceptService {
     public PublicQuote view(UUID id, String token, String sig) {
         Record q = load(id, token, sig);
         var totals = documentTotalService.compute(q, documentLineRepository.findByDocumentIdOrderByLineNo(id));
-        Object valid = q.getData().get("validUntil");
+        LocalDate valid = validUntil(q);
         return new PublicQuote(str(q.getData().get("number")), customerName(q), totals.total().toPlainString(),
                 valid == null ? null : valid.toString(), q.getData().get("acceptedAt") != null);
     }
@@ -103,16 +119,14 @@ public class QuoteAcceptService {
     // non si ricontrolla
     @Transactional
     public void accept(Record q, String note, String ip) {
-        if (q.getData().get("acceptedAt") != null) return; // doppio click: idempotente, non un errore
+        if (data(q).get("acceptedAt") != null) return; // doppio click: idempotente, non un errore
         // il link vecchio resta nella posta del cliente: non deve accettare un'offerta già sostituita
         if (DocumentLockGuard.SUPERSEDED.equals(q.getStatus())) {
             throw new BadRequestException("Questo preventivo è stato sostituito da una versione più recente", "QUOTE_SUPERSEDED");
         }
-        Object valid = q.getData().get("validUntil");
-        if (valid != null && java.time.LocalDate.parse(valid.toString().substring(0, 10)).isBefore(java.time.LocalDate.now())) {
-            throw new BadRequestException("Il preventivo è scaduto: chiedi un'offerta aggiornata");
-        }
-        Map<String, Object> before = q.getData();
+        if (expired(q)) throw new BadRequestException("Il preventivo è scaduto: chiedi un'offerta aggiornata");
+        if (!acceptable(q)) throw new BadRequestException("Questo preventivo non si può più accettare");
+        Map<String, Object> before = data(q);
         String beforeStatus = q.getStatus();
         Map<String, Object> data = new LinkedHashMap<>(before);
         data.put("acceptedAt", Instant.now().toString());

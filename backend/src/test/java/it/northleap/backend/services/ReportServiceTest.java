@@ -36,6 +36,7 @@ class ReportServiceTest {
     @Mock private ReportRepository repository;
     @Mock private ReportEngine engine;
     @Mock private RbacService rbac;
+    @Mock private RecordAccessService access;
 
     // ogni raggruppamento e ogni metrica è una colonna calcolata su tutti i record del modulo
     private static Stream<Map<String, Object>> oversizedOrBroken() {
@@ -50,7 +51,7 @@ class ReportServiceTest {
     @ParameterizedTest
     @MethodSource("oversizedOrBroken")
     void un_report_fuori_misura_e_un_400_e_non_arriva_al_database(Map<String, Object> query) {
-        ReportService service = new ReportService(repository, engine, rbac, JsonMapper.builder().build());
+        ReportService service = new ReportService(repository, engine, rbac, access, JsonMapper.builder().build());
         Actor actor = new Actor(UUID.randomUUID(), ActorType.USER, "anna@example.test", List.of());
 
         assertThatThrownBy(() -> service.preview(actor, query)).isInstanceOf(BadRequestException.class);
@@ -60,9 +61,9 @@ class ReportServiceTest {
 
     @Test
     void un_report_normale_arriva_al_motore() {
-        ReportService service = new ReportService(repository, engine, rbac, JsonMapper.builder().build());
+        ReportService service = new ReportService(repository, engine, rbac, access, JsonMapper.builder().build());
         Actor actor = new Actor(UUID.randomUUID(), ActorType.USER, "anna@example.test", List.of());
-        when(rbac.resolve(any(), eq("deal"), any())).thenReturn(new RbacService.Resolution(true, PermScope.ALL));
+        when(access.authorize(any(), eq("deal"), any())).thenReturn(PermScope.ALL);
 
         service.preview(actor, Map.of("objectKey", "deal", "metrics", List.of(COUNT), "rows", List.of(BY_STATUS), "limit", 10));
 

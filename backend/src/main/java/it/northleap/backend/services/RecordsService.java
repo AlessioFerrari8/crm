@@ -43,6 +43,11 @@ public class RecordsService {
     // tetto di id accettati da bulk(): oltre questo il resto viene scartato e contato in skipped
     private static final int MAX_BULK_IDS = 500;
 
+    // un documento appena nato non ha righe: i totali che porta (l'importazione dell'anno scorso) sono gli unici che ha. Alla
+    // prima riga salvata li ricalcola DocumentLineService
+    private static final Map<String, Set<String>> IMPORTED_TOTALS = Map.of(
+            "quote", Set.of("subtotal", "vatTotal", "total"), "invoice", Set.of("subtotal", "vatTotal", "total"));
+
     private final ObjectTypeRepository objectTypeRepository;
     private final RecordRepository recordRepository;
     private final RecordLinkRepository recordLinkRepository;
@@ -100,8 +105,9 @@ public class RecordsService {
         ObjectType obj = objectOrThrow(key);
         Map<String, Object> sent = new LinkedHashMap<>(dto.getData());
         applyStatus(obj, dto.getStatus(), null, sent);
-        if (!internal) keepReadonly(obj, sent, Map.of());
+        if (!internal) keepReadonly(obj, sent, Map.of(), IMPORTED_TOTALS.getOrDefault(key, Set.of()));
         Map<String, Object> data = recordValidator.validate(obj.getFields(), sent);
+        InvoiceAmount.align(obj, data);
         assertUniqueConstraints(obj, data, null);
         assertRelations(actor, obj, data, Map.of());
 
@@ -162,15 +168,20 @@ public class RecordsService {
         Map<String, Object> merged = new LinkedHashMap<>(existing.getData());
         merged.putAll(dto.getData());
         applyStatus(obj, dto.getStatus(), existing.getStatus(), merged);
-        if (!internal) keepReadonly(obj, merged, existing.getData());
-        Map<String, Object> data = recordValidator.validate(obj.getFields(), merged);
+        if (!internal) keepReadonly(obj, merged, existing.getData(), Set.of());
+        Map<String, Object> data = recordValidator.validate(obj.getFields(), merged, false);
+        InvoiceAmount.align(obj, data);
         assertUniqueConstraints(obj, data, existing.getId());
         assertRelations(actor, obj, data, existing.getData());
 
         Map<String, Object> before = existing.getData();
         String beforeStatus = existing.getStatus();
         existing.setTitle(dto.getTitle() != null ? dto.getTitle() : recordValidator.deriveTitle(obj.getFields(), data));
-        existing.setStatus(dto.getStatus() != null ? dto.getStatus() : recordValidator.deriveStatus(obj.getFields(), data));
+        // la colonna segue data anche quando lo stato arriva nel body. Resta quella che era solo se il tipo non ha un campo di
+        // stato, o se viene rimandato indietro uno stato che data non conosce
+        String derived = recordValidator.deriveStatus(obj.getFields(), data);
+        boolean columnOnly = RecordStatus.field(obj.getFields()).isEmpty() || Objects.equals(dto.getStatus(), beforeStatus);
+        existing.setStatus(derived == null && columnOnly ? dto.getStatus() : derived);
         existing.setOwnerId(resolveOwnerId(actor, scope, dto.getOwnerId(), existing.getOwnerId()));
         existing.setData(data);
         recordRepository.save(existing);
@@ -236,8 +247,9 @@ public class RecordsService {
             if (req.getSet() != null) {
                 merged.putAll(req.getSet());
             }
-            keepReadonly(obj, merged, r.getData());
-            Map<String, Object> data = recordValidator.validate(obj.getFields(), merged);
+            keepReadonly(obj, merged, r.getData(), Set.of());
+            Map<String, Object> data = recordValidator.validate(obj.getFields(), merged, false);
+            InvoiceAmount.align(obj, data);
             // anche in bulk: impostare un campo unico allo stesso valore su piu' record deve
             // fallire dal secondo in poi, non creare duplicati in silenzio
             assertUniqueConstraints(obj, data, r.getId());
@@ -358,10 +370,11 @@ public class RecordsService {
     // i campi di sola lettura li scrive solo il CRM. Un valore mandato da fuori si ignora, senza errore: le schede rimandano
     // il record intero, compresi i campi che mostrano soltanto. Resta scrivibile solo un campo obbligatorio ancora vuoto:
     // senza un primo valore il record non si potrebbe nemmeno salvare
-    private static void keepReadonly(ObjectType obj, Map<String, Object> incoming, Map<String, Object> current) {
+    private static void keepReadonly(ObjectType obj, Map<String, Object> incoming, Map<String, Object> current,
+                                     Set<String> writable) {
         for (FieldDef f : obj.getFields()) {
             Object now = current.get(f.getKey());
-            if (!f.isReadonly() || (now == null && f.isRequired())) continue;
+            if (!f.isReadonly() || writable.contains(f.getKey()) || (now == null && f.isRequired())) continue;
             if (now != null) incoming.put(f.getKey(), now);
             else incoming.remove(f.getKey());
         }
@@ -371,14 +384,12 @@ public class RecordsService {
     // sola lettura. Prima finiva nella colonna così com'era, anche con un valore che il tipo non prevede
     private static void applyStatus(ObjectType obj, String requested, String current, Map<String, Object> data) {
         if (requested == null) return;
-        obj.getFields().stream().filter(f -> f.getType() == FieldType.STATUS).findFirst()
-                .or(() -> obj.getFields().stream().filter(f -> "status".equals(f.getKey())).findFirst())
-                .ifPresent(f -> {
-                    boolean known = f.getOptions() == null || f.getOptions().isEmpty()
-                            || f.getOptions().stream().anyMatch(o -> requested.equals(String.valueOf(o.get("value"))));
-                    // rimandare indietro lo stato che il record ha già non è un errore, anche se il tipo non lo prevede più
-                    if (known || !requested.equals(current)) data.put(f.getKey(), requested);
-                });
+        RecordStatus.field(obj.getFields()).ifPresent(f -> {
+            boolean known = f.getOptions() == null || f.getOptions().isEmpty()
+                    || f.getOptions().stream().anyMatch(o -> requested.equals(String.valueOf(o.get("value"))));
+            // rimandare indietro lo stato che il record ha già non è un errore, anche se il tipo non lo prevede più
+            if (known || !requested.equals(current)) data.put(f.getKey(), requested);
+        });
     }
 
     private ObjectType objectOrThrow(String key) {

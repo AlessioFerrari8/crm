@@ -84,6 +84,8 @@ class DataMigrationRunnerTest extends AbstractIntegrationTest {
 
         assertEquals(migrations.stream().map(DataMigration::key).sorted().toList(), applied);
         assertEquals(12, jdbc.queryForObject("SELECT count(*) FROM workflow WHERE seed_key IS NOT NULL", Integer.class));
-        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM field_def WHERE origin <> 'builtin'", Integer.class));
+        // i tipi creati da altri test nello stesso database non contano
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM field_def f JOIN object_type t ON t.id = f.object_type_id "
+                + "WHERE t.is_system AND f.origin <> 'builtin'", Integer.class));
     }
 }

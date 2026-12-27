@@ -78,7 +78,7 @@ If you want users to be able to register themselves, set `REGISTRATION_ENABLED=t
 - Close port 4200 from outside: Docker publishes it past `ufw`. If the proxy runs on the same machine, change the mapping to `127.0.0.1:4200:80`.
 - In `backend/.env` set `FRONTEND_BASE_URL`, `CORS_ALLOWED_ORIGINS` and `PUBLIC_API_URL` to the public address, e.g. `https://crm.example.com`.
 - Keep `COOKIE_SECURE=true` and `SWAGGER_ENABLED=false`.
-- Complete the onboarding before making the address public: whoever opens it first becomes `owner`.
+- Complete the onboarding before making the address public, or set `APP_SETUP_TOKEN` in `backend/.env`: without it, whoever opens it first becomes `owner`.
 - Keep a copy of `MFA_SECRET_KEY` away from the server: without it the encrypted secrets in a backup are lost.
 
 ### Backups and schemas updates

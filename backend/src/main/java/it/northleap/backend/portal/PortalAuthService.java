@@ -93,9 +93,9 @@ public class PortalAuthService {
 
     // stesso messaggio e stesso tempo per email sconosciuta e password sbagliata: la differenza dice chi è cliente
     @Transactional
-    public PortalUser login(String email, String password) {
+    public PortalUser login(String email, String password, String client) {
         String attempts = AttemptGuard.portalLogin(email == null ? "" : email);
-        attemptGuard.attempt(attempts);
+        attemptGuard.attempt(attempts, client);
         PortalUser u = users.findByEmailIgnoreCase(email == null ? "" : email.trim())
                 .filter(PortalUser::isActive)
                 .filter(x -> x.getPasswordHash() != null)
@@ -105,7 +105,7 @@ public class PortalAuthService {
         if (u == null || !matches) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenziali non valide");
         }
-        attemptGuard.clear(attempts);
+        attemptGuard.clear(attempts, client);
         u.setLastLoginAt(Instant.now());
         return u;
     }

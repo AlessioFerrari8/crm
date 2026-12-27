@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -18,7 +19,7 @@ import java.util.UUID;
 public class QuoteRevisionService {
 
     private final RecordRepository recordRepository;
-    private final RbacService rbacService;
+    private final RecordAccessService recordAccess;
     private final RecordsService recordsService;
     private final DocumentLineService documentLineService;
 
@@ -29,7 +30,7 @@ public class QuoteRevisionService {
         Record parent = recordRepository.findByIdAndIsDeletedFalse(quoteId)
                 .filter(r -> "quote".equals(r.getObjectType().getKey()))
                 .orElseThrow(() -> new NotFoundException("Preventivo non trovato"));
-        QuoteAcceptService.assertWritable(rbacService, actor, parent);
+        recordAccess.assertWritable(actor, quoteId);
 
         // un preventivo appena creato e mai compilato ha data null
         Map<String, Object> parentData = parent.getData() != null ? parent.getData() : Map.of();
@@ -40,7 +41,7 @@ public class QuoteRevisionService {
 
         // il suffisso è progressivo per padre, non globale. Il "+2" non è un errore: la prima revisione di 2025-13 si
         // chiama 2025-13_2, il padre è implicitamente la 1. Senza numero sul padre, la revisione ne prende uno nuovo
-        String parentNumber = String.valueOf(parentData.getOrDefault("number", ""));
+        String parentNumber = Objects.toString(parentData.get("number"), "");
         if (!parentNumber.isBlank()) {
             long existing = recordRepository.countRevisionsOf(parent.getObjectType().getId(), parentNumber + "_");
             data.put("number", parentNumber + "_" + (existing + 2));
@@ -49,7 +50,8 @@ public class QuoteRevisionService {
         UpsertRecordDto dto = new UpsertRecordDto();
         dto.setOwnerId(actor.id());
         dto.setData(data);
-        Record revision = recordsService.create(actor, "quote", dto, null);
+        // create scarta i campi di sola lettura: una revisione senza righe perderebbe i totali
+        Record revision = recordsService.createInternal(actor, "quote", dto, null);
         documentLineService.copyLines(parent.getId(), revision.getId());
 
         RecordStatus.write(parent, DocumentLockGuard.SUPERSEDED);

@@ -2,6 +2,7 @@ package it.northleap.backend.services;
 
 import it.northleap.backend.entities.Notification;
 import it.northleap.backend.events.NotifyEvent;
+import it.northleap.backend.events.TokensRevoked;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -81,5 +82,13 @@ public class SseNotificationHub {
     @TransactionalEventListener(fallbackExecution = true)
     public void onNotify(NotifyEvent nf) {
         push(nf.userId(), nf.notification());
+    }
+
+    // il token si controlla solo quando la connessione nasce: senza questo chi è stato disattivato riceverebbe ancora per
+    // mezz'ora. Chi ha diritto si ricollega da solo
+    @TransactionalEventListener(fallbackExecution = true)
+    public void onTokensRevoked(TokensRevoked e) {
+        List<SseEmitter> emitters = connections.remove(e.userId());
+        if (emitters != null) emitters.forEach(SseEmitter::complete);
     }
 }

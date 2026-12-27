@@ -6,11 +6,14 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
+// si scrivono solo le colonne cambiate: chi corregge la casella non riporta indietro la posizione della scansione in corso
+@DynamicUpdate
 @Table(name = "mailbox_config")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor
 public class MailboxConfig {

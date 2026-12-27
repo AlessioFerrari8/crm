@@ -65,4 +65,45 @@ class MailboxLockTest extends AbstractIntegrationTest {
         assertThat(locked.getLastUid()).isEqualTo(42);
         assertThat(locked.getLockedUntil()).isAfter(Instant.now());
     }
+
+    // la scansione risalvava la riga letta all'inizio: la correzione fatta nel frattempo spariva
+    @Test
+    void la_scansione_non_annulla_una_correzione() {
+        MailboxConfig scanning = mailScannerService.acquire(box.getId()).orElseThrow();
+        MailboxConfig corrected = mailboxConfigRepository.findById(box.getId()).orElseThrow();
+        corrected.setHost("imap.giusto.test");
+        corrected.setPasswordEnc("nuova");
+        mailboxConfigRepository.save(corrected);
+
+        scanning.setLastUid(42);
+        scanning.setUidValidity(7L);
+        scanning.setLastError("irraggiungibile");
+        mailScannerService.release(scanning);
+
+        MailboxConfig after = mailboxConfigRepository.findById(box.getId()).orElseThrow();
+        assertThat(after.getHost()).isEqualTo("imap.giusto.test");
+        assertThat(after.getPasswordEnc()).isEqualTo("nuova");
+        assertThat(after.getLastUid()).isEqualTo(42);
+        assertThat(after.getUidValidity()).isEqualTo(7);
+        assertThat(after.getLastError()).isEqualTo("irraggiungibile");
+        assertThat(after.getLastScanAt()).isNotNull();
+        assertThat(after.getLockedUntil()).isNull();
+    }
+
+    // un altro utente è un'altra casella: la posizione letta in quella di prima farebbe saltare la posta nuova
+    @Test
+    void la_posizione_di_un_altra_casella_non_si_scrive() {
+        MailboxConfig scanning = mailScannerService.acquire(box.getId()).orElseThrow();
+        MailboxConfig corrected = mailboxConfigRepository.findById(box.getId()).orElseThrow();
+        corrected.setUsername("vendite@example.test");
+        mailboxConfigRepository.save(corrected);
+
+        scanning.setLastUid(42);
+        mailScannerService.release(scanning);
+
+        MailboxConfig after = mailboxConfigRepository.findById(box.getId()).orElseThrow();
+        assertThat(after.getLastUid()).isZero();
+        assertThat(after.getLastScanAt()).isNull();
+        assertThat(after.getLockedUntil()).isNull();
+    }
 }

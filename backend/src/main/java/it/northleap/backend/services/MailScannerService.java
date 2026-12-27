@@ -49,17 +49,15 @@ public class MailScannerService {
                 log.warn("Mailbox scan failed for {}", box.getLabel(), e);
                 box.setLastError(ImapConnector.describe(e));
             } finally {
-                box.setLockedUntil(null);
-                box.setLastScanAt(Instant.now());
-                mailboxConfigRepository.save(box);
+                release(box);
             }
         }
     }
 
     // il lock sta sulla riga, non sull'oggetto in memoria: la lista di scanAll è caricata a inizio giro
     // e quando si arriva a una casella può essere vecchia di minuti (nel frattempo "Scarica ora" può
-    // averla già scansionata). Dopo il lock la casella si rilegge, così lastUid è quello vero e il save
-    // finale non lo riporta indietro: altrimenti la stessa mail diventa due ticket
+    // averla già scansionata). Dopo il lock la casella si rilegge, così lastUid è quello vero e a fine
+    // giro non torna indietro: altrimenti la stessa mail diventa due ticket
     Optional<MailboxConfig> acquire(UUID id) {
         Instant now = Instant.now();
         if (mailboxConfigRepository.tryLock(id, now, now.plus(LOCK)) == 0) {
@@ -68,6 +66,12 @@ public class MailScannerService {
         return mailboxConfigRepository.findById(id);
     }
 
+
+    void release(MailboxConfig box) {
+        mailboxConfigRepository.savePosition(box, null);
+        mailboxConfigRepository.saveOutcome(box, Instant.now());
+        mailboxConfigRepository.unlock(box.getId());
+    }
 
     void scan(MailboxConfig box) throws MessagingException {
         try (Store store = imapConnector.open(box, Duration.ofSeconds(30))) {
@@ -101,8 +105,13 @@ public class MailScannerService {
                     // sempre: si logga, si va avanti, l'UID avanza comunque
                     log.warn("Cannot import message uid={}", uid, e);
                 }
-                // subito, non a fine giro: se poi la connessione cade, i messaggi già importati non tornano
+                // subito e nel database, non a fine giro: se poi la connessione cade o il server si riavvia, i messaggi già
+                // importati non tornano. Il lock si allunga, perché un arretrato può durare più di LOCK
                 box.setLastUid(uid);
+                if (mailboxConfigRepository.savePosition(box, Instant.now().plus(LOCK)) == 0) {
+                    log.info("Mailbox {} changed during the scan, stopping", box.getLabel());
+                    break;
+                }
             }
             folder.close(false);
         }

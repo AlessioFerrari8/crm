@@ -2,15 +2,21 @@ package it.northleap.backend.services;
 
 import it.northleap.backend.dtos.CreateNoteDto;
 import it.northleap.backend.dtos.UpsertRecordDto;
+import it.northleap.backend.entities.FieldDef;
+import it.northleap.backend.entities.FieldType;
 import it.northleap.backend.entities.MailboxConfig;
 import it.northleap.backend.entities.ObjectType;
 import it.northleap.backend.entities.Record;
+import it.northleap.backend.entities.RecordNote;
 import it.northleap.backend.entities.User;
 import it.northleap.backend.repositories.ObjectTypeRepository;
 import it.northleap.backend.repositories.RecordRepository;
 import it.northleap.backend.repositories.UserRepository;
 import it.northleap.backend.repositories.UserRoleRepository;
 import jakarta.activation.DataHandler;
+import jakarta.mail.BodyPart;
+import jakarta.mail.FolderClosedException;
+import jakarta.mail.Part;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeBodyPart;
 import jakarta.mail.internet.MimeMessage;
@@ -30,6 +36,7 @@ import org.springframework.util.unit.DataSize;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,10 +45,14 @@ import java.util.Properties;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -71,7 +82,43 @@ class MailMessageImporterTest {
         ticketType.setId(UUID.randomUUID());
         when(userRepository.findById(box.getDefaultOwnerId())).thenReturn(Optional.of(new User()));
         when(objectTypeRepository.findByKey("ticket")).thenReturn(Optional.of(ticketType));
-        when(recordsService.create(any(), eq("ticket"), any(), any())).thenReturn(record(UUID.randomUUID(), Map.of()));
+        RecordNote note = new RecordNote();
+        note.setCustomerVisible(true);
+        when(notesService.createFromMail(any(), any(), any(), any())).thenReturn(note);
+        when(recordsService.createInternal(any(), eq("ticket"), any(), any())).thenReturn(record(UUID.randomUUID(), Map.of()));
+    }
+
+    // il cliente risponde all'assistenza: niente codice nell'oggetto, ma la conversazione cita il suo primo messaggio
+    @Test
+    void una_risposta_senza_codice_ritrova_il_ticket_e_porta_i_suoi_allegati() throws Exception {
+        Record ticket = record(UUID.randomUUID(), Map.of("messageId", "<primo@example.test>"));
+        when(recordQueryService.findIdByFieldValue(ticketType.getId(), "messageId", "<primo@example.test>")).thenReturn(Optional.of(ticket.getId()));
+        when(recordRepository.findById(ticket.getId())).thenReturn(Optional.of(ticket));
+        MimeMessage reply = message("Re: Aiuto", "ecco il contratto", new byte[10]);
+        reply.setHeader("References", "<primo@example.test>\r\n <risposta@assistenza.test>");
+
+        importer.importMessage(box, reply);
+
+        verify(recordsService, never()).createInternal(any(), any(), any(), any());
+        verify(fileStorageService).store(any(), eq(box.getDefaultOwnerId()), eq(ticket.getId()), eq(true));
+    }
+
+    // la caduta arriva dallo stream come IOException: il ticket nasceva senza il file e il messaggio non si rileggeva più
+    @Test
+    void se_la_connessione_cade_su_un_allegato_il_messaggio_si_rilegge() throws Exception {
+        MimeMessage message = spy(message("Aiuto", "testo", new byte[10]));
+        BodyPart part = mock(BodyPart.class);
+        when(part.getDisposition()).thenReturn(Part.ATTACHMENT);
+        when(part.getFileName()).thenReturn("contratto.pdf");
+        when(part.getInputStream()).thenThrow(new IOException("caduta", new FolderClosedException(null, "caduta")));
+        MimeMultipart parts = mock(MimeMultipart.class);
+        when(parts.getCount()).thenReturn(1);
+        when(parts.getBodyPart(0)).thenReturn(part);
+        doReturn(parts).when(message).getContent();
+
+        assertThatThrownBy(() -> importer.importMessage(box, message)).isInstanceOf(FolderClosedException.class);
+
+        verify(recordsService, never()).createInternal(any(), any(), any(), any());
     }
 
     private static Record record(UUID id, Map<String, Object> data) {
@@ -105,7 +152,7 @@ class MailMessageImporterTest {
 
     private Map<String, Object> createdData() {
         ArgumentCaptor<UpsertRecordDto> dto = ArgumentCaptor.forClass(UpsertRecordDto.class);
-        verify(recordsService).create(any(), eq("ticket"), dto.capture(), any());
+        verify(recordsService).createInternal(any(), eq("ticket"), dto.capture(), any());
         return dto.getValue().getData();
     }
 
@@ -154,5 +201,23 @@ class MailMessageImporterTest {
 
         assertThat(createdData()).containsEntry("subject", "Re: Aiuto");
         verify(notesService, never()).create(any(), any(), any(CreateNoteDto.class));
+    }
+
+    @Test
+    void una_risposta_riapre_il_ticket_chiuso_anche_nella_scheda() throws Exception {
+        FieldDef status = new FieldDef();
+        status.setKey("status");
+        status.setType(FieldType.STATUS);
+        ticketType.getFields().add(status);
+        Record ticket = record(UUID.randomUUID(), Map.of("threadKey", "1a2b3c4d", "status", "closed"));
+        ticket.setObjectType(ticketType);
+        ticket.setStatus("closed");
+        when(recordQueryService.findIdByFieldValue(ticketType.getId(), "threadKey", "1a2b3c4d")).thenReturn(Optional.of(ticket.getId()));
+        when(recordRepository.findById(ticket.getId())).thenReturn(Optional.of(ticket));
+
+        importer.importMessage(box, message("Re: Aiuto [#NL-1a2b3c4d]", "ancora rotto"));
+
+        assertThat(ticket.getStatus()).isEqualTo("open");
+        assertThat(ticket.getData()).containsEntry("status", "open");
     }
 }

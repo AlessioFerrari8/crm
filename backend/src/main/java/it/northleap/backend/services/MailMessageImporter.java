@@ -1,5 +1,6 @@
 package it.northleap.backend.services;
 
+import jakarta.mail.FolderClosedException;
 import it.northleap.backend.dtos.UpsertRecordDto;
 import it.northleap.backend.entities.MailboxConfig;
 import it.northleap.backend.entities.Record;
@@ -11,8 +12,10 @@ import it.northleap.backend.repositories.UserRoleRepository;
 import it.northleap.backend.security.Actor;
 import it.northleap.backend.security.ActorType;
 import jakarta.mail.Message;
+import jakarta.mail.MessagingException;
 import jakarta.mail.Multipart;
 import jakarta.mail.Part;
+import jakarta.mail.StoreClosedException;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeUtility;
@@ -23,9 +26,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.unit.DataSize;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -50,9 +55,20 @@ public class MailMessageImporter {
     // un testo si carica per intero prima di poterlo tagliare
     private static final int MAX_TEXT_BYTES = 5_000_000;
 
+    // tutti gli allegati di un messaggio insieme, in volte il limite del singolo
+    private static final int MAX_ATTACHMENTS_TOTAL = 4;
+
+    // filename e mime sono varchar(255)
+    private static final int MAX_FILENAME = 200;
+
+    // quanti messaggi precedenti si guardano per ritrovare il ticket
+    private static final int MAX_REFERENCES = 20;
+
     // il corpo oltre questa soglia si taglia: una mail con dentro un preventivo incollato
     // dieci volte esiste davvero
     private static final int MAX_BODY = 100_000;
+
+    private static final Pattern MESSAGE_ID = Pattern.compile("<[^<>\\s]+>");
 
     // il token che le risposte in uscita devono riportare nell'oggetto
     private static final Pattern THREAD = Pattern.compile("\\[#NL-([0-9a-f]{8})]");
@@ -70,15 +86,17 @@ public class MailMessageImporter {
 
         String from = firstAddress(message);
         String body = textOf(message);
+        // prima di scrivere qualunque cosa: se cade la connessione il messaggio si rilegge intero, senza ticket a metà
+        List<MultipartFile> attachments = attachmentsOf(message);
 
-        // 1: il token nell'oggetto è l'aggancio più affidabile
+        // 1: il token nell'oggetto è l'aggancio più affidabile. 2: i messaggi a cui questo risponde
         Matcher m = THREAD.matcher(subject);
-        if (m.find()) {
-            Optional<Record> existing = byThreadKey(box, m.group(1));
-            if (existing.isPresent()) {
-                appendToTicket(box, existing.get(), from, body);
-                return;
-            }
+        Optional<Record> existing = m.find() ? ticketWith(box, "threadKey", m.group(1)) : Optional.empty();
+        if (existing.isEmpty()) existing = repliedTo(box, message);
+        if (existing.isPresent()) {
+            boolean fromRequester = appendToTicket(box, existing.get(), from, body);
+            store(attachments, existing.get().getId(), box.getDefaultOwnerId(), fromRequester);
+            return;
         }
 
         Actor actor = actorOf(box);
@@ -92,14 +110,14 @@ public class MailMessageImporter {
         // la chiave con cui le risposte torneranno a casa. Va scritta dal primo giorno: se non è negli
         // oggetti di oggi, le risposte di domani non si agganciano a niente
         data.put("threadKey", UUID.randomUUID().toString().substring(0, 8));
-        // Il messageId serve al secondo criterio di aggancio (In reply to)
+        // Il messageId serve al secondo criterio di aggancio (repliedTo)
         data.put("messageId", header(message, "Message-Id"));
         dto.setData(data);
         dto.setOwnerId(box.getDefaultOwnerId());
 
         Record created = recordsService.createInternal(actor, box.getTargetObjectKey(), dto, "mailscanner");
 
-        storeAttachments(message, created.getId(), box.getDefaultOwnerId());
+        store(attachments, created.getId(), box.getDefaultOwnerId(), true);
     }
 
     // NON creare contatti automaticamente: la prima newsletter di spam che passa ti fonda l'anagrafica
@@ -187,38 +205,79 @@ public class MailMessageImporter {
 
     // gli allegati passano da FileStorageService, quindi anche dai controlli su BLOCKED_EXTENSIONS, che è
     // esattamente quello che voglio, così nessuno deve poter mettere un .exe nel CRM mandando una mail
-    private void storeAttachments(Message message, UUID recordId, UUID actorId) throws Exception {
-        if (!message.isMimeType("multipart/*") || !(message.getContent() instanceof Multipart mp)) return;
-        for (int i = 0; i < mp.getCount(); i++) {
-            Part p = mp.getBodyPart(i);
-            if (!Part.ATTACHMENT.equalsIgnoreCase(p.getDisposition())) continue;
-            if (p.getFileName() == null) continue;
-            // la dimensione la dice il server ed è quella in base64, più lunga di un terzo e con gli a capo
-            if (p.getSize() > maxAttachment.toBytes() * 1.4) {
-                log.warn("Attachment skipped on record {}: {} bytes are over the limit", recordId, p.getSize());
-                continue;
-            }
-            try (var in = p.getInputStream()) {
-                fileStorageService.store(
-                        new InMemoryMultipartFile(MimeUtility.decodeText(p.getFileName()),
-                                p.getContentType(), in.readAllBytes()), actorId, recordId, true);
-            } catch (Exception e) {
+    private void store(List<MultipartFile> attachments, UUID recordId, UUID actorId, boolean customerVisible) {
+        for (MultipartFile file : attachments) {
+            try {
+                fileStorageService.store(file, actorId, recordId, customerVisible);
+            } catch (RuntimeException e) {
                 // un allegato rifiutato non deve far perdere il ticket
                 log.warn("Attachment skipped on record {}: {}", recordId, e.getMessage());
             }
         }
     }
 
+    private List<MultipartFile> attachmentsOf(Message message) throws Exception {
+        List<MultipartFile> found = new ArrayList<>();
+        if (!message.isMimeType("multipart/*") || !(message.getContent() instanceof Multipart mp)) return found;
+        long total = 0;
+        for (int i = 0; i < mp.getCount(); i++) {
+            Part p = mp.getBodyPart(i);
+            try {
+                if (!Part.ATTACHMENT.equalsIgnoreCase(p.getDisposition()) || p.getFileName() == null) continue;
+                // la dimensione la dice il server ed è quella in base64, più lunga di un terzo e con gli a capo
+                if (p.getSize() > maxAttachment.toBytes() * 1.4 || total > maxAttachment.toBytes() * (MAX_ATTACHMENTS_TOTAL - 1)) {
+                    log.warn("Attachment skipped: {} bytes, {} already read from the same message", p.getSize(), total);
+                    continue;
+                }
+                try (var in = p.getInputStream()) {
+                    byte[] bytes = in.readAllBytes();
+                    total += bytes.length;
+                    found.add(new InMemoryMultipartFile(filename(p), mime(p), bytes));
+                }
+            } catch (Exception e) {
+                // la connessione caduta arriva dallo stream dentro una IOException: non è colpa dell'allegato
+                if (isDisconnected(e)) throw e;
+                if (e.getCause() instanceof MessagingException cause && isDisconnected(cause)) throw cause;
+                log.warn("Attachment skipped: {}", e.getMessage());
+            }
+        }
+        return found;
+    }
+
+    private static boolean isDisconnected(Exception e) {
+        return e instanceof FolderClosedException || e instanceof StoreClosedException;
+    }
+
+    // si accorcia davanti: in fondo c'è l'estensione
+    private static String filename(Part part) throws Exception {
+        String name = MimeUtility.decodeText(part.getFileName());
+        return name.length() <= MAX_FILENAME ? name : name.substring(name.length() - MAX_FILENAME);
+    }
+
+    // senza i parametri: tra quelli c'è di nuovo il nome del file
+    private static String mime(Part part) throws Exception {
+        String type = part.getContentType();
+        type = type == null ? "" : type.split(";", 2)[0].trim();
+        return type.isEmpty() || type.length() > 255 ? "application/octet-stream" : type;
+    }
+
     // confronto esatto e solo sul modulo della casella: otto esadecimali sono anche l'inizio di un UUID qualsiasi, e
     // cercandoli in tutti i dati la risposta di un cliente finiva su un record che non c'entra
-    private Optional<Record> byThreadKey(MailboxConfig box, String key) {
+    private Optional<Record> ticketWith(MailboxConfig box, String field, String value) {
         return objectTypeRepository.findByKey(box.getTargetObjectKey())
-                .flatMap(type -> recordQueryService.findIdByFieldValue(type.getId(), "threadKey", key))
+                .flatMap(type -> recordQueryService.findIdByFieldValue(type.getId(), field, value))
                 .flatMap(recordRepository::findById);
     }
 
+    // chi risponde all'assistenza cita la conversazione intera, quindi anche il messaggio da cui è nato il ticket
+    private Optional<Record> repliedTo(MailboxConfig box, Message message) throws Exception {
+        String cited = Objects.toString(header(message, "References"), "") + " " + Objects.toString(header(message, "In-Reply-To"), "");
+        return MESSAGE_ID.matcher(cited).results().map(MatchResult::group).distinct().limit(MAX_REFERENCES)
+                .flatMap(id -> ticketWith(box, "messageId", id).stream()).findFirst();
+    }
+
     // una risposta non è un secondo ticket: è una nota sul primo, e se era chiuso lo riapre
-    private void appendToTicket(MailboxConfig box, Record ticket, String from, String body) {
+    private boolean appendToTicket(MailboxConfig box, Record ticket, String from, String body) {
         Actor actor = actorOf(box);
         var note = new it.northleap.backend.dtos.CreateNoteDto();
 
@@ -226,11 +285,12 @@ public class MailMessageImporter {
         // lo controlla, e NotesService.create fa getBody().trim()
         String text = "Da " + (from == null ? "mittente sconosciuto" : from) + ":\n" + (body.isBlank() ? "(vuoto)" : body);
         note.setBody(text.length() > 4000 ? text.substring(0, 3990) + "\n[...]" : text );
-        notesService.createFromMail(actor, ticket, from, note);
+        boolean fromRequester = notesService.createFromMail(actor, ticket, from, note).isCustomerVisible();
         if ("closed".equals(ticket.getStatus())) {
-            ticket.setStatus("open");
+            RecordStatus.write(ticket, "open");
             recordRepository.save(ticket);
         }
+        return fromRequester;
     }
 
 

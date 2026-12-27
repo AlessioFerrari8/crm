@@ -104,6 +104,7 @@ class WorkflowActionExecutorTest {
     @Test
     void updateRecordMergesDataAndStatusColumn() {
         Record r = record(new java.util.LinkedHashMap<>(Map.of("stage", "prospect")));
+        r.setObjectType(objectType("deal", field("stage", FieldType.TEXT), field("status", FieldType.STATUS)));
         Map<String, Object> action = Map.of("type", "update_record", "set", Map.of("status", "won"));
         executor.execute(action, r);
         verify(recordRepository).save(r);
@@ -125,6 +126,17 @@ class WorkflowActionExecutorTest {
 
         assertNotNull(result.get("created"));
         verify(recordRepository).save(any(Record.class));
+    }
+
+    @Test
+    void anInvoiceBornFromAnAmountHasATotal() {
+        ObjectType invoice = objectType("invoice", field("amount", FieldType.CURRENCY), field("total", FieldType.CURRENCY));
+        when(objectTypeRepository.findByKey("invoice")).thenReturn(Optional.of(invoice));
+
+        executor.execute(Map.of("type", "create_record", "objectKey", "invoice", "map", Map.of("amount", "{{record.amount}}")),
+                record(Map.of("amount", 5000)));
+
+        verify(recordRepository).save(org.mockito.ArgumentMatchers.<Record>argThat(r -> "5000".equals(r.getData().get("total"))));
     }
 
     @Test
@@ -354,5 +366,45 @@ class WorkflowActionExecutorTest {
 
         assertEquals(Boolean.TRUE, result.get("email"));
         verify(emailService).send(isNull(), eq("a@b.com"), eq("Oggetto"), eq("<p>Hi!</p>"));
+    }
+
+    // nelle opportunità il campo di stato si chiama stage: colonna e campo devono dire la stessa cosa, comunque lo si scriva
+    @Test
+    void updateRecordKeepsColumnAndStatusFieldTogether() {
+        for (String key : List.of("stage", "status")) {
+            Record r = record(Map.of("stage", "prospect"));
+            r.setStatus("prospect");
+            r.setObjectType(objectType("opportunity", field("stage", FieldType.STATUS)));
+
+            executor.execute(Map.of("type", "update_record", "set", Map.of(key, "won")), r);
+
+            assertEquals("won", r.getStatus());
+            assertEquals(Map.of("stage", "won"), r.getData());
+        }
+    }
+
+    @Test
+    void updateRecordWithoutStatusLeavesItAlone() {
+        Record r = record(Map.of("stage", "prospect"));
+        r.setStatus("prospect");
+        r.setObjectType(objectType("opportunity", field("stage", FieldType.STATUS), field("name", FieldType.TEXT)));
+
+        executor.execute(Map.of("type", "update_record", "set", Map.of("name", "Tetto")), r);
+
+        assertEquals("prospect", r.getStatus());
+        assertEquals(Map.of("stage", "prospect", "name", "Tetto"), r.getData());
+    }
+
+    @Test
+    void createRecordAcceptsStatusForTheStatusField() {
+        when(objectTypeRepository.findByKey("opportunity"))
+                .thenReturn(Optional.of(objectType("opportunity", field("stage", FieldType.STATUS))));
+
+        executor.execute(Map.of("type", "create_record", "objectKey", "opportunity", "map", Map.of("status", "won")), null);
+
+        org.mockito.ArgumentCaptor<Record> created = org.mockito.ArgumentCaptor.forClass(Record.class);
+        verify(recordRepository).save(created.capture());
+        assertEquals("won", created.getValue().getStatus());
+        assertEquals(Map.of("stage", "won"), created.getValue().getData());
     }
 }

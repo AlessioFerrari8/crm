@@ -14,7 +14,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -94,9 +93,7 @@ public class MailboxService {
             m.setLastError(ImapConnector.describe(e));
             throw new BadRequestException(m.getLastError());
         } finally {
-            m.setLockedUntil(null);
-            m.setLastScanAt(Instant.now());
-            mailboxConfigRepository.save(m);
+            mailScannerService.release(m);
         }
     }
 

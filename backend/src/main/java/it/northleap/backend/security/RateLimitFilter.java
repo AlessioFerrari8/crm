@@ -62,7 +62,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     // chi ha una connessione IPv6 ha 2^64 indirizzi, e con uno nuovo a ogni richiesta il limite non scatterebbe mai: si
     // conta la rete, cioè i primi 64 bit
-    private static String client(HttpServletRequest request) {
+    public static String client(HttpServletRequest request) {
         String ip = request.getRemoteAddr();
         if (!ip.contains(":")) return ip;
         try {

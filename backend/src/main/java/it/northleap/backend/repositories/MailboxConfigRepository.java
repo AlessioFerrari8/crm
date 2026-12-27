@@ -22,4 +22,27 @@ public interface MailboxConfigRepository extends JpaRepository<MailboxConfig, UU
     @Transactional
     @Query("update MailboxConfig m set m.lockedUntil = :until where m.id = :id and (m.lockedUntil is null or m.lockedUntil < :now)")
     int tryLock(@Param("id") UUID id, @Param("now") Instant now, @Param("until") Instant until);
+
+    // chi scansiona scrive solo queste colonne: la scansione dura minuti e intanto la casella si può correggere o spegnere.
+    // 0 = utente o cartella sono cambiati (o la casella non c'è più), e la posizione di prima non vale
+    @Modifying
+    @Transactional
+    @Query("""
+            update MailboxConfig m set m.lastUid = :#{#box.lastUid}, m.uidValidity = :#{#box.uidValidity}, m.lockedUntil = :until
+                where m.id = :#{#box.id} and m.username = :#{#box.username} and m.folder = :#{#box.folder}
+            """)
+    int savePosition(@Param("box") MailboxConfig box, @Param("until") Instant until);
+
+    @Modifying
+    @Transactional
+    @Query("""
+            update MailboxConfig m set m.lastScanAt = :now, m.lastError = :#{#box.lastError}
+                where m.id = :#{#box.id} and m.username = :#{#box.username} and m.folder = :#{#box.folder}
+            """)
+    void saveOutcome(@Param("box") MailboxConfig box, @Param("now") Instant now);
+
+    @Modifying
+    @Transactional
+    @Query("update MailboxConfig m set m.lockedUntil = null where m.id = :id")
+    void unlock(@Param("id") UUID id);
 }

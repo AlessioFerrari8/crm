@@ -17,6 +17,8 @@ import java.util.Map;
 public class AttemptGuard {
 
     private static final int MAX_FAILURES = 5;
+    // somma di tutti gli indirizzi, per l'accesso: larga, altrimenti chi conosce un'email chiude fuori chi la usa
+    private static final int MAX_FAILURES_ANYWHERE = 50;
     private static final Duration LOCK = Duration.ofMinutes(15);
     // tetto alla memoria: chi inventa email a raffica fa uscire le più vecchie, non cresce la mappa
     private static final int MAX_KEYS = 10_000;
@@ -50,17 +52,46 @@ public class AttemptGuard {
     // si conta prima di controllare, non dopo: cento tentativi in parallelo passerebbero tutti prima che il primo errore
     // venga scritto. Durante il blocco non si conta più, quindi chi insiste non lo allunga
     public synchronized void attempt(String key) {
-        Instant now = Instant.now();
+        assertUnder(key, MAX_FAILURES);
+        count(key);
+    }
+
+    // per una porta aperta a tutti: pochi errori da ogni indirizzo, molti di più in totale. Chi è già fermo qui non pesa sul
+    // totale, quindi da un indirizzo solo non si blocca l'account agli altri
+    public synchronized void attempt(String key, String client) {
+        assertUnder(from(key, client), MAX_FAILURES);
+        assertUnder(key, MAX_FAILURES_ANYWHERE);
+        count(from(key, client));
+        count(key);
+    }
+
+    private static String from(String key, String client) {
+        return key + "|" + client;
+    }
+
+    private int soFar(String key) {
         Attempts soFar = attempts.get(key);
-        int count = soFar == null || soFar.expiresAt().isBefore(now) ? 0 : soFar.count();
-        if (count >= MAX_FAILURES) {
+        return soFar == null || soFar.expiresAt().isBefore(Instant.now()) ? 0 : soFar.count();
+    }
+
+    private void assertUnder(String key, int max) {
+        if (soFar(key) >= max) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Troppi tentativi, riprova tra qualche minuto");
         }
-        attempts.put(key, new Attempts(count + 1, now.plus(LOCK)));
+    }
+
+    private void count(String key) {
+        attempts.put(key, new Attempts(soFar(key) + 1, Instant.now().plus(LOCK)));
     }
 
     // tentativo riuscito: gli errori di prima erano di chi ha diritto di entrare
-    public synchronized void clear(String key) {
+    public synchronized void clear(String key, String client) {
+        attempts.remove(from(key, client));
         attempts.remove(key);
+    }
+
+    // da qualunque indirizzo
+    public synchronized void clear(String key) {
+        attempts.keySet().removeIf(k -> k.equals(key) || k.startsWith(key + "|"));
     }
 }

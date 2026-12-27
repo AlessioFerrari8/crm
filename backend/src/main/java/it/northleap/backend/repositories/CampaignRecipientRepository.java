@@ -31,6 +31,15 @@ public interface CampaignRecipientRepository extends JpaRepository<CampaignRecip
 
     List<CampaignRecipient> findTop500ByCampaign_IdOrderByEmail(UUID campaignId);
 
+    @Query("""
+            select r from CampaignRecipient r
+                where r.campaign.id = :campaignId and r.status in :statuses
+                    and r.recordId in (select x.id from Record x where x.ownerId = :ownerId and x.isDeleted = false)
+                order by r.email
+            """)
+    List<CampaignRecipient> findOwned(@Param("campaignId") UUID campaignId, @Param("statuses") List<RecipientStatus> statuses,
+                                      @Param("ownerId") UUID ownerId, Pageable page);
+
     // GDPR 8.4: il contatto sparisce, la riga resta per le statistiche ma non dice più chi era
     @Modifying
     @Query("update CampaignRecipient r set r.email = null, r.token = null, r.recordId = null where r.recordId = :recordId")

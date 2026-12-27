@@ -108,6 +108,19 @@ class PortalVisibilityTest extends AbstractAuthzTest {
     }
 
     @Test
+    void aReplyReopensTheTicketInTheColumnAndInItsData() throws Exception {
+        ticket.setStatus("resolved");
+        ticket.getData().put("status", "resolved");
+        records.save(ticket);
+
+        mvc.perform(post("/api/portal/tickets/{id}/messages", ticket.getId()).with(asCustomer())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"body\":\"ancora rotto\"}")).andExpect(status().isOk());
+
+        assertEquals("open", reload(ticket).getStatus());
+        assertEquals("open", reload(ticket).getData().get("status"));
+    }
+
+    @Test
     void aTicketOpenedFromThePortalShowsItsText() throws Exception {
         String id = JsonPath.read(mvc.perform(post("/api/portal/tickets").with(asCustomer()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"subject\":\"Nuovo\",\"description\":\"non si accende\"}")).andExpect(status().isOk())
@@ -177,6 +190,9 @@ class PortalVisibilityTest extends AbstractAuthzTest {
         Record rejected = record("quote", null, "number", "P4", "status", "rejected", "contact", me);
         Record sent = record("quote", null, "number", "P5", "status", "sent", "contact", me, "sentAt", Instant.now().toString());
 
+        Record expired = record("quote", null, "number", "P6", "status", "sent", "contact", me, "validUntil", "2020-01-31");
+        Record odd = record("quote", null, "number", "P7", "status", "sent", "contact", me, "validUntil", "un mese");
+
         for (Record hidden : new Record[]{draft, neverSent}) {
             mvc.perform(get("/api/portal/documents/{id}/pdf", hidden.getId()).with(asCustomer())).andExpect(status().isNotFound());
             mvc.perform(post("/api/portal/quotes/{id}/accept", hidden.getId()).with(asCustomer())).andExpect(status().isNotFound());
@@ -189,7 +205,10 @@ class PortalVisibilityTest extends AbstractAuthzTest {
         String acceptable = "$[?(@.id=='%s')].acceptable";
         mvc.perform(get("/api/portal/documents").with(asCustomer()))
                 .andExpect(jsonPath(acceptable.formatted(rejected.getId())).value(false))
+                .andExpect(jsonPath(acceptable.formatted(expired.getId())).value(false))
+                .andExpect(jsonPath(acceptable.formatted(odd.getId())).value(true))
                 .andExpect(jsonPath(acceptable.formatted(sent.getId())).value(true));
+        mvc.perform(post("/api/portal/quotes/{id}/accept", expired.getId()).with(asCustomer())).andExpect(status().isBadRequest());
         mvc.perform(post("/api/portal/quotes/{id}/accept", sent.getId()).with(asCustomer())).andExpect(status().isNoContent());
         assertEquals("accepted", reload(sent).getStatus());
     }

@@ -49,6 +49,10 @@ public class DocumentConversionService {
             throw new BadRequestException("Not a quote");
         }
 
+        if (DocumentLockGuard.SUPERSEDED.equals(quote.getStatus())) {
+            throw new BadRequestException("Preventivo superato da una revisione: converti quella", "QUOTE_SUPERSEDED");
+        }
+
         if (!rbacService.resolve(actor.roleIds(), "sales_order", PermAction.WRITE).allowed()) {
             throw new RbacDeniedException("Not allowed to create sales order");
         }
@@ -68,7 +72,6 @@ public class DocumentConversionService {
         });
 
         data.put("quote", quote.getId().toString()); // link della conversione
-        data.put("status", "created");
         data.put("orderDate", LocalDate.now().toString());
 
         String number = documentNumberService.next(orderType);
@@ -79,8 +82,8 @@ public class DocumentConversionService {
         // una API key non è una persona: l'ordine resta a chi aveva il preventivo
         order.setOwnerId(actor.type() == ActorType.USER ? actor.id() : quote.getOwnerId());
         order.setTitle(String.valueOf(data.getOrDefault("subject", "Ordine")));
-        order.setStatus("created");
         order.setData(data);
+        RecordStatus.write(order, "created");
         recordRepository.save(order);
 
         // le righe si copiano identiche: è il senso della conversione

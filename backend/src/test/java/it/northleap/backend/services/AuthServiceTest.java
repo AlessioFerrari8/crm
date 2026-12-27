@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -77,7 +78,7 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         service = new AuthService(authenticationManager, jwtService, userRepository, workspaceRepository,
-                sessionRepository, roleRepository, userRoleRepository, passwordEncoder, mfaService, emailService,
+                sessionRepository, roleRepository, userRoleRepository, event -> { }, passwordEncoder, mfaService, emailService,
                 new AttemptGuard());
     }
 
@@ -170,7 +171,7 @@ class AuthServiceTest {
         when(auth.getPrincipal()).thenReturn(new UserPrincipal(u));
         when(authenticationManager.authenticate(any())).thenReturn(auth);
 
-        assertThrows(EmailNotVerifiedException.class, () -> service.login(new LoginRequest("m@test.com", "Abcdef1!"), null));
+        assertThrows(EmailNotVerifiedException.class, () -> service.login(new LoginRequest("m@test.com", "Abcdef1!"), new MockHttpServletRequest()));
     }
 
     @Test

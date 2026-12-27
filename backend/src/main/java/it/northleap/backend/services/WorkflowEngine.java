@@ -78,7 +78,7 @@ public class WorkflowEngine {
                 String field = String.valueOf(trigger.get("field"));
                 Object a = before != null ? before.get(field) : null;
                 Object b = record != null && record.getData() != null ? record.getData().get(field) : null;
-                boolean dataFieldUnchanged = Objects.equals(a, b);
+                boolean dataFieldUnchanged = ConditionEvaluator.sameValue(a, b);
                 boolean statusUnchanged = Objects.equals(beforeStatus, record != null ? record.getStatus() : null);
                 if (dataFieldUnchanged && statusUnchanged) {
                     continue;

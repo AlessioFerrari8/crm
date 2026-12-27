@@ -114,4 +114,23 @@ class ReadonlyFieldTest extends AbstractAuthzTest {
         assertEquals("won", reload(r).getData().get("stage"));
         assertEquals(List.of("won"), records.findAllById(List.of(r.getId())).stream().map(Record::getStatus).toList());
     }
+
+    // la scorciatoia "status" del body non deve scavalcare la sola lettura scrivendo la colonna
+    @Test
+    void aReadonlyStatusStaysAsItIs() throws Exception {
+        String key = "s" + System.nanoTime();
+        assertEquals(200, send(post("/api/objects"), """
+                {"key":"%s","label":"Prova","pluralLabel":"Prove","fields":[
+                  {"key":"name","label":"Nome","type":"TEXT"},
+                  {"key":"stage","label":"Fase","type":"STATUS","isReadonly":true,"options":[{"value":"new","label":"Nuovo"},{"value":"won","label":"Vinto"}]}
+                ]}""".formatted(key)).getStatus());
+        Record r = record(key, owner, "name", "Uno", "stage", "new");
+        r.setStatus("new");
+        records.save(r);
+
+        assertEquals(200, send(patch("/api/records/{key}/{id}", key, r.getId()), "{\"data\":{},\"status\":\"won\"}").getStatus());
+
+        assertEquals("new", reload(r).getStatus());
+        assertEquals("new", reload(r).getData().get("stage"));
+    }
 }

@@ -1,8 +1,15 @@
 package it.northleap.backend.authz;
 
+import java.time.Instant;
+import it.northleap.backend.entities.FileObject;
 import it.northleap.backend.entities.PermScope;
 import it.northleap.backend.entities.Record;
+import it.northleap.backend.entities.TimeEntry;
 import it.northleap.backend.entities.User;
+import it.northleap.backend.portal.PortalUser;
+import it.northleap.backend.portal.PortalUserRepository;
+import it.northleap.backend.repositories.FileObjectRepository;
+import it.northleap.backend.repositories.TimeEntryRepository;
 import it.northleap.backend.security.Actor;
 import it.northleap.backend.services.MergeService;
 import org.junit.jupiter.api.Test;
@@ -11,6 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
@@ -27,6 +35,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 class MergeAccessTest extends AbstractAuthzTest {
 
     @Autowired private MergeService mergeService;
+    @Autowired private FileObjectRepository files;
+    @Autowired private TimeEntryRepository timeEntries;
+    @Autowired private PortalUserRepository portalUsers;
 
     private MockHttpServletResponse merge(User who, Record winner, Record loser, String fields) throws Exception {
         return mvc.perform(post("/api/records/{w}/merge/{l}", winner.getId(), loser.getId()).with(as(who))
@@ -71,6 +82,37 @@ class MergeAccessTest extends AbstractAuthzTest {
 
         Record another = record("contact", me, "firstName", "Ada B.", "type", "private");
         assertEquals(200, merge(me, winner, another, "null").getStatus());
+    }
+
+    // restavano sul record nel cestino: invisibili, e cancellati per sempre svuotandolo
+    @Test
+    void filesHoursAndThePortalAccessFollowTheWinner() throws Exception {
+        User me = user(role(rw("contact", PermScope.ALL)));
+        Record winner = record("contact", me, "firstName", "Ada", "type", "private");
+        Record loser = record("contact", me, "firstName", "Ada L.", "type", "private");
+        FileObject file = new FileObject();
+        file.setFilename("contratto.pdf");
+        file.setMime("application/pdf");
+        file.setPath(UUID.randomUUID() + ".pdf");
+        file.setRecordId(loser.getId());
+        files.save(file);
+        TimeEntry hours = new TimeEntry();
+        hours.setUserId(me.getId());
+        hours.setRecordId(loser.getId());
+        hours.setObjectKey("contact");
+        hours.setStartedAt(Instant.now());
+        hours.setEndedAt(Instant.now());
+        timeEntries.save(hours);
+        PortalUser customer = new PortalUser();
+        customer.setEmail(UUID.randomUUID() + "@cliente.com");
+        customer.setContactRecordId(loser.getId());
+        portalUsers.save(customer);
+
+        assertEquals(200, merge(me, winner, loser, "[]").getStatus());
+
+        assertEquals(winner.getId(), files.findById(file.getId()).orElseThrow().getRecordId());
+        assertEquals(winner.getId(), timeEntries.findById(hours.getId()).orElseThrow().getRecordId());
+        assertEquals(winner.getId(), portalUsers.findById(customer.getId()).orElseThrow().getContactRecordId());
     }
 
     // A dentro B e B dentro A nello stesso istante: senza lock finivano entrambi nel cestino

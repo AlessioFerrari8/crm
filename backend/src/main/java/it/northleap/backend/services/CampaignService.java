@@ -1,10 +1,12 @@
 package it.northleap.backend.services;
 
 
+import org.springframework.data.domain.PageRequest;
 import it.northleap.backend.dtos.*;
 import it.northleap.backend.entities.Campaign;
 import it.northleap.backend.entities.CampaignRecipient;
 import it.northleap.backend.entities.CampaignStatus;
+import it.northleap.backend.entities.PermScope;
 import it.northleap.backend.entities.RecipientStatus;
 import it.northleap.backend.entities.Record;
 import it.northleap.backend.exceptions.BadRequestException;
@@ -12,6 +14,7 @@ import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.repositories.CampaignRecipientRepository;
 import it.northleap.backend.repositories.CampaignRepository;
 import it.northleap.backend.security.Actor;
+import it.northleap.backend.security.PermAction;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +36,7 @@ public class CampaignService {
     private final CampaignRenderer campaignRenderer;
     private final EmailService emailService;
     private final AuditService auditService;
+    private final RecordAccessService recordAccess;
 
     public List<Campaign> list() {
         return campaignRepository.findAllByOrderByCreatedAtDesc();
@@ -149,7 +153,13 @@ public class CampaignService {
                 campaignRecipientRepository.countByCampaign_IdAndClickedAtIsNotNull(id));
     }
 
-    public List<CampaignRecipient> recipients(UUID id, RecipientStatus status) {
+    // le email sono dati dei clienti: chi legge la campagna vede solo quelle dei record che può leggere
+    public List<CampaignRecipient> recipients(Actor actor, UUID id, RecipientStatus status) {
+        PermScope scope = recordAccess.authorize(actor, get(id).getTargetObjectKey(), PermAction.READ);
+        if (scope == PermScope.OWN) {
+            return campaignRecipientRepository.findOwned(id, status == null ? List.of(RecipientStatus.values()) : List.of(status),
+                    actor.id(), PageRequest.ofSize(500));
+        }
         return status == null
                 ? campaignRecipientRepository.findTop500ByCampaign_IdOrderByEmail(id)
                 : campaignRecipientRepository.findTop500ByCampaign_IdAndStatusOrderByEmail(id, status);

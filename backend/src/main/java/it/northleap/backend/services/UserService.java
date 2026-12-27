@@ -12,6 +12,7 @@ import it.northleap.backend.entities.Session;
 import it.northleap.backend.entities.User;
 import it.northleap.backend.entities.UserRole;
 import it.northleap.backend.entities.UserRoleId;
+import it.northleap.backend.events.TokensRevoked;
 import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.repositories.InviteRepository;
@@ -25,6 +26,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import it.northleap.backend.exceptions.ErrorCodes;
 import it.northleap.backend.security.AttemptGuard;
@@ -49,6 +51,7 @@ public class UserService {
     private final InviteRepository inviteRepository;
     private final UserRoleRepository userRoleRepository;
     private final SessionRepository sessionRepository;
+    private final ApplicationEventPublisher events;
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
 
@@ -194,6 +197,7 @@ public class UserService {
             userRoleRepository.save(ur);
         }
         user.revokeTokens();
+        events.publishEvent(new TokensRevoked(user.getId()));
     }
 
     // chi viene disattivato esce subito: i token di accesso e le sessioni non aspettano la loro scadenza
@@ -201,6 +205,7 @@ public class UserService {
         if (!active) {
             roleGuard.assertNotLastOwner(user);
             user.revokeTokens();
+            events.publishEvent(new TokensRevoked(user.getId()));
             revokeActiveSessions(user.getId());
         }
         user.setActive(active);
@@ -222,6 +227,7 @@ public class UserService {
         PasswordPolicy.assertValid(newPassword);
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         user.revokeTokens();
+        events.publishEvent(new TokensRevoked(user.getId()));
         userRepository.save(user);
 
         revokeActiveSessions(id);
