@@ -10,6 +10,7 @@ import it.northleap.backend.exceptions.RbacDeniedException;
 import it.northleap.backend.repositories.ObjectTypeRepository;
 import it.northleap.backend.repositories.RecordNoteRepository;
 import it.northleap.backend.repositories.RecordRepository;
+import it.northleap.backend.repositories.WebhookDeliveryRepository;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,6 +43,7 @@ public class CalcomWebhookService {
     private final RecordRepository recordRepository;
     private final RecordNoteRepository recordNoteRepository;
     private final RecordQueryService recordQueryService;
+    private final WebhookDeliveryRepository deliveryRepository;
 
     @Value("${app.calcom.webhook-secret:}")
     private String webhookSecret;
@@ -56,6 +58,11 @@ public class CalcomWebhookService {
         if (signature == null || !MessageDigest.isEqual(
                 expected.getBytes(StandardCharsets.UTF_8), signature.getBytes(StandardCharsets.UTF_8))) {
             throw new RbacDeniedException("Firma webhook non valida");
+        }
+
+        // una consegna rimandata farebbe tornare una prenotazione già cancellata
+        if (deliveryRepository.remember(expected) == 0) {
+            return Map.of("ok", true, "duplicate", true);
         }
 
         Map<String, Object> event = parse(rawBody);

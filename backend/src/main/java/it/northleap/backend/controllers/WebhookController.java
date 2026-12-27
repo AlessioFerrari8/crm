@@ -1,8 +1,8 @@
 package it.northleap.backend.controllers;
 
 import it.northleap.backend.dtos.CreateWebhookDto;
+import it.northleap.backend.dtos.CreatedWebhook;
 import it.northleap.backend.dtos.WebhookSummary;
-import it.northleap.backend.entities.Webhook;
 import it.northleap.backend.security.PermAction;
 import it.northleap.backend.security.RequirePerm;
 import it.northleap.backend.services.WebhookService;
@@ -35,7 +35,7 @@ public class WebhookController {
 
     @PostMapping
     @RequirePerm(resource = "workflow", action = PermAction.WRITE)
-    public ResponseEntity<Webhook> create(@Valid @RequestBody CreateWebhookDto dto) {
+    public ResponseEntity<CreatedWebhook> create(@Valid @RequestBody CreateWebhookDto dto) {
         return ResponseEntity.ok(webhookService.create(dto));
     }
 

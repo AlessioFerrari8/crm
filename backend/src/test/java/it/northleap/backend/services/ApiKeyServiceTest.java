@@ -88,6 +88,23 @@ class ApiKeyServiceTest {
         assertEquals(role, captor.getValue().getRole());
     }
 
+    // MCP: chi non chiede la scrittura ottiene una chiave che da MCP può solo leggere
+    @Test
+    void newKeysAreReadOnlyOverMcpUnlessAsked() {
+        ApiKeyService svc = newService();
+        when(roleRepository.findByKey("agent")).thenReturn(Optional.of(new Role()));
+        CreateApiKeyDto dto = new CreateApiKeyDto();
+        dto.setName("assistente");
+        dto.setRoleKey("agent");
+        svc.create(dto);
+        dto.setMcpWrite(true);
+        svc.create(dto);
+
+        ArgumentCaptor<ApiKey> captor = ArgumentCaptor.forClass(ApiKey.class);
+        verify(apiKeyRepository, org.mockito.Mockito.times(2)).save(captor.capture());
+        assertEquals(java.util.Arrays.asList(false, true), captor.getAllValues().stream().map(ApiKey::getMcpWrite).toList());
+    }
+
     @Test
     void revokeSetsRevokedAt() {
         ApiKeyService svc = newService();

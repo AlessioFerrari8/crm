@@ -48,6 +48,11 @@ public class MailboxConfig {
     @ColumnDefault("0")
     private long lastUid = 0;
 
+    // la "versione" degli UID della cartella: se il server la cambia, lastUid non vuol dire più niente.
+    // Null = casella mai collegata, oppure riga di prima che esistesse la colonna
+    @Column(name = "uid_validity")
+    private Long uidValidity;
+
     // lock: chi scansiona scrive qui adesso + 5min. Chi trova un valore futuro, salta il giro
     // costa solo una colonna e rende in più il polling sicuro anche con due istanze, che oggi
     // non ci sono ma domani sì

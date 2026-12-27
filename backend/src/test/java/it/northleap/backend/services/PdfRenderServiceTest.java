@@ -1,14 +1,12 @@
 package it.northleap.backend.services;
 
+import it.northleap.backend.config.PdfTemplateConfig;
 import it.northleap.backend.entities.PdfTemplate;
 import it.northleap.backend.exceptions.BadRequestException;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
-import org.thymeleaf.TemplateEngine;
-import org.thymeleaf.templatemode.TemplateMode;
-import org.thymeleaf.templateresolver.StringTemplateResolver;
 
 import java.util.Map;
 
@@ -19,16 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 // motivo per cui è stato separato
 class PdfRenderServiceTest {
 
-    private final PdfRenderService service = new PdfRenderService(engine());
-
-    private static TemplateEngine engine() {
-        StringTemplateResolver r = new StringTemplateResolver();
-        r.setTemplateMode(TemplateMode.HTML);
-        r.setCacheable(false);
-        TemplateEngine e = new TemplateEngine();
-        e.setTemplateResolver(r);
-        return e;
-    }
+    private final PdfRenderService service = new PdfRenderService(new PdfTemplateConfig().pdfTemplateEngine());
 
     private PdfTemplate template(String html) {
         PdfTemplate t = new PdfTemplate();
@@ -96,5 +85,13 @@ class PdfRenderServiceTest {
                 template("<html><body><p th:text=\"${doc.nonEsiste()}\">x</p></body></html>"),
                 Map.of()))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void un_template_non_esegue_codice() {
+        assertThatThrownBy(() -> service.render(
+                template("<html><body><p th:text=\"${@java.lang.System@getenv()}\">x</p></body></html>"),
+                Map.of()))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("Espressione non consentita");
     }
 }

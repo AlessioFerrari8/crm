@@ -5,6 +5,7 @@ import it.northleap.backend.entities.WebhookDirection;
 import it.northleap.backend.events.WebhookReceivedEvent;
 import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.exceptions.RbacDeniedException;
+import it.northleap.backend.repositories.WebhookDeliveryRepository;
 import it.northleap.backend.repositories.WebhookRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,12 +33,15 @@ class WebhookServiceTest {
     private WebhookRepository webhookRepository;
     @Mock
     private ApplicationEventPublisher events;
+    @Mock
+    private WebhookDeliveryRepository deliveries;
 
+    private final SecretCipher cipher = new SecretCipher("AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=", "");
     private WebhookService service;
 
     @BeforeEach
     void setUp() {
-        service = new WebhookService(webhookRepository, events, JsonMapper.builder().build());
+        service = new WebhookService(webhookRepository, events, JsonMapper.builder().build(), cipher, deliveries);
     }
 
     private Webhook inboundWebhook(String secret) {
@@ -56,11 +60,41 @@ class WebhookServiceTest {
         Map<String, Object> body = Map.of("event", "test");
         String json = JsonMapper.builder().build().writeValueAsString(body);
         String validSignature = HmacUtil.sha256Hex("topsecret", json);
+        when(deliveries.remember(validSignature)).thenReturn(1);
 
         Map<String, Object> result = service.receive(hook.getId(), validSignature, body);
 
         assertEquals(true, result.get("received"));
         verify(events).publishEvent(new WebhookReceivedEvent(hook.getId(), body));
+    }
+
+    @Test
+    void receiveAcceptsAnEncryptedSecretAndIgnoresTheSameDeliveryTwice() {
+        Webhook hook = inboundWebhook(cipher.encrypt("topsecret"));
+        when(webhookRepository.findById(hook.getId())).thenReturn(Optional.of(hook));
+        Map<String, Object> body = Map.of("event", "test");
+        String signature = HmacUtil.sha256Hex("topsecret", "{\"event\":\"test\"}");
+        when(deliveries.remember(signature)).thenReturn(1, 0);
+
+        service.receive(hook.getId(), signature, body);
+        Map<String, Object> second = service.receive(hook.getId(), signature, body);
+
+        assertEquals(true, second.get("duplicate"));
+        verify(events).publishEvent(new WebhookReceivedEvent(hook.getId(), body));
+    }
+
+    // chi legge il database (o un suo backup) non deve poter firmare consegne
+    @Test
+    void secretsSavedInClearAreEncryptedAtStartup() {
+        Webhook old = inboundWebhook("topsecret");
+        String encrypted = cipher.encrypt("altro");
+        Webhook current = inboundWebhook(encrypted);
+        when(webhookRepository.findAll()).thenReturn(List.of(old, current));
+
+        service.encryptOldSecrets();
+
+        assertEquals("topsecret", cipher.decrypt(old.getSecret()));
+        assertEquals(encrypted, current.getSecret());
     }
 
     @Test

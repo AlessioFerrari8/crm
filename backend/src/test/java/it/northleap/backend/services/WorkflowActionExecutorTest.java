@@ -46,6 +46,8 @@ class WorkflowActionExecutorTest {
 
     @Mock
     private NpsService npsService;
+    @Mock
+    private SafeHttpClient safeHttpClient;
 
     private WorkflowActionExecutor executor;
 
@@ -61,9 +63,13 @@ class WorkflowActionExecutorTest {
             }
             return r;
         });
-        executor = new WorkflowActionExecutor(
+        executor = executorWith(safeHttpClient);
+    }
+
+    private WorkflowActionExecutor executorWith(SafeHttpClient http) {
+        return new WorkflowActionExecutor(
                 objectTypeRepository, recordRepository, recordLinkRepository,
-                new RecordValidator(), new ConditionEvaluator(), JsonMapper.builder().build(),
+                new RecordValidator(), new ConditionEvaluator(), http, JsonMapper.builder().build(),
                 emailService, notificationService, npsService);
     }
 
@@ -199,6 +205,47 @@ class WorkflowActionExecutorTest {
         assertEquals(start.plus(1, ChronoUnit.HOURS), end);
     }
 
+    // RecordValidator salva i campi DATE come "yyyy-MM-dd": Instant.parse li rifiutava, e l'eccezione annullava anche
+    // il salvataggio del record che aveva fatto partire il workflow
+    @Test
+    void createReminderAcceptsADateOnlyField() {
+        when(objectTypeRepository.findByKey("reminder")).thenReturn(Optional.of(objectType("reminder")));
+        Map<String, Object> action = Map.of("type", "create_reminder", "title", "Rinnovo", "dueField", "endDate", "offsetDays", 7);
+
+        executor.execute(action, record(Map.of("endDate", "2027-03-10")));
+
+        assertEquals("2027-03-03T00:00:00Z", savedRecord().getData().get("dueAt"));
+    }
+
+    @Test
+    void createCalendarEventAcceptsADateOnlyField() {
+        when(objectTypeRepository.findByKey("calendar_event")).thenReturn(Optional.of(objectType("calendar_event")));
+        Map<String, Object> action = Map.of("type", "create_calendar_event", "title", "Evento", "startField", "dueDate");
+
+        executor.execute(action, record(Map.of("dueDate", "2027-03-10")));
+
+        assertEquals("2027-03-10T00:00:00Z", savedRecord().getData().get("start"));
+    }
+
+    @Test
+    void unreadableDateSkipsTheActionInsteadOfFailing() {
+        lenient().when(objectTypeRepository.findByKey(anyString())).thenAnswer(inv -> Optional.of(objectType(inv.getArgument(0))));
+        Record source = record(Map.of("dueDate", "domani"));
+
+        Map<String, Object> reminder = executor.execute(Map.of("type", "create_reminder", "dueField", "dueDate"), source);
+        Map<String, Object> event = executor.execute(Map.of("type", "create_calendar_event", "startField", "dueDate"), source);
+
+        assertTrue(reminder.containsKey("skipped"));
+        assertTrue(event.containsKey("skipped"));
+        verify(recordRepository, never()).save(any(Record.class));
+    }
+
+    private Record savedRecord() {
+        org.mockito.ArgumentCaptor<Record> captor = org.mockito.ArgumentCaptor.forClass(Record.class);
+        verify(recordRepository).save(captor.capture());
+        return captor.getValue();
+    }
+
     @Test
     void notifyUserSkipsWhenNoUserId() {
         Map<String, Object> result = executor.execute(Map.of("type", "notify_user"), record(Map.of()));
@@ -227,8 +274,30 @@ class WorkflowActionExecutorTest {
     @Test
     void sendWebhookBlockedBySsrfGuard() {
         Map<String, Object> action = Map.of("type", "send_webhook", "url", "http://169.254.169.254/latest/meta-data");
-        Map<String, Object> result = executor.execute(action, record(Map.of()));
+        Map<String, Object> result = executorWith(new SafeHttpClient()).execute(action, record(Map.of()));
         assertEquals("url non consentito (SSRF)", result.get("skipped"));
+    }
+
+    // un destinatario spento non deve annullare il salvataggio del record che ha fatto partire il workflow
+    @Test
+    void sendWebhookReportsAnUnreachableTargetInsteadOfFailing() throws Exception {
+        when(safeHttpClient.send(any(), any(), any(), any())).thenThrow(new java.net.ConnectException("refused"));
+        Map<String, Object> result = executor.execute(Map.of("type", "send_webhook", "url", "https://hooks.example.test/x"), record(Map.of()));
+        assertEquals("destinatario non raggiungibile", result.get("error"));
+    }
+
+    @Test
+    void sendWebhookSignsTheExactBodyAndUppercasesTheMethod() throws Exception {
+        when(safeHttpClient.send(any(), any(), any(), any())).thenReturn(200);
+        Map<String, Object> action = Map.of("type", "call_api", "url", "https://hooks.example.test/x", "method", "put", "secret", "s3cret");
+
+        // record null: trigger schedulato senza tipo
+        assertEquals(200, executor.execute(action, null).get("status"));
+
+        org.mockito.ArgumentCaptor<String> body = org.mockito.ArgumentCaptor.forClass(String.class);
+        org.mockito.ArgumentCaptor<Map<String, String>> headers = org.mockito.ArgumentCaptor.captor();
+        verify(safeHttpClient).send(eq("PUT"), eq("https://hooks.example.test/x"), body.capture(), headers.capture());
+        assertEquals(HmacUtil.sha256Hex("s3cret", body.getValue()), headers.getValue().get("X-Signature"));
     }
 
     @Test
@@ -251,6 +320,25 @@ class WorkflowActionExecutorTest {
     void unknownActionTypeReturnsUnknown() {
         Map<String, Object> result = executor.execute(Map.of("type", "frobnicate"), null);
         assertEquals("frobnicate", result.get("unknown"));
+    }
+
+    // il nome arriva anche dal form pubblico: senza escape chiunque scrive l'HTML di una mail spedita dal nostro dominio
+    @Test
+    void sendEmailEscapesRecordValuesInTheHtmlBodyOnly() {
+        when(emailService.isConfigured()).thenReturn(true);
+        Record source = record(Map.of("name", "<a href=\"https://evil.test\">Perch\u00e9 & co</a>\r\nBcc: x@y.z"));
+        Map<String, Object> action = Map.of("type", "send_email", "to", "a@b.com",
+                "subject", "Nuovo lead: {{record.name}}", "html", "<p title=\"{{record.name}}\">{{record.name}}</p>");
+
+        executor.execute(action, source);
+
+        org.mockito.ArgumentCaptor<String> subject = org.mockito.ArgumentCaptor.captor();
+        org.mockito.ArgumentCaptor<String> html = org.mockito.ArgumentCaptor.captor();
+        verify(emailService).send(isNull(), eq("a@b.com"), subject.capture(), html.capture());
+        String safe = "&lt;a href=&quot;https://evil.test&quot;&gt;Perch\u00e9 &amp; co&lt;/a&gt;\r\nBcc: x@y.z";
+        assertEquals("<p title=\"" + safe + "\">" + safe + "</p>", html.getValue());
+        // l'oggetto è testo: niente entità, ma nemmeno un a capo che diventi un'altra intestazione
+        assertEquals("Nuovo lead: <a href=\"https://evil.test\">Perch\u00e9 & co</a> Bcc: x@y.z", subject.getValue());
     }
 
     @Test

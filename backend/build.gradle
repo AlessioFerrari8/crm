@@ -54,6 +54,9 @@ dependencies {
 
     implementation 'org.springframework.boot:spring-boot-starter-mail'
 
+    // webhook dei workflow: serve un client che accetti un DNS nostro (anti-SSRF, vedi SafeHttpClient). Versione dal BOM di Boot
+    implementation 'org.apache.httpcomponents.client5:httpclient5'
+
     // pdf: Thymeleaf rende il template HTML, openhtmltopdf lo stampa
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
     // Template non-Spring (PdfTemplateConfig) valuta le espressioni con OGNL

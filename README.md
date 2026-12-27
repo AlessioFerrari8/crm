@@ -56,19 +56,30 @@ If you want to try it, without having to install it locally, here are the creden
 git clone https://github.com/AlessioFerrari8/crm.git
 cd crm
 cp backend/.env.example backend/.env
-# Generate secure random strings for secrets in backend/.env: openssl rand -base64 32 
+# Fill in backend/.env before starting: DB_PASSWORD (openssl rand -hex 24) and
+# JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, JWT_PORTAL_SECRET, MFA_SECRET_KEY, QUOTE_ACCEPT_SECRET
+# (openssl rand -base64 32, a different one for each)
 docker compose up -d --build
 ```
 
 | Service | URL |
 |---|---|
 | Web UI | http://localhost:4200 |
-| Rest API | http://localhost:8080 |
-| Swagger | http://localhost:8080/swagger-ui.html |
+| Rest API | http://localhost:4200/api |
+| Swagger | http://localhost:8080/swagger-ui.html (only with `SWAGGER_ENABLED=true`) |
 
 On initial startup, the web UI launches the onboarding wizard to configure the workspace and create the `owner`. 
 
-If you want users to be able to register themselves, set `REGISTRATION_ENABLED=true`. If you host the application behind a reverse proxy (Caddy, NGINX), configure `CORS_ALLOWED_ORIGINS` inside `docker-compose.yml`.
+If you want users to be able to register themselves, set `REGISTRATION_ENABLED=true`.
+
+### Production checklist
+
+- Put a reverse proxy with HTTPS (Caddy, NGINX) in front of port 4200. It must pass `Host`, `X-Forwarded-For` and `X-Forwarded-Proto`, and accept 25 MB uploads. Nothing else has to be reachable: PostgreSQL and the backend only listen on `127.0.0.1`.
+- Close port 4200 from outside: Docker publishes it past `ufw`. If the proxy runs on the same machine, change the mapping to `127.0.0.1:4200:80`.
+- In `backend/.env` set `FRONTEND_BASE_URL`, `CORS_ALLOWED_ORIGINS` and `PUBLIC_API_URL` to the public address, e.g. `https://crm.example.com`.
+- Keep `COOKIE_SECURE=true` and `SWAGGER_ENABLED=false`.
+- Complete the onboarding before making the address public: whoever opens it first becomes `owner`.
+- Keep a copy of `MFA_SECRET_KEY` away from the server: without it the encrypted secrets in a backup are lost.
 
 ### Backups and schemas updates
 
@@ -77,7 +88,7 @@ Persistent state is stored in Docker volumes `postgres_data` (DB records) and `u
 Dump database state:
 
 ```bash
-docker compose exec postgres-db pg_dump -U user crm_db > backup.sql
+docker compose exec postgres-db pg_dump -U postgres crm_db > backup.sql
 ```
 
 Apply codebase updates:
@@ -88,6 +99,16 @@ git pull && docker compose up -d --build
 
 > Warning: Database DDL is updated via Hibernate (ddl-auto=update). Always export a database backup prior to pulling updates.
 
+If your installation was created when `docker-compose.yml` contained `user`/`user`, add to `backend/.env` before updating:
+
+```bash
+DB_USERNAME=user
+DB_PASSWORD=user
+```
+
+and set `PUBLIC_API_URL` to the same value as `FRONTEND_BASE_URL`: the API now lives under its `/api`. If the Google integration is on, `GOOGLE_REDIRECT_URI` moves there too, both in the file and in the Google console. Set `COOKIE_SECURE=false` only if you open the app over plain http from another machine.
+
+The database keeps its volume and its user (use `pg_dump -U user` there). To change the password, run `ALTER USER "user" PASSWORD '...'` in `docker compose exec postgres-db psql -U user crm_db`, then write it in `backend/.env`. Links already sent by email that point to port 8080 stop working from outside.
 
 ### Development setup
 
@@ -96,9 +117,9 @@ git pull && docker compose up -d --build
 docker compose up -d postgres-db
 
 # Start Spring Boot API - Java 21
-cd backend  && ./gradlew bootRun  
+cd backend && set -a && . ./.env && set +a && ./gradlew bootRun
 
-# Start Angular app 
+# Start Angular app (http://localhost:4200, /api is proxied to port 8080)
 cd frontend && npm install && npm start  
 ```
 

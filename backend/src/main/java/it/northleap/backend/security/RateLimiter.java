@@ -21,9 +21,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Component
 public class RateLimiter {
 
-    // oltre questa soglia di chiavi distinte si fa uno sweep dei bucket scaduti: senza, la mappa
-    // crescerebbe illimitatamente (una entry per ogni IP+endpoint mai più rivisto) — leak di memoria
-    private static final int CLEANUP_THRESHOLD = 10_000;
+    // tetto alla mappa: senza, crescerebbe illimitatamente (una entry per ogni IP+endpoint mai più rivisto) — leak di memoria
+    private static final int MAX_BUCKETS = 10_000;
 
     private final int maxAttempts;
     private final Duration window;
@@ -53,10 +52,12 @@ public class RateLimiter {
     // (AnalyticsService.referenceDate, WorkflowEngine.runWorkflow) per evitare di dover
     // mockare/aspettare il tempo reale nei test
     boolean allow(String key, Instant now) {
-        // i bucket scaduti verrebbero comunque resettati al prossimo accesso: rimuoverli è sicuro
-        // (una richiesta successiva ne ricrea uno fresco) e tiene la mappa limitata nel tempo
-        if (buckets.size() > CLEANUP_THRESHOLD) {
-            buckets.entrySet().removeIf(e -> Duration.between(e.getValue().windowStart, now).compareTo(window) >= 0);
+        // i bucket scaduti verrebbero comunque resettati al prossimo accesso: rimuoverli è sicuro. Se sono ancora tutti validi
+        // si riparte da zero: chi ha 10.000 indirizzi in una finestra ha già 10.000 volte i tentativi, mentre rifiutare i
+        // nuovi arrivati chiuderebbe fuori gli utenti veri
+        if (buckets.size() >= MAX_BUCKETS && !buckets.containsKey(key)) {
+            buckets.values().removeIf(b -> Duration.between(b.windowStart, now).compareTo(window) >= 0);
+            if (buckets.size() >= MAX_BUCKETS) buckets.clear();
         }
         Bucket bucket = buckets.computeIfAbsent(key, k -> new Bucket(now));
         synchronized (bucket) {

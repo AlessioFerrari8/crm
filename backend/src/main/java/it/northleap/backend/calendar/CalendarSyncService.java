@@ -138,7 +138,9 @@ public class CalendarSyncService {
             try {
                 page = google.events(token, a.getCalendarId(), a.getSyncToken(), pageToken);
             } catch (GoogleCalendarClient.SyncTokenExpired e) {
-                // 410: si riparte da capo. Trattarlo come errore fermerebbe il sync per sempre, in silenzio
+                // 410: si riparte da capo. Trattarlo come errore fermerebbe il sync per sempre, in silenzio.
+                // Ma se era già il giro completo ripartire non cambia nulla: ci si ferma, e l'errore resta visibile
+                if (a.getSyncToken() == null) throw new IllegalStateException("Google rifiuta anche la sincronizzazione completa (410)");
                 a.setSyncToken(null);
                 pageToken = null;
                 continue;

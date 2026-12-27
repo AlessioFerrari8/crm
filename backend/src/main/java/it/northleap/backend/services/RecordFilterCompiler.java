@@ -5,6 +5,7 @@ import it.northleap.backend.dtos.SortSpec;
 import it.northleap.backend.entities.FieldDef;
 import it.northleap.backend.entities.FieldType;
 import it.northleap.backend.entities.ObjectType;
+import it.northleap.backend.exceptions.BadRequestException;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -27,6 +28,11 @@ public class RecordFilterCompiler {
 
     private static final Pattern SAFE_KEY = Pattern.compile("^[a-zA-Z0-9_]{1,64}$");
 
+    // il testo cresce con le condizioni e con i valori di "in": un tetto solo le conta tutte. Sono circa 500 condizioni,
+    // o 6000 valori
+    private static final int MAX_WHERE = 20_000;
+    private static final int MAX_SORTS = 5;
+
     private static final Map<String, String> NATIVE_COLUMNS = Map.of(
             "title", "title",
             "status", "status",
@@ -39,7 +45,11 @@ public class RecordFilterCompiler {
         if (filter == null) {
             return null;
         }
-        return compileGroup(filter, obj, params);
+        String where = compileGroup(filter, obj, params);
+        if (where != null && where.length() > MAX_WHERE) {
+            throw new BadRequestException("Il filtro ha troppe condizioni: riducilo");
+        }
+        return where;
     }
 
     public String compileOrderBy(List<SortSpec> sorts, ObjectType obj) {
@@ -47,6 +57,7 @@ public class RecordFilterCompiler {
             return "updated_at DESC";
         }
         return sorts.stream()
+                .limit(MAX_SORTS)
                 .map(s -> orderClause(s.getField(), "desc".equalsIgnoreCase(s.getDir()) ? "DESC" : "ASC", obj))
                 .collect(Collectors.joining(", "));
     }

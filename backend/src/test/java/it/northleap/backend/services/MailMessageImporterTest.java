@@ -1,0 +1,158 @@
+package it.northleap.backend.services;
+
+import it.northleap.backend.dtos.CreateNoteDto;
+import it.northleap.backend.dtos.UpsertRecordDto;
+import it.northleap.backend.entities.MailboxConfig;
+import it.northleap.backend.entities.ObjectType;
+import it.northleap.backend.entities.Record;
+import it.northleap.backend.entities.User;
+import it.northleap.backend.repositories.ObjectTypeRepository;
+import it.northleap.backend.repositories.RecordRepository;
+import it.northleap.backend.repositories.UserRepository;
+import it.northleap.backend.repositories.UserRoleRepository;
+import jakarta.activation.DataHandler;
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeBodyPart;
+import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeMultipart;
+import jakarta.mail.util.ByteArrayDataSource;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.util.unit.DataSize;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Properties;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class MailMessageImporterTest {
+
+    private static final Session SESSION = Session.getInstance(new Properties());
+
+    @Mock private RecordsService recordsService;
+    @Mock private RecordRepository recordRepository;
+    @Mock private RecordQueryService recordQueryService;
+    @Mock private ObjectTypeRepository objectTypeRepository;
+    @Mock private UserRepository userRepository;
+    @Mock private UserRoleRepository userRoleRepository;
+    @Mock private FileStorageService fileStorageService;
+    @Mock private NotesService notesService;
+    @InjectMocks private MailMessageImporter importer;
+
+    private final MailboxConfig box = new MailboxConfig();
+    private final ObjectType ticketType = new ObjectType();
+
+    @BeforeEach
+    void setUp() {
+        box.setLabel("Assistenza");
+        box.setDefaultOwnerId(UUID.randomUUID());
+        ticketType.setId(UUID.randomUUID());
+        when(userRepository.findById(box.getDefaultOwnerId())).thenReturn(Optional.of(new User()));
+        when(objectTypeRepository.findByKey("ticket")).thenReturn(Optional.of(ticketType));
+        when(recordsService.create(any(), eq("ticket"), any(), any())).thenReturn(record(UUID.randomUUID(), Map.of()));
+    }
+
+    private static Record record(UUID id, Map<String, Object> data) {
+        Record r = new Record();
+        r.setId(id);
+        r.setData(new HashMap<>(data));
+        return r;
+    }
+
+    // passato per i byte, come arriva da un server: è così che le parti hanno una dimensione
+    private static MimeMessage message(String subject, String text, byte[]... attachments) throws Exception {
+        MimeMultipart parts = new MimeMultipart();
+        MimeBodyPart body = new MimeBodyPart();
+        body.setText(text);
+        parts.addBodyPart(body);
+        for (byte[] bytes : attachments) {
+            MimeBodyPart a = new MimeBodyPart();
+            a.setDataHandler(new DataHandler(new ByteArrayDataSource(bytes, "application/pdf")));
+            a.setFileName("allegato.pdf");
+            a.setDisposition(MimeBodyPart.ATTACHMENT);
+            parts.addBodyPart(a);
+        }
+        MimeMessage m = new MimeMessage(SESSION);
+        m.setFrom("cliente@example.test");
+        m.setSubject(subject);
+        m.setContent(parts);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        m.writeTo(out);
+        return new MimeMessage(SESSION, new ByteArrayInputStream(out.toByteArray()));
+    }
+
+    private Map<String, Object> createdData() {
+        ArgumentCaptor<UpsertRecordDto> dto = ArgumentCaptor.forClass(UpsertRecordDto.class);
+        verify(recordsService).create(any(), eq("ticket"), dto.capture(), any());
+        return dto.getValue().getData();
+    }
+
+    private long storedFiles() {
+        return mockingDetails(fileStorageService).getInvocations().size();
+    }
+
+    // un allegato si legge tutto in memoria: chiunque conosca l'indirizzo dell'assistenza poteva riempirla
+    @Test
+    void un_allegato_oltre_il_limite_si_salta_senza_perdere_il_ticket() throws Exception {
+        ReflectionTestUtils.setField(importer, "maxAttachment", DataSize.ofKilobytes(10));
+
+        importer.importMessage(box, message("Aiuto", "testo", new byte[20_000], new byte[9_000]));
+
+        assertThat(createdData()).containsEntry("subject", "Aiuto").containsEntry("description", "testo");
+        assertThat(storedFiles()).isEqualTo(1);
+    }
+
+    @Test
+    void un_testo_enorme_non_si_carica() throws Exception {
+        importer.importMessage(box, message("Aiuto", "a".repeat(6_000_000)));
+
+        assertThat((String) createdData().get("description")).hasSizeLessThan(200).contains("casella di posta");
+    }
+
+    // il codice nell'oggetto si cercava con LIKE nei dati di tutti i record: otto cifre esadecimali sono anche l'inizio di
+    // un UUID qualsiasi, e la risposta di un cliente finiva come nota su un contatto o un preventivo
+    @Test
+    void una_risposta_finisce_sul_ticket_con_quel_codice() throws Exception {
+        Record ticket = record(UUID.randomUUID(), Map.of("threadKey", "1a2b3c4d"));
+        when(recordQueryService.findIdByFieldValue(ticketType.getId(), "threadKey", "1a2b3c4d")).thenReturn(Optional.of(ticket.getId()));
+        when(recordRepository.findById(ticket.getId())).thenReturn(Optional.of(ticket));
+
+        importer.importMessage(box, message("Re: Aiuto [#NL-1a2b3c4d]", "grazie"));
+
+        assertThat(mockingDetails(notesService).getInvocations()).hasSize(1);
+        verify(recordsService, never()).create(any(), any(), any(), any());
+    }
+
+    @Test
+    void un_codice_che_nessun_ticket_ha_apre_un_ticket_nuovo() throws Exception {
+        Record contact = record(UUID.randomUUID(), Map.of("company", "1a2b3c4d-0000-4000-8000-000000000000"));
+        when(recordRepository.findAllReferencing("1a2b3c4d")).thenReturn(List.of(contact));
+
+        importer.importMessage(box, message("Re: Aiuto [#NL-1a2b3c4d]", "grazie"));
+
+        assertThat(createdData()).containsEntry("subject", "Re: Aiuto");
+        verify(notesService, never()).create(any(), any(), any(CreateNoteDto.class));
+    }
+}

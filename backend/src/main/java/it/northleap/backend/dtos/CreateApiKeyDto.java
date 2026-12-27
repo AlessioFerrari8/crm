@@ -16,4 +16,7 @@ public class CreateApiKeyDto {
 
     @Size(max = 64)
     private String roleKey;
+
+    // la scrittura via MCP si chiede in modo esplicito
+    private boolean mcpWrite;
 }

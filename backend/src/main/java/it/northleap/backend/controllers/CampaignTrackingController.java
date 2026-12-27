@@ -68,7 +68,7 @@ public class CampaignTrackingController {
     @GetMapping(value = "/unsubscribe", produces = MediaType.TEXT_HTML_VALUE)
     public String confirm(@PathVariable String token) {
         return page("Vuoi davvero smettere di ricevere le nostre email?",
-                "<form method=\\\"post\\\"><button type=\\\"submit\\\">Si', disiscrivimi</button></form>");
+                "<form method=\"post\"><button type=\"submit\">Si', disiscrivimi</button></form>");
     }
 
     // anche il post one-click di List-Unsubscribe-Post arriva qui

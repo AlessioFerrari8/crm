@@ -3,10 +3,11 @@ package it.northleap.backend.services;
 import it.northleap.backend.entities.MailboxConfig;
 import it.northleap.backend.repositories.MailboxConfigRepository;
 import jakarta.mail.Folder;
+import jakarta.mail.FolderClosedException;
 import jakarta.mail.Message;
 import jakarta.mail.MessagingException;
-import jakarta.mail.Session;
 import jakarta.mail.Store;
+import jakarta.mail.StoreClosedException;
 import jakarta.mail.UIDFolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,7 +17,6 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
-import java.util.Properties;
 import java.util.UUID;
 
 @Service
@@ -25,7 +25,7 @@ import java.util.UUID;
 public class MailScannerService {
     private final MailboxConfigRepository mailboxConfigRepository;
     private final MailMessageImporter mailMessageImporter;
-    private final SecretCipher secretCipher;
+    private final ImapConnector imapConnector;
 
     // il lock dura 5 minuti: più del giro più lungo plausibile, ma sempre meno dell'intervallo tra
     // due giri consecutivi bloccati
@@ -47,7 +47,7 @@ public class MailScannerService {
             } catch (Exception e) {
                 // un errore su una casella non deve fermare le altre
                 log.warn("Mailbox scan failed for {}", box.getLabel(), e);
-                box.setLastError(e.getMessage());
+                box.setLastError(ImapConnector.describe(e));
             } finally {
                 box.setLockedUntil(null);
                 box.setLastScanAt(Instant.now());
@@ -70,43 +70,47 @@ public class MailScannerService {
 
 
     void scan(MailboxConfig box) throws MessagingException {
-        String protocol = box.isSsl() ? "imaps" : "imap";
-        Properties props = new Properties();
-        props.put("mail.store.protocol", protocol);
-        // senza questi due un server che accetta la connessione e poi tace tiene il thread dello scheduler per sempre,
-        // e non da nessun errore. Il prefisso deve essere quello del protocollo scelto, non "imaps" fisso:
-        // con ssl=false le due proprietà sarebbero ignorate
-        props.put("mail." + protocol + ".connectiontimeout", "10000");
-        props.put("mail." + protocol + ".timeout", "30000");
-
-        Session session = Session.getInstance(props);
-        try (Store store = session.getStore()) {
-            store.connect(box.getHost(), box.getPort(), box.getUsername(),
-                    secretCipher.decrypt(box.getPasswordEnc()));
-
+        try (Store store = imapConnector.open(box, Duration.ofSeconds(30))) {
             Folder folder = store.getFolder(box.getFolder());
             folder.open(Folder.READ_ONLY);        // vedi la nota sotto
             UIDFolder uf = (UIDFolder) folder;
+
+            // casella appena collegata, o UID rinumerati dal server: si parte dalla fine della cartella. Partire da 0 farebbe
+            // un ticket di ogni messaggio ricevuto negli anni
+            long uidValidity = uf.getUIDValidity();
+            if (box.getUidValidity() == null ? !hasWorked(box) : box.getUidValidity() != uidValidity) {
+                int count = folder.getMessageCount();
+                box.setLastUid(count == 0 ? 0 : uf.getUID(folder.getMessage(count)));
+                log.info("Mailbox {} starts from uid {}", box.getLabel(), box.getLastUid());
+            }
+            box.setUidValidity(uidValidity);
 
             // getMessagesByUID è inclusivo su entrambi gli estremi: si parte
             // da last+1, o si rilegge l'ultimo messaggio a ogni giro
             Message[] msgs = uf.getMessagesByUID(box.getLastUid() + 1,
                     UIDFolder.LASTUID);
-            long max = box.getLastUid();
             for (Message m : msgs) {
                 long uid = uf.getUID(m);
                 if (uid <= box.getLastUid()) continue;
                 try {
                     mailMessageImporter.importMessage(box, m);
+                } catch (FolderClosedException | StoreClosedException e) {
+                    throw e; // è caduta la connessione, il messaggio è buono: il prossimo giro riparte da lui
                 } catch (Exception e) {
                     // un messaggio malformato non deve bloccare la coda per
                     // sempre: si logga, si va avanti, l'UID avanza comunque
                     log.warn("Cannot import message uid={}", uid, e);
                 }
-                max = Math.max(max, uid);
+                // subito, non a fine giro: se poi la connessione cade, i messaggi già importati non tornano
+                box.setLastUid(uid);
             }
-            box.setLastUid(max);
             folder.close(false);
         }
+    }
+
+    // solo per le righe senza uidValidity. Con lastUid 0 decide l'ultima scansione: se è riuscita la cartella era vuota, e
+    // quello che c'è adesso è posta nuova
+    private static boolean hasWorked(MailboxConfig box) {
+        return box.getLastUid() > 0 || (box.getLastScanAt() != null && box.getLastError() == null);
     }
 }

@@ -39,6 +39,10 @@ public class ApiKey {
     @JoinColumn(name = "role_id")
     private Role role;
 
+    // MCP: false = i tool possono solo leggere. null = chiave creata prima di questa colonna, tiene la scrittura che aveva.
+    // Riguarda solo /api/mcp: sulle API REST continua a decidere il ruolo
+    private Boolean mcpWrite;
+
     private Instant lastUsedAt;
 
     private Instant expiresAt;

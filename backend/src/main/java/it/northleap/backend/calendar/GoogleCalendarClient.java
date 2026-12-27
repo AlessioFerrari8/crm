@@ -18,6 +18,7 @@ import java.util.Map;
 public class GoogleCalendarClient {
     private static final String AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
     private static final String TOKEN = "https://oauth2.googleapis.com/token";
+    private static final String REVOKE = "https://oauth2.googleapis.com/revoke";
     private static final String API = "https://www.googleapis.com/calendar/v3";
     // solo lettura finché l'import è unidirezionale: chiedere la scrittura "per dopo" allunga la verifica di settimane
     private static final String SCOPE = "https://www.googleapis.com/auth/calendar.readonly";
@@ -27,7 +28,7 @@ public class GoogleCalendarClient {
     @Value("${app.google.client-id:}")
     private String clientId;
 
-    @Value("${app.google.client-secret:")
+    @Value("${app.google.client-secret:}")
     private String clientSecret;
 
     // deve combaciare al carattere con quello registrato in console, schema e porta compresi
@@ -53,6 +54,7 @@ public class GoogleCalendarClient {
                 .queryParam("redirect_uri", redirectUri)
                 .queryParam("response_type", "code")
                 .queryParam("scope", SCOPE)
+                .queryParam("access_type", "offline")
                 .queryParam("prompt", "consent")
                 .queryParam("state", state)
                 .encode().build().toUriString();
@@ -109,10 +111,13 @@ public class GoogleCalendarClient {
         }
     }
 
+    // il token va nel corpo: in query string resterebbe nei log di ogni proxy in mezzo
     public void revoke(String token) {
+        var form = new LinkedMultiValueMap<String, String>();
+        form.add("token", token);
         try {
-            http.post().uri(UriComponentsBuilder.fromUriString("https://oauth2.googleapis.com/revoke")
-                    .queryParam("token", token).build().toUri()).retrieve().toBodilessEntity();
+            http.post().uri(REVOKE).contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(form).retrieve().toBodilessEntity();
         } catch (Exception ignored) {
             // già revocato dall'utente su google: va bene lo stesso
         }
