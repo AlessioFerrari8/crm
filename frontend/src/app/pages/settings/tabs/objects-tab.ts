@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal, WritableSignal } from '@angular/core';
+import { afterRenderEffect, Component, DestroyRef, inject, signal, WritableSignal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
@@ -41,6 +41,14 @@ export class ObjectsTab {
   protected readonly error: WritableSignal<string | null> = signal<string | null>(null);
 
   private readonly reload$ = new Subject<void>();
+  // sta in fondo all'elenco: ci si arriva da soli appena l'elenco è pronto
+  private readonly justCreated = signal<string | null>(null);
+  private readonly showCreated = afterRenderEffect(() => {
+    const key = this.justCreated();
+    if (!key || this.loading()) return;
+    document.getElementById(`object-${key}`)?.scrollIntoView?.({ block: 'start' });
+    this.justCreated.set(null);
+  });
 
   protected readonly objects = toSignal(
     this.reload$.pipe(
@@ -295,11 +303,15 @@ export class ObjectsTab {
       .create(this.form.getRawValue())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
+        next: (created) => {
           this.submitting.set(false);
           this.creating.set(false);
           this.form.reset({ color: '#2563eb' });
           this.reload$.next();
+          // un oggetto senza campi non si può compilare: il passo dopo è il primo campo
+          this.expanded.set(created.key);
+          this.startAddField();
+          this.justCreated.set(created.key);
         },
         error: (err) => {
           this.submitting.set(false);
