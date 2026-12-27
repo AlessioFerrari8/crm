@@ -7,6 +7,8 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Component
@@ -14,6 +16,9 @@ public class ResendMailTransport implements MailTransport {
     private static final Logger log = LoggerFactory.getLogger(ResendMailTransport.class);
 
     private final RestClient restClient = RestClient.create();
+
+    // campo e non costante: i test lo puntano a un server locale
+    private String endpoint = "https://api.resend.com/emails";
 
     @Value("${app.resend.api-key:}")
     private String apiKey;
@@ -46,22 +51,60 @@ public class ResendMailTransport implements MailTransport {
             from = fromEmail;
         }
         try {
-            int status = restClient.post()
-                    .uri("https://api.resend.com/emails")
-                    .header("Authorization", "Bearer " + apiKey)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("from", from, "to", to, "subject", subject, "html", html))
-                    .exchange((req, resp) -> resp.getStatusCode().value());
-            if (status < 200 || status >= 300) {
-                log.warn("Resend ha risposto {} per l'invio a {}", status, to);
-                return false;
-            }
+            post(Map.of("from", from, "to", to, "subject", subject, "html", html));
             return true;
         } catch (Exception e) {
             log.warn("Invio email a {} fallito: {}", to, e.getMessage());
             return false;
         }
+    }
 
+    @Override
+    public void sendMessage(Outgoing m) {
+        if (!isConfigured()) {
+            throw new IllegalStateException("Resend non configurato");
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("from", fromEmail);
+        body.put("to", m.to());
+        body.put("subject", m.subject());
+        body.put("html", m.html());
+        if (m.text() != null) {
+            body.put("text", m.text());
+        }
+        Map<String, String> headers = new LinkedHashMap<>();
+        m.headers().forEach((name, value) -> {
+            // un a capo aprirebbe un header in più
+            String safeName = name.replaceAll("[^A-Za-z0-9-]", "");
+            if (!safeName.isEmpty() && value != null) {
+                headers.put(safeName, value.replaceAll("[\\r\\n]+", " "));
+            }
+        });
+        if (!headers.isEmpty()) {
+            body.put("headers", headers);
+        }
+        post(body);
+    }
+
+    // lancia con il motivo dato da Resend; la chiave non deve finire nei log né sul destinatario
+    private void post(Map<String, ?> body) {
+        String refusal = restClient.post()
+                .uri(endpoint)
+                .header("Authorization", "Bearer " + apiKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .exchange((req, resp) -> {
+                    if (resp.getStatusCode().is2xxSuccessful()) {
+                        return "";
+                    }
+                    String reason = new String(resp.getBody().readAllBytes(), StandardCharsets.UTF_8)
+                            .replace(apiKey, "***");
+                    return "Resend ha risposto " + resp.getStatusCode().value() + ": "
+                            + reason.substring(0, Math.min(reason.length(), 500));
+                });
+        if (!refusal.isEmpty()) {
+            throw new IllegalStateException(refusal);
+        }
     }
 
 }
