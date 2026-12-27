@@ -120,7 +120,7 @@
               }
 
               @if (!lock()) {
-                <div class="sticky bottom-0 bg-base-100 border-t border-base-300 mt-3 py-2" aria-live="polite">
+                <div class="sticky bottom-0 max-lg:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] bg-base-100 border-t border-base-300 mt-3 py-2" aria-live="polite">
                   @if (changes().length) {
                     <ul class="text-sm mb-2 max-h-32 overflow-y-auto">
                       @for (line of changes(); track line) {

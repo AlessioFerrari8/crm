@@ -64,6 +64,9 @@ describe('dai permessi alle parole e ritorno', () => {
     expect(withLevel(customers, {}, 'edit')).toEqual([row('company', 'rw'), row('contact', 'rw')]);
     expect(withLevel(customers, toMap([row('company', 'rwx')]), 'view')[0]).toEqual(row('company', 'r'));
     expect(withReach(customers, {}, 'own').map((p) => p.scope)).toEqual(['OWN', 'OWN']);
+    const saved = toMap([row('quote', 'rwx')]);
+    const lowered = toMap(withLevel(area('quote'), saved, 'view', saved));
+    expect(withLevel(area('quote'), lowered, 'edit', saved)).toEqual([row('quote', 'rwx')]);
     expect(withLevel(area('workflow'), {}, 'run')).toEqual([row('workflow', 'rwx')]);
   });
 });

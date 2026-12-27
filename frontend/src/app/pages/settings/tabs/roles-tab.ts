@@ -78,7 +78,7 @@ export class RolesTab {
 
   protected readonly areas = computed(() =>
     buildAreas(this.types(), {
-      customers: this.i18n.t('nav.customers'),
+      customers: this.i18n.t('nav.group.customers'),
       lists: this.i18n.t('roles.area.lists'),
       type: pluralOf,
       system: (r) => this.i18n.enumLabel('resource', r)
@@ -168,7 +168,7 @@ export class RolesTab {
   }
 
   protected setLevel(area: Area, level: string): void {
-    this.edit(withLevel(area, this.current(), level as Level));
+    this.edit(withLevel(area, this.current(), level as Level, this.saved()));
   }
 
   protected setReach(area: Area, reach: string): void {

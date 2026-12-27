@@ -98,12 +98,12 @@ export function areaReach(area: Area, map: PermissionMap): Reach | null {
   return common(area.scoped.map((r): Reach => (rowOf(map, r).scope === 'OWN' ? 'own' : 'all')));
 }
 
-export function withLevel(area: Area, map: PermissionMap, level: Level): Permission[] {
+export function withLevel(area: Area, map: PermissionMap, level: Level, saved: PermissionMap = map): Permission[] {
   return area.resources.map((r) => {
     const p = rowOf(map, r);
     const write = level === 'edit' || level === 'run';
-    // dove non c'è niente da avviare, "esegui" resta com'era finché si può scrivere
-    const execute = area.runnable ? level === 'run' : write && p.canExecute;
+    // dove non c'è niente da avviare, "esegui" è quello salvato finché si può scrivere: tornare indietro non lascia modifiche
+    const execute = area.runnable ? level === 'run' : write && rowOf(saved, r).canExecute;
     return { ...p, canRead: level !== 'none', canWrite: write, canExecute: execute };
   });
 }
