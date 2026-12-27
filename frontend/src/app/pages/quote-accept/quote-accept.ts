@@ -1,10 +1,11 @@
 import { Component, inject, signal, WritableSignal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 
 import { API_BASE_URL } from '../../core/api-config';
+import { SKIP_ERROR_TOAST } from '../../core/error-toast.interceptor';
 import { I18nService } from '../../services/i18n';
 
 interface PublicQuote {
@@ -63,7 +64,7 @@ export class QuoteAccept {
   protected accept(): void {
     this.busy.set(true);
     this.error.set(null);
-    this.http.post(`${this.base}/accept`, { note: this.note().trim() || null }, { params: this.params }).subscribe({
+    this.http.post(`${this.base}/accept`, { note: this.note().trim() || null }, { params: this.params, context: new HttpContext().set(SKIP_ERROR_TOAST, true) }).subscribe({
       next: () => this.state.set('done'),
       error: (e) => {
         this.busy.set(false);
