@@ -28,6 +28,9 @@ public class PermissionDefaultsService {
     private final RoleRepository roleRepository;
     private final PermissionRepository permissionRepository;
 
+    // il catalogo è dell'azienda, non di chi lo ha caricato: anche "member" lavora su quello di tutti
+    private static final Set<String> SHARED_CATALOGUE = Set.of("product", "price_book", "price_book_item");
+
     // solo le righe che mancano: un permesso che c'è già, anche tolto dall'utente, non si tocca
     public void ensure(String resource, Profile profile) {
         List<Permission> missing = roleRepository.findAll().stream()
@@ -95,7 +98,7 @@ public class PermissionDefaultsService {
                     // object type (contatti, preventivi, ticket, ...): lettura e scrittura, ma solo sui propri record
                     permission.setCanRead(true);
                     permission.setCanWrite(true);
-                    permission.setScope(PermScope.OWN);
+                    if (!SHARED_CATALOGUE.contains(resource)) permission.setScope(PermScope.OWN);
                 }
             }
             default -> {

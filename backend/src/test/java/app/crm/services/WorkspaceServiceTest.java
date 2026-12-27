@@ -30,7 +30,7 @@ class WorkspaceServiceTest {
 
     private Workspace existingWorkspace() {
         Workspace ws = new Workspace();
-        ws.setName("NorthLeap");
+        ws.setName("Officina Rossi");
         ws.setBrandColor("#0A84FF");
         return ws;
     }
@@ -41,7 +41,7 @@ class WorkspaceServiceTest {
 
         WorkspaceBrandResponse result = newService().get();
 
-        assertEquals("NorthLeap", result.name());
+        assertEquals("Officina Rossi", result.name());
         assertEquals("#0A84FF", result.brandColor());
     }
 
@@ -51,7 +51,7 @@ class WorkspaceServiceTest {
 
         WorkspaceProfileResponse result = newService().getProfile();
 
-        assertEquals("NorthLeap", result.name());
+        assertEquals("Officina Rossi", result.name());
         assertEquals("#0A84FF", result.brandColor());
     }
 
@@ -62,21 +62,21 @@ class WorkspaceServiceTest {
         Workspace ws = existingWorkspace();
         when(workspaceRepository.findTopByOrderByCreatedAtAsc()).thenReturn(Optional.of(ws));
         UpdateWorkspaceDto dto = new UpdateWorkspaceDto();
-        dto.setName("NorthLeap");
-        dto.setLegalName("NorthLeap S.r.l.");
+        dto.setName("Officina Rossi");
+        dto.setLegalName("Officina Rossi S.r.l.");
         dto.setVatNumber("IT01234567890");
         dto.setTaxCode("01234567890");
         dto.setAddress("Via Esempio 10");
-        dto.setContactLine("info@northleap.it");
+        dto.setContactLine("info@example.test");
         dto.setProvince("tn");
 
         newService().update(dto);
 
-        assertEquals("NorthLeap S.r.l.", ws.getLegalName());
+        assertEquals("Officina Rossi S.r.l.", ws.getLegalName());
         assertEquals("IT01234567890", ws.getVatNumber());
         assertEquals("01234567890", ws.getTaxCode());
         assertEquals("Via Esempio 10", ws.getAddress());
-        assertEquals("info@northleap.it", ws.getContactLine());
+        assertEquals("info@example.test", ws.getContactLine());
         assertEquals("TN", ws.getProvince());
     }
 

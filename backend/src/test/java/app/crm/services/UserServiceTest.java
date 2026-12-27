@@ -73,6 +73,7 @@ class UserServiceTest {
                 sessionRepository, event -> { }, passwordEncoder, auditService, emailService, new AttemptGuard(), roleGuard);
         // frontendBaseUrl e' iniettato con @Value: in un test Mockito puro resterebbe null e il
         // link finirebbe "null/invite?token=..."
+        ReflectionTestUtils.setField(service, "appName", "Test CRM");
         ReflectionTestUtils.setField(service, "frontendBaseUrl", "http://localhost:4200");
         actor = new Actor(UUID.randomUUID(), ActorType.USER, "admin@test.com", List.of());
     }
@@ -136,7 +137,7 @@ class UserServiceTest {
         var result = service.invite(actor, dto);
 
         var html = org.mockito.ArgumentCaptor.forClass(String.class);
-        verify(emailService).send(eq("new@test.com"), eq("Invito a Northleap CRM"), html.capture());
+        verify(emailService).send(eq("new@test.com"), eq("Invito a Test CRM"), html.capture());
         // il link deve contenere il token in chiaro: e' l'unica volta che viene esposto
         assertTrue(html.getValue().contains("http://localhost:4200/invite?token=" + result.inviteToken()));
     }

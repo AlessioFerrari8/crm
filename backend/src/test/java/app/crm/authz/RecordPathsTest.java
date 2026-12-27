@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -66,6 +67,26 @@ class RecordPathsTest extends AbstractAuthzTest {
         mvc.perform(json(post("/api/records/{id}/notes", mine.getId()), "{\"body\":\"ciao\"}").with(as(me)))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/records/{id}/notes", mine.getId()).with(as(me))).andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
+    void ownNotesAreDeletedOnlyWithWriteAccess() throws Exception {
+        User me = user(role(rw("lead", PermScope.OWN)));
+        Record lead = record("lead", me, "name", "Mio");
+        String created = mvc.perform(json(post("/api/records/{id}/notes", lead.getId()), "{\"body\":\"ciao\"}").with(as(me)))
+                .andReturn().getResponse().getContentAsString();
+        String note = com.jayway.jsonpath.JsonPath.read(created, "$.id");
+
+        // il record passa a un collega: la nota resta nella sua cronologia
+        lead.setOwnerId(user().getId());
+        records.save(lead);
+        mvc.perform(delete("/api/records/{id}/notes/{note}", lead.getId(), note).with(csrf()).with(as(me)))
+                .andExpect(status().isForbidden());
+
+        lead.setOwnerId(me.getId());
+        records.save(lead);
+        mvc.perform(delete("/api/records/{id}/notes/{note}", lead.getId(), note).with(csrf()).with(as(me)))
+                .andExpect(status().is2xxSuccessful());
     }
 
     @Test

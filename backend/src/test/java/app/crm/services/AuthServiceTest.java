@@ -88,6 +88,7 @@ class AuthServiceTest {
         service = new AuthService(authenticationManager, jwtService, userRepository, workspaceRepository,
                 sessionRepository, roleRepository, userRoleRepository, event -> { }, passwordEncoder, mfaService, emailService,
                 new AttemptGuard(), rbacService, moduleService, userPreferenceRepository);
+        ReflectionTestUtils.setField(service, "appName", "Test CRM");
     }
 
     // principal e' null quando la richiesta arriva autenticata via X-Api-Key invece che JWT
