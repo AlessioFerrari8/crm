@@ -8,6 +8,7 @@ import app.crm.exceptions.NotFoundException;
 import app.crm.repositories.*;
 import app.crm.security.Actor;
 import app.crm.security.ActorType;
+import app.crm.services.WriteOrigin;
 import app.crm.services.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -88,7 +89,7 @@ public class PortalService {
         RecordStatus.write(r, "open");
         recordRepository.save(r);
         auditService.log(actor(p), "portal.ticket", "ticket", r.getId().toString(), null, ip);
-        events.publishEvent(new RecordCreatedEvent("ticket", r));
+        events.publishEvent(new RecordCreatedEvent("ticket", r, WriteOrigin.PORTAL, true, 0));
         return ticketView(r);
     }
 

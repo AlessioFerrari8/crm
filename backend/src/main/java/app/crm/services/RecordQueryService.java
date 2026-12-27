@@ -77,7 +77,7 @@ public class RecordQueryService {
     }
 
     // esiste un altro record (non cancellato) dello stesso tipo con lo stesso valore per il
-    // campo? Enforcement di FieldDef.isUnique (RecordsService). Confronto testuale su data->>key:
+    // campo? Enforcement di FieldDef.isUnique (RecordWriter). Confronto testuale su data->>key:
     // esatto per i tipi su cui "unico" ha senso (TEXT/EMAIL/VARCHAR/PHONE/...); anche la chiave
     // viaggia come parametro JDBC, zero testo non validato nella SQL.
     public boolean hasDuplicateValue(UUID objectTypeId, String fieldKey, String value, UUID excludeId) {

@@ -1,8 +1,8 @@
 package app.crm.events;
 
 import app.crm.entities.Record;
+import app.crm.services.WriteOrigin;
 
-// equivalente di EventEmitter2.emit('record.created', ...) nell'originale; nessun listener
-// ancora (il workflow engine, Fase 5, sottoscriverà questi eventi)
-public record RecordCreatedEvent(String objectKey, Record record) {
+// workflows: false se chi ha scritto non vuole far partire automazioni. depth: quante automazioni in catena hanno portato qui
+public record RecordCreatedEvent(String objectKey, Record record, WriteOrigin origin, boolean workflows, int depth) {
 }

@@ -89,6 +89,17 @@ public class RecordValidator {
         return RecordStatus.field(fields).map(f -> data.get(f.getKey())).map(String::valueOf).orElse(null);
     }
 
+    // lo stesso valore, anche scritto in un altro modo: "1.234,56" e 1234.56, un campo vuoto e uno che non c'è
+    boolean sameValue(FieldDef f, Object stored, Object valid) {
+        if (isEmpty(stored) || isEmpty(valid)) return isEmpty(stored) && isEmpty(valid);
+        if (ConditionEvaluator.sameValue(stored, valid)) return true;
+        try {
+            return ConditionEvaluator.sameValue(coerce(f, stored), valid);
+        } catch (RecordValidationException e) {
+            return false;
+        }
+    }
+
     private boolean isEmpty(Object v) {
         return v == null || (v instanceof String s && s.isEmpty());
     }

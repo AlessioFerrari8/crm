@@ -77,7 +77,7 @@ public class PublicFormService {
         recordRepository.save(record);
 
         // i workflow (es. "Benvenuto nuovo lead") devono scattare come per una creazione normale
-        events.publishEvent(new RecordCreatedEvent(key, record));
+        events.publishEvent(new RecordCreatedEvent(key, record, WriteOrigin.FORM, true, 0));
         log.info("Form pubblico '{}': creato record {}", key, record.getId());
         return Map.of("ok", true);
     }

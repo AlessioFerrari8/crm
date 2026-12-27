@@ -14,4 +14,7 @@ public record Actor(
         List<UUID> roleIds
 ) {
     public static final String REQUEST_ATTRIBUTE = "actor";
+
+    // chi scrive quando non c'è nessuna persona. Da dove arriva la scrittura lo dice WriteOrigin
+    public static final Actor SYSTEM = new Actor(null, ActorType.SYSTEM, null, List.of());
 }

@@ -82,7 +82,7 @@ class WorkflowEngineTest {
         when(workflowRepository.findByIsActiveTrue()).thenReturn(List.of(matching, nonMatching));
         when(workflowRepository.findById(matching.getId())).thenReturn(Optional.of(matching));
 
-        engine.onCreated(new RecordCreatedEvent("lead", record(null, Map.of())));
+        engine.onCreated(new RecordCreatedEvent("lead", record(null, Map.of()), WriteOrigin.USER, true, 0));
 
         verify(workflowRepository, times(1)).findById(matching.getId());
         verify(workflowRepository, never()).findById(nonMatching.getId());
@@ -93,7 +93,7 @@ class WorkflowEngineTest {
         Workflow scheduled = workflow(Map.of("type", "schedule", "cron", "0 6 * * *"), null);
         when(workflowRepository.findByIsActiveTrue()).thenReturn(List.of(scheduled));
 
-        engine.onCreated(new RecordCreatedEvent("invoice", record(null, Map.of())));
+        engine.onCreated(new RecordCreatedEvent("invoice", record(null, Map.of()), WriteOrigin.USER, true, 0));
 
         verify(workflowRepository, never()).findById(any());
     }
@@ -105,7 +105,7 @@ class WorkflowEngineTest {
         when(workflowRepository.findById(wf.getId())).thenReturn(Optional.of(wf));
 
         Record after = record("new", Map.of("source", "referral"));
-        engine.onUpdated(new RecordUpdatedEvent("lead", after, Map.of("source", "web"), "new"));
+        engine.onUpdated(new RecordUpdatedEvent("lead", after, Map.of("source", "web"), "new", WriteOrigin.USER, true, 0));
 
         verify(workflowRepository, times(1)).findById(wf.getId());
     }
@@ -117,7 +117,7 @@ class WorkflowEngineTest {
         when(workflowRepository.findById(wf.getId())).thenReturn(Optional.of(wf));
 
         Record after = record("qualified", Map.of("source", "web"));
-        engine.onUpdated(new RecordUpdatedEvent("lead", after, Map.of("source", "web"), "new"));
+        engine.onUpdated(new RecordUpdatedEvent("lead", after, Map.of("source", "web"), "new", WriteOrigin.USER, true, 0));
 
         verify(workflowRepository, times(1)).findById(wf.getId());
     }
@@ -128,7 +128,7 @@ class WorkflowEngineTest {
         when(workflowRepository.findByIsActiveTrue()).thenReturn(List.of(wf));
 
         Record after = record("new", Map.of("source", "web"));
-        engine.onUpdated(new RecordUpdatedEvent("lead", after, Map.of("source", "web"), "new"));
+        engine.onUpdated(new RecordUpdatedEvent("lead", after, Map.of("source", "web"), "new", WriteOrigin.USER, true, 0));
 
         verify(workflowRepository, never()).findById(any());
     }
@@ -193,7 +193,7 @@ class WorkflowEngineTest {
         when(workflowRepository.findByIsActiveTrue()).thenReturn(List.of(wf));
 
         Record after = record("new", Map.of("amount", new java.math.BigDecimal("500.00")));
-        engine.onUpdated(new RecordUpdatedEvent("deal", after, Map.of("amount", 500.0), "new"));
+        engine.onUpdated(new RecordUpdatedEvent("deal", after, Map.of("amount", 500.0), "new", WriteOrigin.USER, true, 0));
 
         verify(workflowRepository, never()).findById(any());
     }

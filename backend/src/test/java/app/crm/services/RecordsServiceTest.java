@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.List;
@@ -76,10 +77,12 @@ class RecordsServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new RecordsService(objectTypeRepository, recordRepository, recordLinkRepository,
-                new RecordValidator(), recordQueryService, rbacService, auditService, events,
-                documentNumberService, relationTitleService, documentLockGuard,
-                new RecordAccessService(recordRepository, rbacService), objectTypeViews);
+        RecordAccessService recordAccess = new RecordAccessService(recordRepository, rbacService);
+        RecordWriter writer = new RecordWriter(recordRepository, recordLinkRepository, new RecordValidator(), recordQueryService,
+                auditService, events, documentNumberService, documentLockGuard, recordAccess,
+                new StaticListableBeanFactory().getBeanProvider(RecordHook.class));
+        service = new RecordsService(objectTypeRepository, recordRepository, recordLinkRepository, recordQueryService,
+                rbacService, relationTitleService, writer, recordAccess, objectTypeViews);
         objectType = new ObjectType();
         objectType.setId(UUID.randomUUID());
         objectType.setKey("lead");
@@ -269,17 +272,17 @@ class RecordsServiceTest {
         existing.setData(Map.of("email", "a@b.it"));
         when(rbacService.resolve(any(), any(), any())).thenReturn(new RbacService.Resolution(true, PermScope.ALL));
         when(recordRepository.findByIdAndIsDeletedFalse(existing.getId())).thenReturn(Optional.of(existing));
-        // il check di duplicato deve escludere il record stesso: risalvare lo stesso valore e' lecito
-        when(recordQueryService.hasDuplicateValue(objectType.getId(), "email", "a@b.it", existing.getId()))
+        // il check di duplicato deve escludere il record stesso: altrimenti chi viene salvato due volte si troverebbe da solo
+        when(recordQueryService.hasDuplicateValue(objectType.getId(), "email", "A@b.it", existing.getId()))
                 .thenReturn(false);
 
         UpsertRecordDto dto = new UpsertRecordDto();
-        dto.setData(Map.of("email", "a@b.it"));
+        dto.setData(Map.of("email", "A@b.it"));
 
         Record updated = service.update(actor(actorId), "lead", existing.getId(), dto, null);
 
-        assertEquals("a@b.it", updated.getData().get("email"));
-        verify(recordQueryService).hasDuplicateValue(objectType.getId(), "email", "a@b.it", existing.getId());
+        assertEquals("A@b.it", updated.getData().get("email"));
+        verify(recordQueryService).hasDuplicateValue(objectType.getId(), "email", "A@b.it", existing.getId());
     }
 
     // --- B1: i campi RELATION devono allineare record_link al valore corrente del campo ---
@@ -318,9 +321,6 @@ class RecordsServiceTest {
         objectType.setFields(List.of(relationField("company")));
         when(rbacService.resolve(any(), any(), any())).thenReturn(new RbacService.Resolution(true, PermScope.ALL));
         when(recordRepository.findByIdAndIsDeletedFalse(targetId)).thenReturn(Optional.of(target(targetId)));
-        when(recordLinkRepository.findBySource_Id(any())).thenReturn(List.of());
-        when(recordLinkRepository.findBySource_IdAndTarget_IdAndRelationKey(any(), any(), any()))
-                .thenReturn(Optional.empty());
 
         UpsertRecordDto dto = new UpsertRecordDto();
         dto.setData(Map.of("company", targetId.toString()));
@@ -349,9 +349,7 @@ class RecordsServiceTest {
         when(rbacService.resolve(any(), any(), any())).thenReturn(new RbacService.Resolution(true, PermScope.ALL));
         when(recordRepository.findByIdAndIsDeletedFalse(existing.getId())).thenReturn(Optional.of(existing));
         when(recordRepository.findByIdAndIsDeletedFalse(newTargetId)).thenReturn(Optional.of(target(newTargetId)));
-        when(recordLinkRepository.findBySource_Id(existing.getId())).thenReturn(List.of(oldLink));
-        when(recordLinkRepository.findBySource_IdAndTarget_IdAndRelationKey(any(), any(), any()))
-                .thenReturn(Optional.empty());
+        when(recordLinkRepository.findBySource_IdIn(List.of(existing.getId()))).thenReturn(List.of(oldLink));
 
         UpsertRecordDto dto = new UpsertRecordDto();
         dto.setData(Map.of("company", newTargetId.toString()));
@@ -376,7 +374,7 @@ class RecordsServiceTest {
 
         when(rbacService.resolve(any(), any(), any())).thenReturn(new RbacService.Resolution(true, PermScope.ALL));
         when(recordRepository.findByIdAndIsDeletedFalse(existing.getId())).thenReturn(Optional.of(existing));
-        when(recordLinkRepository.findBySource_Id(existing.getId())).thenReturn(List.of(oldLink));
+        when(recordLinkRepository.findBySource_IdIn(List.of(existing.getId()))).thenReturn(List.of(oldLink));
 
         // il validator scarta i valori vuoti, quindi la chiave sparisce da data e il campo e' svuotato
         UpsertRecordDto dto = new UpsertRecordDto();

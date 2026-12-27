@@ -137,7 +137,7 @@ public class QuoteAcceptService {
         RecordStatus.write(q, "accepted");
         recordRepository.save(q);
         // lo stesso evento di RecordsService.update: è quello che fa scattare i workflow su field.changed
-        events.publishEvent(new RecordUpdatedEvent("quote", q, before, beforeStatus));
+        events.publishEvent(new RecordUpdatedEvent("quote", q, before, beforeStatus, WriteOrigin.PORTAL, true, 0));
     }
 
     // 404 per tutto: token sbagliato, firma sbagliata, record inesistente. Un 403 confermerebbe che esiste
