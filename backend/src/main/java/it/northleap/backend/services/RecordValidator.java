@@ -32,10 +32,16 @@ public class RecordValidator {
     private static final List<String> TITLE_KEYS = List.of("title", "name", "subject", "number");
 
     public Map<String, Object> validate(List<FieldDef> fields, Map<String, Object> rawData) {
+        return validate(fields, rawData, true);
+    }
+
+    // il valore predefinito è per i record nuovi. Su uno che c'è già riempirebbe campi lasciati vuoti apposta: una fattura
+    // senza stato diventava una bozza, e usciva dal fatturato, a chi aggiungeva una nota
+    public Map<String, Object> validate(List<FieldDef> fields, Map<String, Object> rawData, boolean creating) {
         Map<String, Object> out = new LinkedHashMap<>();
         for (FieldDef f : fields) {
             Object v = rawData.get(f.getKey());
-            if (isEmpty(v) && f.getDefaultValue() != null) {
+            if (isEmpty(v) && f.getDefaultValue() != null && (creating || f.isRequired())) {
                 v = f.getDefaultValue();
             }
             if (isEmpty(v)) {
@@ -107,10 +113,12 @@ public class RecordValidator {
         };
     }
 
-    // l'importo come lo scrive una persona ("1.234,56", "€ 90") o un programma (1234.56), sempre a due decimali. Mai
-    // double: 0.1 + 0.2 non fa 0.3, e una fattura lo stampa
+    // l'importo come lo scrive una persona ("1.234,56", "€ 90") o un programma (1234.56), con almeno due decimali. Fino
+    // a quattro come nelle righe dei documenti: una vite costa 0,0125. Mai double: 0.1 + 0.2 non fa 0.3, e una fattura lo
+    // stampa
     private BigDecimal money(FieldDef f, Object v) {
-        return bounded(f, parseNumber(f, v, true)).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal n = bounded(f, parseNumber(f, v, true)).setScale(4, RoundingMode.HALF_UP).stripTrailingZeros();
+        return n.scale() < 2 ? n.setScale(2) : n;
     }
 
     private Double num(FieldDef f, Object v) {

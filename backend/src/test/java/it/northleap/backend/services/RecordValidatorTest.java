@@ -254,11 +254,23 @@ class RecordValidatorTest {
     }
 
     @Test
+    void theDefaultIsForNewRecordsOnly() {
+        FieldDef status = field("status", FieldType.TEXT);
+        status.setDefaultValue("draft");
+        FieldDef type = field("type", FieldType.TEXT);
+        type.setDefaultValue("private");
+        type.setRequired(true);
+
+        assertEquals(Map.of("status", "draft", "type", "private"), validator.validate(List.of(status, type), Map.of()));
+        assertEquals(Map.of("type", "private"), validator.validate(List.of(status, type), Map.of(), false));
+    }
+
+    @Test
     void moneyIsReadHoweverItIsWritten() {
         FieldDef f = field("amount", FieldType.CURRENCY);
         Map<Object, String> cases = Map.ofEntries(
                 Map.entry("1.234,56", "1234.56"), Map.entry("1,234.56", "1234.56"), Map.entry("1234,5", "1234.50"),
-                Map.entry("1.234", "1234.00"), Map.entry("1.234.567", "1234567.00"), Map.entry("0.125", "0.13"),
+                Map.entry("1.234", "1234.00"), Map.entry("1.234.567", "1234567.00"), Map.entry("0.125", "0.125"), Map.entry(0.0125, "0.0125"), Map.entry(0.00125, "0.0013"),
                 Map.entry("€ 90", "90.00"), Map.entry("1 234,56 €", "1234.56"), Map.entry("-1.234,56", "-1234.56"),
                 Map.entry(1234.56, "1234.56"), Map.entry(0.1 + 0.2, "0.30"), Map.entry(1000, "1000.00"));
 
