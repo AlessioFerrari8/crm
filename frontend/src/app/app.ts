@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 
+import { BottomBar } from './components/bottom-bar/bottom-bar';
 import { CommandPalette } from './components/command-palette/command-palette';
 import { QuickCreate } from './components/quick-create/quick-create';
 import { ShortcutHelp } from './components/shortcut-help/shortcut-help';
@@ -21,7 +22,7 @@ import { I18nService } from './services/i18n';
 // login/onboarding (non autenticato) rendono solo il router-outlet, senza sidebar
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, Topbar, Sidebar, CommandPalette, ShortcutHelp, QuickCreate, UiToasts, UiConfirmDialog, LucideAngularModule],
+  imports: [RouterOutlet, Topbar, Sidebar, BottomBar, CommandPalette, ShortcutHelp, QuickCreate, UiToasts, UiConfirmDialog, LucideAngularModule],
   templateUrl: './app.html'
 })
 export class App {

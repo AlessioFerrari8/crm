@@ -36,7 +36,7 @@ const LIST_WIDTH = 224;
     @if (open()) {
       <ul role="menu" [attr.aria-label]="label()"
            class="menu flex-nowrap absolute z-30 w-56 max-h-[70vh] overflow-y-auto bg-base-100 border border-base-300 rounded-sm shadow p-1 text-base-content"
-          [class.right-0]="alignRight()" [class.mt-1]="!up()" [class.mb-1]="up()" [class.bottom-full]="up()">
+          [class.right-0]="alignRight() && !center()" [class.left-1/2]="center()" [class.-translate-x-1/2]="center()" [class.mt-1]="!up()" [class.mb-1]="up()" [class.bottom-full]="up()">
         @for (item of items(); track $index) {
           @if (item.heading) {
             <li role="presentation" class="menu-title px-3 pt-2 pb-1 text-xs font-medium">{{ item.heading }}</li>
@@ -70,6 +70,8 @@ export class UiMenu {
   readonly chevron = input(true);
   // l'elenco si apre verso l'alto: per i pulsanti in fondo allo schermo
   readonly up = input(false);
+  // al centro del pulsante invece che a filo: per la barra del telefono
+  readonly center = input(false);
   readonly triggerClass = input('btn btn-ghost rounded-sm');
 
   protected readonly ChevronIcon = ChevronDown;

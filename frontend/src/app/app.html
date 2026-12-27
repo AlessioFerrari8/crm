@@ -4,7 +4,8 @@
 
     <div class="drawer-content flex flex-col min-w-0">
       <app-topbar />
-      <main class="flex-1 p-4 lg:p-6">
+      <!-- in fondo lo spazio della barra del telefono -->
+      <main class="flex-1 p-4 pb-24 lg:p-6">
         <router-outlet />
       </main>
     </div>
@@ -12,6 +13,7 @@
     <app-sidebar />
   </div>
   <app-command-palette />
+  <app-bottom-bar />
   <app-shortcut-help />
   <app-quick-create />
 } @else {

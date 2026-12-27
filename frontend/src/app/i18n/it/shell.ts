@@ -120,4 +120,7 @@ export const shellIt = {
   'help.menu': 'Mostra o nascondi il menu',
 
   'palette.all': 'Tutti i risultati per «{q}»',
+
+  'bottom.aria': 'Barra rapida',
+  'bottom.new': 'Nuovo',
 };

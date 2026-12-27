@@ -120,4 +120,7 @@ export const shellEn = {
   'help.menu': 'Show or hide the menu',
 
   'palette.all': 'All results for "{q}"',
+
+  'bottom.aria': 'Quick bar',
+  'bottom.new': 'New',
 };
