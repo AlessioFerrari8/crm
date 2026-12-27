@@ -4,7 +4,6 @@ import app.crm.entities.CampaignRecipient;
 import app.crm.entities.RecipientStatus;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -39,10 +38,4 @@ public interface CampaignRecipientRepository extends JpaRepository<CampaignRecip
             """)
     List<CampaignRecipient> findOwned(@Param("campaignId") UUID campaignId, @Param("statuses") List<RecipientStatus> statuses,
                                       @Param("ownerId") UUID ownerId, Pageable page);
-
-    // GDPR 8.4: il contatto sparisce, la riga resta per le statistiche ma non dice più chi era
-    @Modifying
-    @Query("update CampaignRecipient r set r.email = null, r.token = null, r.recordId = null where r.recordId = :recordId")
-    int anonymize(@Param("recordId") UUID recordId);
-
 }
