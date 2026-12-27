@@ -29,6 +29,7 @@ export interface NavItem {
 // dei record non stanno qui, arrivano dai tipi
 export const NAV_ITEMS: NavItem[] = [
   { id: 'home', labelKey: 'nav.home', icon: 'layout-dashboard', route: '/', group: 'today', order: 0 },
+  { id: 'customers', labelKey: 'nav.customers', icon: 'users', route: '/customers', group: 'customers', order: 5, resource: ['company', 'contact'] },
   { id: 'reports', labelKey: 'nav.reports', icon: 'chart-column', route: '/reports', group: 'other', order: 20, resource: 'chart' },
   { id: 'e-invoices', labelKey: 'nav.einvoices', icon: 'file-code', route: '/e-invoices', group: 'money', order: 30, resource: 'invoice' },
   { id: 'campaigns', labelKey: 'nav.campaigns', icon: 'megaphone', route: '/campaigns', group: 'other', order: 40, resource: 'campaign' },

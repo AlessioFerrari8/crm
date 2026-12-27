@@ -13,7 +13,6 @@ export const recordsIt = {
   'list.viewTable': 'Tabella',
   'list.viewBoard': 'Board',
   'list.viewCalendar': 'Calendario',
-  'list.new': '+ Nuovo',
   'list.searchPlaceholder': 'Cerca in {plural}…',
   'list.searchFallback': 'record',
   'list.clearFilters': 'Azzera filtri',
@@ -25,7 +24,6 @@ export const recordsIt = {
   'list.bulkApply': 'Applica',
   'list.bulkDelete': 'Elimina',
   'list.clearSelection': 'Deseleziona',
-  'list.empty': 'Nessun record. Creane uno con "+ Nuovo".',
   'list.prev': '← Prec',
   'list.page': 'Pagina {p} di {tot}',
   'list.next': 'Succ →',
@@ -137,6 +135,7 @@ export const recordsIt = {
 
   'board.staleTitle': 'Fermo da {n} giorni',
   'board.stale': 'fermo da {n} giorni',
+  'board.noStatus': 'Senza stato',
   'board.emptyColumn': 'Nessun record',
 
   'rcal.onField': 'su "{field}"',
@@ -205,4 +204,14 @@ export const recordsIt = {
   'fieldType.LOOKUP': 'Lookup',
   'fieldType.USER': 'Utente',
   'fieldType.STATUS': 'Stato',
+
+  'detail.showEmpty': 'Mostra campi vuoti ({n})',
+  'detail.hideEmpty': 'Nascondi campi vuoti',
+  'detail.notFoundText': 'Forse è stato eliminato, o non hai il permesso di vederlo.',
+  'detail.fileVisible': 'Visibile al cliente',
+  'list.noMatch': 'Nessun risultato con questa ricerca o questi filtri.',
+  'list.emptyTitle': '{what}: ancora niente qui',
+  'list.emptyText': 'Quello che crei compare in questo elenco.',
+  'list.createFirst': 'Crea {what}',
+  'list.newOne': '+ {what}',
 };

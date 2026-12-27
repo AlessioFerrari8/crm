@@ -2,12 +2,12 @@ import { ObjectType } from '../models/object-type';
 import { TranslationKey } from '../services/i18n';
 import { IconName } from './object-icons';
 
-// quello che il pulsante "+" mette a disposizione delle sue voci
+// quello che il pulsante "+ Nuovo" mette a disposizione delle sue voci
 export interface QuickCreateContext {
   // il tipo, se è acceso e chi guarda può crearne; altrimenti null
   type(key: string): ObjectType | null;
-  // mostra nella finestra i campi obbligatori di quel tipo
-  openForm(key: string): void;
+  // apre il modulo breve: una voce di QUICK_FORMS, o la chiave di un tipo
+  openForm(form: string): void;
 }
 
 export interface QuickCreateEntry {
@@ -16,28 +16,55 @@ export interface QuickCreateEntry {
   labelKey?: TranslationKey;
   type?: string;
   icon: IconName;
-  shortcut?: string;
   // letto dentro un computed
   when(ctx: QuickCreateContext): boolean;
-  // Può chiamare inject(). Se non usa openForm la finestra si chiude
+  // Può chiamare inject()
   open(ctx: QuickCreateContext): void;
 }
 
-// voce che apre i campi obbligatori di un tipo
-function form(key: string, icon: IconName): QuickCreateEntry {
-  return { id: key, type: key, icon, when: (ctx) => ctx.type(key) !== null, open: (ctx) => ctx.openForm(key) };
+// I campi che contano quando si crea in fretta. Gli altri si aprono con "Tutti i campi"
+export interface QuickForm {
+  type: string;
+  titleKey: TranslationKey;
+  fields: string[];
+  // valori fissi
+  preset?: Record<string, unknown>;
+  // chiede il cliente, azienda o privato
+  customer?: boolean;
+  // chiede una nota, che finisce fra le note del record
+  note?: boolean;
 }
 
-// Le voci del pulsante "+", nell'ordine in cui si vedono
+export const QUICK_FORMS: Record<string, QuickForm> = {
+  company: { type: 'company', titleKey: 'quick.newCompany', fields: ['name', 'vat', 'phone', 'email', 'city'] },
+  private: { type: 'contact', titleKey: 'quick.newPrivate', fields: ['firstName', 'lastName', 'phone', 'email', 'city'], preset: { type: 'private' }, note: true },
+  contact: { type: 'contact', titleKey: 'quick.newContact', fields: ['firstName', 'lastName', 'company', 'role', 'phone', 'email'], preset: { type: 'company' } },
+  quote: { type: 'quote', titleKey: 'quick.newQuote', fields: ['subject', 'validUntil'], customer: true },
+  invoice: { type: 'invoice', titleKey: 'quick.newInvoice', fields: ['issueDate', 'dueDate'], customer: true },
+  task: { type: 'task', titleKey: 'quick.newTask', fields: ['title', 'dueDate', 'assignee'], customer: true },
+  calendar_event: { type: 'calendar_event', titleKey: 'quick.newEvent', fields: ['title', 'start', 'end', 'location'], customer: true }
+};
+
+// voce che apre un modulo breve
+function form(id: string, labelKey: TranslationKey, icon: IconName): QuickCreateEntry {
+  return { id, labelKey, icon, when: (ctx) => ctx.type(QUICK_FORMS[id].type) !== null, open: (ctx) => ctx.openForm(id) };
+}
+
+// Le voci del pulsante "+ Nuovo", nell'ordine in cui si vedono. Gli altri tipi stanno sotto "Altro tipo..."
 export const QUICK_CREATE: QuickCreateEntry[] = [
-  form('lead', 'filter'),
-  form('company', 'building'),
-  form('ticket', 'life-buoy'),
-  form('calendar_event', 'calendar'),
-  form('contact', 'user'),
-  form('opportunity', 'trending-up'),
-  form('project', 'folder-kanban'),
-  form('task', 'check-square'),
+  {
+    // azienda o privato lo chiede la finestra
+    id: 'customer',
+    labelKey: 'quick.customer',
+    icon: 'users',
+    when: (ctx) => ctx.type('company') !== null || ctx.type('contact') !== null,
+    open: (ctx) => ctx.openForm('customer')
+  },
+  form('contact', 'quick.contact', 'user'),
+  form('quote', 'quick.quote', 'file-text'),
+  form('invoice', 'quick.invoice', 'receipt'),
+  form('task', 'quick.task', 'check-square'),
+  form('calendar_event', 'quick.event', 'calendar'),
 
   // lane: guscio
 

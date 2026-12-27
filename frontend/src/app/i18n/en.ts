@@ -15,6 +15,7 @@ import { preferencesEn } from './en/preferences';
 import { publicEn } from './en/public';
 
 // lane: guscio
+import { customersEn } from './en/customers';
 
 // lane: oggi
 import { todayEn } from './en/today';
@@ -79,6 +80,7 @@ export const en = {
   ...publicEn,
 
   // lane: guscio
+  ...customersEn,
 
   // lane: oggi
   ...todayEn,

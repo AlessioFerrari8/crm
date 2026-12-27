@@ -8,5 +8,7 @@ export interface FileObject {
   path: string;
   uploadedBy: string | null;
   recordId: string | null;
+  // si vede nell'area clienti
+  customerVisible?: boolean;
   createdAt: string;
 }

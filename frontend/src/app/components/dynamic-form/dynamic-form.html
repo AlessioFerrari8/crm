@@ -1,19 +1,22 @@
-<form [formGroup]="form" (ngSubmit)="submit()" class="space-y-5">
+<form [formGroup]="form" (ngSubmit)="submit()" [class.space-y-5]="!compact()" (keydown.escape)="onEscape($event)">
   @for (section of sections(); track section.name) {
     <fieldset class="space-y-3">
-      @if (sections().length > 1 || section.name !== 'Generale') {
-        <legend class="text-sm font-semibold text-base-content/50 uppercase tracking-wide">{{ section.name }}</legend>
+      @if (!compact() && (sections().length > 1 || section.name !== 'Generale')) {
+        <legend class="text-sm font-semibold text-base-content/70">{{ section.name }}</legend>
       }
 
       @for (rf of section.fields; track rf.def.id) {
-        <div>
-          <ui-label [required]="rf.def.required">{{ labelOf(rf.def) }}</ui-label>
+        <div (focusout)="lookForSimilar(rf.def)">
+          @if (!compact()) {
+            <ui-label [required]="rf.def.required">{{ labelOf(rf.def) }}</ui-label>
+          }
 
           @switch (rf.kind) {
             @case ('textarea') {
               <textarea
                 [formControlName]="rf.def.key"
                 class="textarea rounded-sm w-full"
+                [attr.aria-label]="labelOf(rf.def)"
                 [placeholder]="rf.def.placeholder ?? ''"
                 rows="3"
               ></textarea>
@@ -22,7 +25,7 @@
               <input type="checkbox" [formControlName]="rf.def.key" class="toggle toggle-primary" />
             }
             @case ('select') {
-              <select [formControlName]="rf.def.key" class="select rounded-sm w-full">
+              <select [formControlName]="rf.def.key" class="select rounded-sm w-full" [class.select-sm]="compact()" [attr.aria-label]="labelOf(rf.def)">
                 <option value="">—</option>
                 @for (opt of optionsOf(rf.def); track opt.value) {
                   <option [value]="opt.value">{{ labelOf(opt) }}</option>
@@ -40,23 +43,46 @@
               <app-relation-input
                 [field]="rf.def"
                 [value]="form.get(rf.def.key)?.value"
-                (valueChange)="form.get(rf.def.key)?.setValue($event)"
+                (valueChange)="setValue(rf.def, $event)"
               />
+            }
+            @case ('user') {
+              <ui-user-picker [full]="true" [label]="labelOf(rf.def)" [value]="form.get(rf.def.key)?.value || null" [disabled]="rf.def.readonly"
+                              (valueChange)="setValue(rf.def, $event)" />
+            }
+            @case ('file') {
+              <app-file-input [label]="labelOf(rf.def)" [image]="rf.def.type === 'IMAGE'" [recordId]="recordId()" [value]="form.get(rf.def.key)?.value || null"
+                              (valueChange)="setValue(rf.def, $event)" />
             }
             @default {
               <input
                 [type]="rf.inputType"
                 [formControlName]="rf.def.key"
-                class="input rounded-sm w-full"
+                class="input rounded-sm w-full" [class.input-sm]="compact()"
                 [placeholder]="rf.def.placeholder ?? ''"
-                [min]="rf.def.min"
-                [max]="rf.def.max"
-                [step]="rf.def.step"
+                [attr.aria-label]="labelOf(rf.def)"
+                [attr.min]="rf.kind === 'number' ? rf.def.min : null"
+                [attr.max]="rf.kind === 'number' ? rf.def.max : null"
+                [attr.maxlength]="rf.kind === 'text' ? rf.def.max : null"
+                [step]="rf.kind === 'number' ? (rf.def.step ?? 'any') : null"
               />
             }
           }
 
-          @if (rf.def.description) {
+          @if (similar(); as found) {
+            @if (found.key === rf.def.key) {
+              @for (c of found.items; track c.id) {
+                <p class="mt-1 text-sm">
+                  {{ i18n.t('customers.already', { who: c.city ? c.title + ', ' + c.city : c.title }) }}
+                  <a [href]="'/o/' + c.objectKey + '/' + c.id" target="_blank" class="link ml-1">{{ i18n.t('customers.open') }}</a>
+                  @if (!recordId()) {
+                    <button type="button" class="link ml-1" (click)="useExisting.emit(c)">{{ i18n.t('customers.use') }}</button>
+                  }
+                </p>
+              }
+            }
+          }
+          @if (rf.def.description && !compact()) {
             <p class="text-xs text-base-content/50 mt-1">{{ rf.def.description }}</p>
           }
           @if (form.get(rf.def.key)?.touched && form.get(rf.def.key)?.invalid) {
@@ -67,10 +93,15 @@
     </fieldset>
   }
 
-  <div class="flex gap-2 justify-end pt-2">
+  <ng-content />
+
+  <div class="flex flex-wrap gap-2 justify-end" [class.pt-2]="!compact()" [class.mt-1]="compact()">
     @if (showCancel()) {
-      <ui-button type="button" variant="ghost" (click)="cancel.emit()">{{ i18n.t('common.cancel') }}</ui-button>
+      <ui-button type="button" variant="ghost" [small]="compact()" (click)="cancel.emit()">{{ i18n.t('common.cancel') }}</ui-button>
     }
-    <ui-button type="submit" variant="primary" [loading]="submitting()">{{ submitLabel() ?? i18n.t('form.submitDefault') }}</ui-button>
+    @if (secondLabel(); as label) {
+      <ui-button type="button" variant="ghost" [disabled]="submitting()" (click)="submit(true)">{{ label }}</ui-button>
+    }
+    <ui-button type="submit" variant="primary" [small]="compact()" [loading]="submitting()">{{ submitLabel() ?? i18n.t('form.submitDefault') }}</ui-button>
   </div>
 </form>

@@ -59,6 +59,7 @@ export const reportsIt = {
   'reports.addMetric': '+ metrica',
   'reports.metricCount': 'Numero',
 
+  'reports.new': '+ Nuovo report',
   'reports.savedList': 'Report salvati',
   'reports.tabTables': 'Tabelle',
 };

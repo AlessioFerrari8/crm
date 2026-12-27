@@ -16,11 +16,16 @@ export class FileService {
     return this.http.get<FileObject[]>(this.base, { params: { recordId } });
   }
 
-  upload(file: File, recordId: string): Observable<FileObject> {
+  upload(file: File, recordId: string | null): Observable<FileObject> {
     const form = new FormData();
     form.append('file', file);
-    form.append('recordId', recordId);
+    if (recordId) form.append('recordId', recordId);
     return this.http.post<FileObject>(this.base, form);
+  }
+
+  // condivide l'allegato nell'area clienti, o lo ritira
+  setCustomerVisible(id: string, customerVisible: boolean): Observable<FileObject> {
+    return this.http.patch<FileObject>(`${this.base}/${id}`, { customerVisible });
   }
 
   downloadUrl(id: string): string {

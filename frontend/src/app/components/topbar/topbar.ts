@@ -1,15 +1,17 @@
-import { Component, DestroyRef, computed, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Bell, LucideAngularModule, Menu, Search } from 'lucide-angular';
 import { switchMap, timer } from 'rxjs';
 
+import { Shortcuts } from '../../core/shortcuts';
+import { QuickCreateService } from '../../services/quick-create.service';
 import { Shell } from '../../core/shell';
 import { NotificationService } from '../../services/notification.service';
 import { UserPreferenceService } from '../../services/user-preference.service';
 import { I18nService } from '../../services/i18n';
 import { Workspace } from '../../services/workspace';
-import { QuickCreate } from '../quick-create/quick-create';
+import { UiMenu } from '../ui/menu';
 import { TimeTracker } from '../time-tracker/time-tracker';
 
 const NOTIFICATION_POLL_MS = 300_000;
@@ -21,7 +23,7 @@ const NOTIFICATION_POLL_MS = 300_000;
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [LucideAngularModule, QuickCreate, TimeTracker],
+  imports: [LucideAngularModule, UiMenu, TimeTracker],
   templateUrl: './topbar.html',
   styles: ':host { display: contents; }'
 })
@@ -34,6 +36,8 @@ export class Topbar {
   // servizio per la lingua
   readonly i18n = inject(I18nService);
   protected readonly shell = inject(Shell);
+  protected readonly quick = inject(QuickCreateService);
+  private readonly newMenu = viewChild<UiMenu>('newMenu');
   private readonly workspace = inject(Workspace);
 
   protected readonly notifications = this.notificationService.items;
@@ -49,6 +53,7 @@ export class Topbar {
   });
 
   constructor() {
+    this.destroyRef.onDestroy(inject(Shortcuts).add({ keys: 'n', labelKey: 'help.new', run: () => this.newMenu()?.show() }));
     this.workspace.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     timer(0, NOTIFICATION_POLL_MS)
       .pipe(

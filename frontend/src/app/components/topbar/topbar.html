@@ -47,6 +47,9 @@
 
     <button type="button" class="btn btn-ghost btn-sm rounded-sm max-lg:hidden" [title]="i18n.t('help.title')" [attr.aria-label]="i18n.t('help.title')"
             (click)="shell.help.set(true)">?</button>
-    <app-quick-create class="max-lg:hidden ml-2" />
+    @if (quick.items().length > 0) {
+      <ui-menu #newMenu class="max-lg:hidden ml-2" [label]="i18n.t('quick.button')" [items]="quick.items()" [chevron]="false"
+               triggerClass="btn btn-primary btn-sm rounded-sm" />
+    }
   </div>
 </header>

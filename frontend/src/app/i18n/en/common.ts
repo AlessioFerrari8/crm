@@ -86,6 +86,7 @@ export const commonEn = {
   'error.generic': 'The operation failed',
   'error.passwordTooWeak': 'The password does not meet all the requirements',
   'error.inviteInvalid': 'Invite not valid or expired',
+  'error.quoteSuperseded': 'This quote has been replaced by a newer revision: edit and send that one instead.',
   'error.emailTaken': 'This email is already registered',
   'error.currentPasswordInvalid': 'The current password is not correct',
 
@@ -106,5 +107,6 @@ export const commonEn = {
 
   'relation.removeAria': 'Remove',
   'relation.searchPlaceholder': 'Search…',
+  'relation.create': 'Create "{text}"',
   'relation.noTarget': 'No target configured',
 };

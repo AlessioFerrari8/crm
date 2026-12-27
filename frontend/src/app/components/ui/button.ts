@@ -14,7 +14,7 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
   selector: 'ui-button',
   standalone: true,
   template: `
-    <button [type]="type()" class="btn rounded-sm {{ VARIANT_CLASS[variant()] }}" [disabled]="disabled() || loading()">
+    <button [type]="type()" class="btn rounded-sm {{ VARIANT_CLASS[variant()] }}" [class.btn-sm]="small()" [disabled]="disabled() || loading()">
       @if (loading()) {
         <span class="loading loading-spinner loading-sm"></span>
       }
@@ -27,6 +27,7 @@ export class UiButton {
   readonly type = input<ButtonType>('button');
   readonly disabled = input(false);
   readonly loading = input(false);
+  readonly small = input(false);
 
   protected readonly VARIANT_CLASS = VARIANT_CLASS;
 }

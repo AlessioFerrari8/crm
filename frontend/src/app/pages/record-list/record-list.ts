@@ -11,6 +11,7 @@ import {
   filter,
   map,
   of,
+  shareReplay,
   startWith,
   switchMap,
   tap
@@ -19,6 +20,7 @@ import {
 import { Drawer } from '../../components/drawer/drawer';
 import { FilterBuilder } from '../../components/filter-builder/filter-builder';
 import { DynamicForm } from '../../components/dynamic-form/dynamic-form';
+import { UiEmpty } from '../../components/ui/empty';
 import { UiButton } from '../../components/ui/button';
 import { UiModal } from '../../components/ui/modal';
 import { UiSpinner } from '../../components/ui/spinner';
@@ -26,6 +28,7 @@ import { FilterGroup } from '../../models/filter';
 import { pageTitle } from '../../core/brand';
 import { FieldCell, fieldCell, formatFieldValue } from '../../core/field-format';
 import { FieldDef } from '../../models/object-type';
+import { PermissionService } from '../../core/permissions';
 import { RecordItem, SortSpec } from '../../models/record';
 import { RecordsService } from '../../services/records.service';
 import { SavedView, SavedViewService } from '../../services/saved-view.service';
@@ -74,7 +77,7 @@ function csvCell(value: string): string {
 @Component({
   selector: 'app-record-list',
   standalone: true,
-  imports: [Drawer, FilterBuilder, DynamicForm, UiButton, UiModal, UiSpinner, RecordBoard, RecordCalendar, RecordImport, LucideAngularModule],
+  imports: [UiEmpty, Drawer, FilterBuilder, DynamicForm, UiButton, UiModal, UiSpinner, RecordBoard, RecordCalendar, RecordImport, LucideAngularModule],
   templateUrl: './record-list.html'
 })
 export class RecordList {
@@ -82,8 +85,9 @@ export class RecordList {
   protected readonly labelOf = labelOf;
   protected readonly pluralOf = pluralOf;
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
+  protected readonly router = inject(Router);
   private readonly recordsService = inject(RecordsService);
+  private readonly permissions = inject(PermissionService);
   private readonly savedViewService = inject(SavedViewService);
   private readonly toasts = inject(ToastService);
   private readonly title = inject(Title);
@@ -127,6 +131,11 @@ export class RecordList {
   protected readonly bulkValue = signal('');
   protected readonly bulkPending: WritableSignal<boolean> = signal(false);
 
+  // vista salvata applicata
+  protected readonly activeView = signal<string | null>(null);
+
+  protected readonly canWrite = computed(() => this.permissions.can(this.objectKey(), 'write'));
+
   // status field -> abilita la board (le colonne). null se l'object type non ne ha uno
   protected readonly statusField = computed<FieldDef | null>(
     () => this.formFields().find((f) => f.type === 'STATUS' || f.key === 'status') ?? null
@@ -138,18 +147,6 @@ export class RecordList {
   );
 
   constructor() {
-    // Quando cambia il tipo, si ripristinano la vista e i filtri locali
-    effect(() => {
-      this.objectKey();
-      this.view.set('table');
-      // reset stato locale quando cambia il tipo di record
-      this.sort.set([]);
-      this.search.set('');
-      this.selected.set(new Set());
-      this.bulkField.set('');
-      this.bulkValue.set('');
-      this.activeView.set(null);
-    });
     // cambiando filtri/ricerca/ordinamento si riparte dalla prima pagina (l'eventuale doppia
     // emissione criteri+pagina viene annullata dallo switchMap dello stream dati)
     effect(() => {
@@ -209,7 +206,24 @@ export class RecordList {
   // trigger di ricarica (dopo una create) che si fonde con i cambi di rotta nello stream dati
   private readonly reload$ = new Subject<void>();
 
-  private readonly key$ = this.route.paramMap.pipe(map((p) => p.get('objectKey') ?? ''));
+  // l'elenco si azzera prima della richiesta: la prima di un altro tipo partirebbe con l'ordinamento e la pagina di quello di prima
+  private readonly key$ = this.route.paramMap.pipe(
+    map((p) => p.get('objectKey') ?? ''),
+    distinctUntilChanged(),
+    tap(() => this.startOver()),
+    shareReplay({ bufferSize: 1, refCount: true })
+  );
+
+  private startOver(): void {
+    this.view.set('table');
+    this.sort.set([]);
+    this.search.set('');
+    this.page.set(1);
+    this.selected.set(new Set());
+    this.bulkField.set('');
+    this.bulkValue.set('');
+    this.activeView.set(null);
+  }
 
   // la chiave di rotta esposta come signal (serve a openRecord/createRecord)
   protected readonly objectKey = toSignal(this.key$, { initialValue: '' });
@@ -479,7 +493,6 @@ export class RecordList {
   );
 
   // vista attiva (solo indicatore visivo: applicare filtri/sort a mano la "sgancia")
-  protected readonly activeView = signal<string | null>(null);
 
   protected applyView(v: SavedView): void {
     const c = v.config ?? {};
