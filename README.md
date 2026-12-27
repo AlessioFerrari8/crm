@@ -1,10 +1,10 @@
 <div align="center">
 
-# CRM
+# Bandolo
 
 [About](#about) · [How it works](#how-it-works) · [Installation](#installation) · [Tech Stack](#tech-stack)
 
-![Bandolo dashboard](docs/screenshots/dashboard.png)
+![Bandolo, the Today page](docs/screenshots/today.png)
 
 </div>
 
