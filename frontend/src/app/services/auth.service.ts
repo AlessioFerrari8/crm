@@ -1,5 +1,5 @@
 import { API_BASE_URL } from './../core/api-config';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, Service, WritableSignal, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, map, of, share, switchMap, tap } from 'rxjs';
 
@@ -34,8 +34,9 @@ export class AuthService {
         this._user.set(user);
         this._loading.set(false);
       }),
-      catchError(() => {
-        this._user.set(null);
+      catchError((error: unknown) => {
+        // chi era dentro resta dentro se il server non risponde o chiede di aspettare
+        if (error instanceof HttpErrorResponse && error.status === 401) this._user.set(null);
         this._loading.set(false);
         return of(null);
       })

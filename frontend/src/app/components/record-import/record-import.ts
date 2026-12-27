@@ -19,6 +19,14 @@ const MAX_ROWS = 500;
 // tipi calcolati dal backend: non ha senso importarli
 const COMPUTED_TYPES = new Set(['AUTONUMBER', 'FORMULA', 'ROLLUP']);
 
+// i totali di preventivi e fatture sono di sola lettura, ma alla creazione il server li accetta
+const DOCUMENT_TOTALS = new Set(['subtotal', 'vatTotal', 'total']);
+
+export function importTargets(objectKey: string, fields: FieldDef[]): FieldDef[] {
+  const document = objectKey === 'quote' || objectKey === 'invoice';
+  return fields.filter((f) => !COMPUTED_TYPES.has(f.type) && (!f.readonly || (document && DOCUMENT_TOTALS.has(f.key))));
+}
+
 // Import CSV nella record-list: scegli il file, mappi le colonne sui campi del tipo, importa
 // riga per riga (il RecordValidator backend coerce/valida ogni riga: gli errori tornano puntuali
 // nel riepilogo). Parser CSV interno (virgolette, ;/,/tab autodetect, BOM) — nessuna dipendenza.
@@ -60,9 +68,7 @@ export class RecordImport {
     });
   }
 
-  protected readonly eligibleFields = computed(() =>
-    this.fields().filter((f) => !COMPUTED_TYPES.has(f.type))
-  );
+  protected readonly eligibleFields = computed(() => importTargets(this.objectKey(), this.fields()));
 
   protected readonly mappedCount = computed(
     () => Object.values(this.mapping()).filter((v) => v).length

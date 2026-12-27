@@ -13,6 +13,7 @@ import { Shell } from './core/shell';
 import { AuthService } from './services/auth.service';
 import { PwaUpdateService } from './services/pwa-update.service';
 import { PwaInstallService } from './services/pwa-install.service';
+import { QuickCreateService } from './services/quick-create.service';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { Languages, LucideAngularModule } from 'lucide-angular';
@@ -28,6 +29,7 @@ import { I18nService } from './services/i18n';
 export class App {
   protected readonly i18n = inject(I18nService);
   protected readonly shell = inject(Shell);
+  protected readonly quick = inject(QuickCreateService);
   protected readonly Languages = Languages;
   private readonly authenticated = inject(AuthService).isAuthenticated;
   private readonly url = toSignal(

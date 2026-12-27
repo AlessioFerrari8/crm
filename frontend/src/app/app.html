@@ -15,7 +15,10 @@
   <app-command-palette />
   <app-bottom-bar />
   <app-shortcut-help />
-  <app-quick-create />
+  <!-- i moduli di creazione, e le librerie dei moduli, si scaricano la prima volta che servono -->
+  @defer (when quick.requests().length > 0 || quick.picking()) {
+    <app-quick-create />
+  }
 } @else {
   <button class="fixed top-3 right-3 z-50 p-2 cursor-pointer" (click)="i18n.toggle()" [attr.aria-label]="i18n.t('topbar.langAria')">
     <lucide-icon [img]="Languages" [size]="18" />
