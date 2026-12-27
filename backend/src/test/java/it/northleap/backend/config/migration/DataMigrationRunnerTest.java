@@ -1,6 +1,8 @@
 package it.northleap.backend.config.migration;
 
 import it.northleap.backend.AbstractIntegrationTest;
+import it.northleap.backend.entities.Workspace;
+import it.northleap.backend.repositories.WorkspaceRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +14,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -25,13 +28,15 @@ class DataMigrationRunnerTest extends AbstractIntegrationTest {
     }
 
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private InstallationState state;
+    @Autowired private WorkspaceRepository workspaces;
     @Autowired private PlatformTransactionManager transactions;
     @Autowired private List<DataMigration> migrations;
 
     private final List<String> done = new ArrayList<>();
 
     private DataMigrationRunner runner(DataMigration... list) {
-        return new DataMigrationRunner(List.of(list), jdbc, transactions);
+        return new DataMigrationRunner(List.of(list), jdbc, state, transactions);
     }
 
     private Migration migration(String key, Phase phase, int order) {
@@ -75,6 +80,22 @@ class DataMigrationRunnerTest extends AbstractIntegrationTest {
     void theSameKeyTwiceIsRefused() {
         assertThrows(IllegalStateException.class, () ->
                 runner(migration("test-a", Phase.BEFORE_SEED, 1), migration("test-a", Phase.AFTER_SEED, 1)));
+    }
+
+    @Test
+    void anEmptyDatabaseIsNotAnExistingInstallation() {
+        assertFalse(state.existing());
+        // letto all'avvio: chi configura il workspace dopo non lo cambia
+        Workspace workspace = new Workspace();
+        workspace.setName("test");
+        workspace.setOnboarded(true);
+        workspaces.save(workspace);
+        try {
+            assertFalse(state.existing());
+            assertTrue(new InstallationState(jdbc).existing());
+        } finally {
+            workspaces.delete(workspace);
+        }
     }
 
     // questo contesto è partito da un database vuoto: le migrazioni ci sono passate e hanno lasciato fare ai seeder

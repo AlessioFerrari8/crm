@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -83,6 +84,39 @@ class ObjectTypeSeederTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void aNewOptionGoesLastOnceAndKeepsTheUsersLabels() {
+        FieldDef status = field("quote", "status").orElseThrow();
+        List<Map<String, Object>> mine = new ArrayList<>(status.getOptions());
+        mine.set(0, Map.of("value", "draft", "label", "Da finire"));
+        status.setOptions(mine);
+        ObjectTypeSeeder withOption = with(new SeedContribution() {
+            @Override
+            public Map<String, List<Map<String, Object>>> options() {
+                return Map.of("quote.status", List.of(Map.of("value", "test_option", "label", "Prova"),
+                        Map.of("value", "draft", "label", "Bozza")));
+            }
+        });
+
+        run(withOption);
+        List<Map<String, Object>> now = field("quote", "status").orElseThrow().getOptions();
+        assertEquals(mine.size() + 1, now.size());
+        assertEquals("Da finire", now.get(0).get("label"));
+        assertEquals("test_option", now.get(now.size() - 1).get("value"));
+
+        // tolta dall'utente: non torna
+        field("quote", "status").orElseThrow().setOptions(mine);
+        run(withOption);
+        assertEquals(mine.size(), field("quote", "status").orElseThrow().getOptions().size());
+    }
+
+    @Test
+    void everyStatusAndTheContactTypeHaveAStartingValue() {
+        assertTrue(seeder.specs().stream().flatMap(s -> s.fields().stream()).filter(f -> f.type() == FieldType.STATUS)
+                .allMatch(f -> f.defaultValue() != null));
+        assertEquals("private", field("contact", "type").orElseThrow().getDefaultValue());
+    }
+
+    @Test
     void contributionsThatClashStopTheStartup() {
         assertThrows(IllegalStateException.class, () -> with(BOATS, BOATS).specs());
         assertThrows(IllegalStateException.class, () -> with(new SeedContribution() {
@@ -127,6 +161,8 @@ class ObjectTypeSeederTest extends AbstractIntegrationTest {
         assertFalse(on.contains("contact-welcome"));
         assertFalse(on.contains("opportunity-won"));
         assertFalse(on.contains("quote-accepted"));
+        assertFalse(on.contains("contract-expiring"));
+        assertFalse(on.contains("subscription-renewal"));
     }
 
     @Test

@@ -62,6 +62,9 @@ public class Workflow {
     @Column(length = 64)
     private String seedKey;
 
+    // ultimo giro di un'automazione a orario. Null = mai partita
+    private Instant lastRunAt;
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

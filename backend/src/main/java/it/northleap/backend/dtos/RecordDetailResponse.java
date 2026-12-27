@@ -10,6 +10,7 @@ public record RecordDetailResponse(
         Record record,
         List<RecordLink> outgoing,
         List<RecordLink> incoming,
-        Map<String, String> relationTitles
+        Map<String, String> relationTitles,
+        ObjectTypeView object
 ) {
 }

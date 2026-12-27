@@ -189,7 +189,7 @@ class MailMessageImporterTest {
         importer.importMessage(box, message("Re: Aiuto [#NL-1a2b3c4d]", "grazie"));
 
         assertThat(mockingDetails(notesService).getInvocations()).hasSize(1);
-        verify(recordsService, never()).create(any(), any(), any(), any());
+        verify(recordsService, never()).createInternal(any(), any(), any(), any());
     }
 
     @Test

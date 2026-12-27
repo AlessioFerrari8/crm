@@ -93,9 +93,39 @@ class UpgradeTest {
 
     @Test
     void customerWorkflowsAreOffUnlessTheUserChangedThem() {
-        assertEquals(List.of("contact-welcome", "opportunity-won"),
+        assertEquals(List.of("contact-welcome", "contract-expiring", "opportunity-won", "subscription-renewal"),
                 jdbc.queryForList("SELECT seed_key FROM workflow WHERE NOT is_active ORDER BY 1", String.class));
         assertTrue(active("quote-accepted"));
+    }
+
+    @Test
+    void onlyInvoicesAlreadySentBecomeOverdue() {
+        String conditions = text("SELECT conditions::text FROM workflow WHERE seed_key = ?", "invoice-overdue");
+        assertTrue(conditions.contains("sent"), conditions);
+        assertFalse(conditions.contains("paid"), conditions);
+        assertTrue(active("invoice-overdue"));
+    }
+
+    @Test
+    void startingValuesArriveEvenOnRenamedFields() {
+        assertEquals("\"private\"", field("contact", "type", "default_value"));
+        assertEquals("Tipologia", field("contact", "type", "label"));
+        assertEquals("\"draft\"", field("quote", "status", "default_value"));
+        assertEquals("\"TD01\"", field("invoice", "documentType", "default_value"));
+        assertEquals("\"medium\"", field("task", "priority", "default_value"));
+    }
+
+    @Test
+    void theAgentNoLongerWritesPages() {
+        String write = "SELECT p.can_write::text FROM permission p JOIN role r ON r.id = p.role_id "
+                + "WHERE r.key = 'agent' AND p.resource = ?";
+        assertEquals("false", text(write, "page"));
+        assertEquals("true", text(write, "invoice"));
+    }
+
+    @Test
+    void aConfiguredWorkspaceMeansAnExistingInstallation() {
+        assertTrue(new InstallationState(jdbc).existing());
     }
 
     @Test
@@ -147,6 +177,9 @@ class UpgradeTest {
     void newFieldsArriveAndTheUsersPageStays() {
         assertEquals("RELATION", field("task", "company", "type"));
         assertEquals("PHONE", field("contact", "mobile", "type"));
+        assertEquals("LONGTEXT", field("company", "notes", "type"));
+        assertEquals("USER", field("calendar_event", "assignee", "type"));
+        assertEquals("true", field("reminder", "sourceId", "is_hidden"));
         assertEquals("{\"columns\": [\"lastName\"]}", text("SELECT layout::text FROM page WHERE key = ?", "contact:list"));
         assertEquals(List.of("contact:list"), jdbc.queryForList(
                 "SELECT p.key FROM page p JOIN object_type t ON t.id = p.object_type_id "

@@ -13,7 +13,10 @@ public record UserPreferenceDto(
     @NotNull UserPreference.SymbolPlacement symbolPlacement,
     @Min(0) @Max(6) int currencyDecimals,
     boolean truncateTrailingZeros,
-    @NotBlank String dateFormat
+    @NotBlank String dateFormat,
+    // null = il client non li manda, e restano quelli di prima
+    @Pattern(regexp = "^(it|en)$", message = "unsupported locale") String locale,
+    @Pattern(regexp = "^(light|dark)$", message = "unsupported theme") String theme
 ) {
 
 }

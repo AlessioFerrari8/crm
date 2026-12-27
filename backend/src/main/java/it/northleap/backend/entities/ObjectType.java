@@ -129,6 +129,11 @@ public class ObjectType {
     @Column(columnDefinition = "jsonb")
     private List<String> capabilities;
 
+    // impostazioni del tipo, una chiave per funzione: calendar:{start,end,person} dice quali campi vanno in calendario
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Map<String, Object> settings;
+
     // builtin (seed), custom (creato dall'utente), pack (da un pacchetto)
     @Column(nullable = false, length = 16)
     @ColumnDefault("'builtin'")

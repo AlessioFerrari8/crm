@@ -60,6 +60,7 @@ public class RecordsService {
     private final RelationTitleService relationTitleService;
     private final DocumentLockGuard documentLockGuard;
     private final RecordAccessService recordAccess;
+    private final ObjectTypeViews objectTypeViews;
 
     public RecordQueryResponse query(Actor actor, String key, QueryRecordsDto q) {
         PermScope scope = recordAccess.authorize(actor, key, PermAction.READ);
@@ -67,7 +68,8 @@ public class RecordsService {
 
         RecordQueryService.QueryResult result = recordQueryService.query(obj, q, scope,
                 RecordAccessService.ownerFilter(actor, scope));
-        return new RecordQueryResponse(result.items(), result.total(), result.page(), result.pageSize(), obj,
+        return new RecordQueryResponse(result.items(), result.total(), result.page(), result.pageSize(),
+                result.total() > 0 ? objectTypeViews.of(obj, true) : objectTypeViews.of(obj),
                 relationTitleService.titlesFor(obj, result.items()));
     }
 
@@ -85,7 +87,8 @@ public class RecordsService {
                 .filter(l -> readable.test(l.getTarget())).toList();
         List<RecordLink> incoming = recordLinkRepository.findByTarget_IdAndSource_IsDeletedFalse(id).stream()
                 .filter(l -> readable.test(l.getSource())).toList();
-        return new RecordDetailResponse(record, outgoing, incoming, relationTitleService.titlesFor(obj, List.of(record)));
+        return new RecordDetailResponse(record, outgoing, incoming, relationTitleService.titlesFor(obj, List.of(record)),
+                objectTypeViews.of(obj, true));
     }
 
     @Transactional

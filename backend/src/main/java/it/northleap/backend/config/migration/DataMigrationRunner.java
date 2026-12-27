@@ -17,13 +17,16 @@ public class DataMigrationRunner {
 
     private final List<DataMigration> migrations;
     private final JdbcTemplate jdbc;
+    private final InstallationState state;
     private final TransactionTemplate transaction;
 
-    public DataMigrationRunner(List<DataMigration> migrations, JdbcTemplate jdbc, PlatformTransactionManager transactions) {
+    public DataMigrationRunner(List<DataMigration> migrations, JdbcTemplate jdbc, InstallationState state,
+                               PlatformTransactionManager transactions) {
         this.migrations = migrations.stream()
                 .sorted(Comparator.comparingInt(DataMigration::order).thenComparing(DataMigration::key))
                 .toList();
         this.jdbc = jdbc;
+        this.state = state;
         this.transaction = new TransactionTemplate(transactions);
 
         // due con la stessa chiave: la seconda non girerebbe mai, in silenzio
@@ -34,6 +37,8 @@ public class DataMigrationRunner {
     }
 
     public void run(Phase phase) {
+        // letto adesso, anche se nessuna migrazione lo chiede: dopo, il workspace potrebbe essere già configurato
+        state.existing();
         migrations.stream().filter(m -> m.phase() == phase).forEach(this::runOnce);
     }
 
@@ -44,7 +49,7 @@ public class DataMigrationRunner {
                 int added = jdbc.update("INSERT INTO data_migration (key, applied_at) VALUES (?, now()) "
                         + "ON CONFLICT (key) DO NOTHING", migration.key());
                 if (added == 0) return;
-                migration.run(jdbc);
+                migration.run(jdbc, state);
                 log.info("Data migration applied: {}", migration.key());
             });
         } catch (RuntimeException e) {

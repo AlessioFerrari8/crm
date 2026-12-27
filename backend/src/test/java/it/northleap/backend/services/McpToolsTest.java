@@ -40,7 +40,7 @@ class McpToolsTest {
 
     @BeforeEach
     void setUp() {
-        tools = new McpTools(null, null, recordsService, null, null, null, apiKeyRepository);
+        tools = new McpTools(null, null, recordsService, null, null, null, apiKeyRepository, null);
     }
 
     // un operatore sconosciuto viene scartato in silenzio, cioè la ricerca torna TUTTI i record: la descrizione che il

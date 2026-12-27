@@ -22,12 +22,15 @@ public class WorkflowSeeder implements ApplicationRunner {
                                  Map<String, Object> conditions, List<Map<String, Object>> actions) {
 
         // solo avvisi interni: tutto quello che scrive a un cliente o crea documenti lo accende l'utente
-        boolean internal() {
-            return actions.stream().allMatch(a -> INTERNAL_ACTIONS.contains(String.valueOf(a.get("type"))));
+        boolean startsActive() {
+            return !REPEATING.contains(seedKey) && actions.stream().allMatch(a -> INTERNAL_ACTIONS.contains(String.valueOf(a.get("type"))));
         }
     }
 
     private static final Set<String> INTERNAL_ACTIONS = Set.of("notify_user", "create_reminder");
+    // "in_days" vale ogni giorno dell'intervallo e lo scheduler gira ogni ora: finché il motore non riconosce i doppioni
+    // creerebbero un promemoria all'ora per lo stesso contratto
+    private static final Set<String> REPEATING = Set.of("contract-expiring", "subscription-renewal");
 
     private static Map<String, Object> rule(String field, String op, Object value) {
         return Map.of("field", field, "op", op, "value", value);
@@ -93,9 +96,9 @@ public class WorkflowSeeder implements ApplicationRunner {
                                     "delayHours", 4, "_objectKey", "ticket"))),
 
             new WorkflowSpec("invoice-overdue", "Fatture scadute (giornaliero)",
-                    "Ogni mattina marca come scadute le fatture non pagate oltre la data e avvisa.",
+                    "Ogni mattina marca come scadute le fatture inviate e non pagate oltre la data e avvisa.",
                     Map.of("type", "schedule", "objectKey", "invoice", "cron", "0 6 * * *"),
-                    all(rule("status", "neq", "paid"), rule("dueDate", "lt", "today")),
+                    all(rule("status", "eq", "sent"), rule("dueDate", "lt", "today")),
                     List.of(
                             Map.of("type", "update_record", "set", Map.of("status", "overdue")),
                             Map.of("type", "notify_user", "target", "owner", "title", "Fattura scaduta: {{record.number}}"))),
@@ -157,7 +160,7 @@ public class WorkflowSeeder implements ApplicationRunner {
                 wf.setTrigger(spec.trigger());
                 wf.setConditions(spec.conditions());
                 wf.setActions(spec.actions());
-                wf.setActive(spec.internal());
+                wf.setActive(spec.startsActive());
                 workflowRepository.save(wf);
             });
         }
