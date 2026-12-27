@@ -1,6 +1,12 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { UiDialog } from '../components/ui/dialog';
+
 import { Shortcuts } from './shortcuts';
+
+@Component({ imports: [UiDialog], template: '<div uiDialog></div>' })
+class Window {}
 
 describe('shortcuts', () => {
   const press = (key: string, on: Element = document.body, init: KeyboardEventInit = {}) =>
@@ -26,6 +32,17 @@ describe('shortcuts', () => {
     TestBed.inject(Shortcuts).add({ keys: 'mod+k', always: true, run: () => runs++ });
     document.body.innerHTML = '<input>';
     press('K', document.body.querySelector('input')!, { metaKey: true });
+    expect(runs).toBe(1);
+  });
+
+  it('stays quiet while a dialog is open', () => {
+    let runs = 0;
+    TestBed.inject(Shortcuts).add({ keys: 'n', run: () => runs++ });
+    const window = TestBed.createComponent(Window);
+    press('n');
+    expect(runs).toBe(0);
+    window.destroy();
+    press('n');
     expect(runs).toBe(1);
   });
 });
