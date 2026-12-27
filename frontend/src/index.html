@@ -11,15 +11,14 @@
   <meta name="theme-color" content="#111827">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <script>
-    // applicato prima del bootstrap di Angular per evitare un flash del tema sbagliato -
-    // ThemeService (src/app/services/theme.service.ts) prende il controllo dopo, stessa chiave
-    // localStorage
+    // applicato prima di Angular per evitare un lampo del tema sbagliato. Stesso calcolo e stesse chiavi di
+    // src/app/services/theme.service.ts, che poi prende il controllo
     (function () {
-      var stored = localStorage.getItem('theme');
-      var theme = (stored === 'light' || stored === 'dark')
-        ? stored
-        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      document.documentElement.setAttribute('data-theme', theme);
+      var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var choice = localStorage.getItem('theme-choice')
+        || (localStorage.getItem('theme') === 'dark' && !systemDark ? 'dark' : 'light');
+      var dark = choice === 'dark' || (choice === 'system' && systemDark);
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     })();
   </script>
 </head>

@@ -1,29 +1,19 @@
-import { APP_NAME } from '../../core/brand';
-
 export const shellEn = {
   'topbar.changePassword': 'Change password',
-  'topbar.searchPlaceholder': 'Search',
+  'topbar.searchPlaceholder': 'Search customers, documents, tasks',
   'topbar.langAria': 'Language',
-  'topbar.themeLight': 'Light theme',
-  'topbar.themeDark': 'Dark theme',
   'topbar.notificationsAria': 'Notifications',
   'topbar.myPreferences': 'My preferences',
-  'topbar.cp.title': 'Change password',
   'topbar.cp.done': 'Password updated ✓ Your other sessions have been signed out.',
   'topbar.cp.current': 'Current password',
   'topbar.cp.new': 'New password',
   'topbar.cp.confirm': 'Confirm new password',
-  'topbar.cp.submit': 'Update',
   'topbar.pwMismatch': 'The new passwords do not match',
   'topbar.pwChangeFailed': 'Password change failed',
   'topbar.notifications': 'Notifications',
   'topbar.markAllRead': 'Mark all as read',
-  'topbar.settings': 'Settings',
   'topbar.logout': 'Log out',
-  'topbar.menuAria': 'Open menu',
 
-  'sidebar.logoAlt': APP_NAME,
-  'sidebar.resizeAria': 'Resize sidebar',
   'sidebar.navAria': 'Main navigation',
   'sidebar.closeMenu': 'Close menu',
 
@@ -80,4 +70,34 @@ export const shellEn = {
   'route.tags': 'Tags',
 
   'pwa.newVersion': 'New version available: reload the page',
+
+  'sidebar.hide': 'Hide menu',
+  'sidebar.show': 'Show menu',
+
+  'theme.title': 'Theme',
+  'lang.it': 'Italiano',
+  'lang.en': 'English',
+  'theme.light': 'Light',
+  'theme.dark': 'Dark',
+  'theme.system': 'Same as this device',
+
+  'nav.menu': 'Menu',
+  'nav.customers': 'All customers',
+  'nav.group.customers': 'Customers',
+  'nav.group.sales': 'Sales',
+  'nav.group.work': 'Work',
+  'nav.group.money': 'Money',
+  'nav.group.stock': 'Stock',
+  'nav.group.other': 'More',
+
+  'help.title': 'Keyboard shortcuts',
+  'help.search': 'Search',
+  'help.new': 'Create something new',
+  'help.today': 'Go to Today',
+  'help.customers': 'Go to customers',
+  'help.tasks': 'Go to tasks',
+  'help.invoices': 'Go to invoices',
+  'help.menu': 'Show or hide the menu',
+
+  'palette.all': 'All results for "{q}"',
 };

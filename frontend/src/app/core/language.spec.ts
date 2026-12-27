@@ -33,7 +33,7 @@ describe('language and theme', () => {
     expect(TestBed.inject(I18nService).lang()).toBe('en');
     expect(TestBed.inject(ThemeService).theme()).toBe('dark');
 
-    prefs.toggleLanguage();
+    prefs.setLanguage('it');
     const put = http.expectOne(url);
     expect(put.request.body).toMatchObject({ locale: 'it', theme: 'dark' });
   });
@@ -42,7 +42,7 @@ describe('language and theme', () => {
     const prefs = TestBed.inject(UserPreferenceService);
     prefs.load().subscribe();
     http.expectOne(url).flush(DEFAULT_PREFERENCE);
-    prefs.toggleTheme();
+    prefs.setTheme('dark');
     expect(TestBed.inject(ThemeService).theme()).toBe('dark');
     http.expectNone(url);
   });

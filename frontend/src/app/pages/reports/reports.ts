@@ -22,10 +22,11 @@ const EMPTY_FILTER: FilterGroup = { combinator: 'and', conditions: [] };
 // L'anteprima è quello che rende il wizard usabile: si vede il risultato mentre
 // si compone, senza salvare niente
 import { ReportCharts } from './report-charts';
+import { ReportTabs } from './report-tabs';
 
 @Component({
   selector: 'app-reports',
-  imports: [FormsModule, UiButton, UiSpinner, FilterBuilder, ReportCharts],
+  imports: [ReportTabs, FormsModule, UiButton, UiSpinner, FilterBuilder, ReportCharts],
   templateUrl: './reports.html',
   styles: ``,
 })

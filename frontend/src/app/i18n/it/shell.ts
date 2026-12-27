@@ -1,29 +1,19 @@
-import { APP_NAME } from '../../core/brand';
-
 export const shellIt = {
-  'topbar.searchPlaceholder': 'Cerca',
+  'topbar.searchPlaceholder': 'Cerca clienti, documenti, attività',
   'topbar.langAria': 'Lingua',
-  'topbar.themeLight': 'Tema chiaro',
-  'topbar.themeDark': 'Tema scuro',
   'topbar.notificationsAria': 'Notifiche',
   'topbar.myPreferences': 'Le mie preferenze',
   'topbar.changePassword': 'Cambia password',
-  'topbar.cp.title': 'Cambia password',
   'topbar.cp.done': 'Password aggiornata ✓ Le altre sessioni sono state disconnesse.',
   'topbar.cp.current': 'Password attuale',
   'topbar.cp.new': 'Nuova password',
   'topbar.cp.confirm': 'Conferma nuova password',
-  'topbar.cp.submit': 'Aggiorna',
   'topbar.pwMismatch': 'Le nuove password non coincidono',
   'topbar.pwChangeFailed': 'Cambio password non riuscito',
   'topbar.notifications': 'Notifiche',
   'topbar.markAllRead': 'Segna tutte lette',
-  'topbar.settings': 'Impostazioni',
   'topbar.logout': 'Esci',
-  'topbar.menuAria': 'Apri menu',
 
-  'sidebar.logoAlt': APP_NAME,
-  'sidebar.resizeAria': 'Ridimensiona sidebar',
   'sidebar.navAria': 'Navigazione principale',
   'sidebar.closeMenu': 'Chiudi menu',
 
@@ -80,4 +70,34 @@ export const shellIt = {
   'route.tags': 'Tag',
 
   'pwa.newVersion': 'Nuova versione disponibile: ricarica la pagina',
+
+  'sidebar.hide': 'Nascondi il menu',
+  'sidebar.show': 'Mostra il menu',
+
+  'theme.title': 'Tema',
+  'lang.it': 'Italiano',
+  'lang.en': 'English',
+  'theme.light': 'Chiaro',
+  'theme.dark': 'Scuro',
+  'theme.system': 'Come il dispositivo',
+
+  'nav.menu': 'Menu',
+  'nav.customers': 'Tutti i clienti',
+  'nav.group.customers': 'Clienti',
+  'nav.group.sales': 'Vendite',
+  'nav.group.work': 'Lavoro',
+  'nav.group.money': 'Soldi',
+  'nav.group.stock': 'Magazzino',
+  'nav.group.other': 'Altro',
+
+  'help.title': 'Tasti rapidi',
+  'help.search': 'Cerca',
+  'help.new': 'Crea qualcosa di nuovo',
+  'help.today': 'Vai a Oggi',
+  'help.customers': 'Vai ai clienti',
+  'help.tasks': 'Vai alle attività',
+  'help.invoices': 'Vai alle fatture',
+  'help.menu': 'Mostra o nascondi il menu',
+
+  'palette.all': 'Tutti i risultati per «{q}»',
 };

@@ -1,5 +1,5 @@
 import { Component, ElementRef, inject, input, signal, viewChild } from '@angular/core';
-import { ChevronDown, LucideAngularModule } from 'lucide-angular';
+import { Check, ChevronDown, LucideAngularModule } from 'lucide-angular';
 
 import { IconName, resolveObjectIcon } from '../../core/object-icons';
 
@@ -8,6 +8,10 @@ export interface MenuItem {
   icon?: IconName;
   danger?: boolean;
   disabled?: boolean;
+  // una scelta fra più: true su quella in uso, false sulle altre
+  checked?: boolean;
+  // titoletto sopra questa voce, dove comincia un gruppo
+  heading?: string;
   run(): void;
 }
 
@@ -19,21 +23,33 @@ const LIST_WIDTH = 224;
   selector: 'ui-menu',
   imports: [LucideAngularModule],
   template: `
-    <button #trigger type="button" class="btn btn-ghost rounded-sm" aria-haspopup="menu" [attr.aria-expanded]="open()" (click)="toggle()"
+    <button #trigger type="button" [class]="triggerClass()" aria-haspopup="menu" [attr.aria-expanded]="open()" (click)="toggle()"
             (keydown.arrowdown)="$event.preventDefault(); show()">
-      {{ label() }}
-      <lucide-icon aria-hidden="true" [img]="ChevronIcon" [size]="16" />
+      @if (icon(); as img) {
+        <lucide-icon aria-hidden="true" [img]="iconFor(img)" [size]="18" />
+      }
+      <span class="truncate">{{ label() }}</span>
+      @if (chevron()) {
+        <lucide-icon aria-hidden="true" [img]="ChevronIcon" [size]="16" class="shrink-0" />
+      }
     </button>
     @if (open()) {
       <ul role="menu" [attr.aria-label]="label()"
-          class="menu absolute z-30 mt-1 w-56 bg-base-100 border border-base-300 rounded-sm shadow p-1" [class.right-0]="alignRight()">
-        @for (item of items(); track item.label) {
+           class="menu flex-nowrap absolute z-30 w-56 max-h-[70vh] overflow-y-auto bg-base-100 border border-base-300 rounded-sm shadow p-1 text-base-content"
+          [class.right-0]="alignRight()" [class.mt-1]="!up()" [class.mb-1]="up()" [class.bottom-full]="up()">
+        @for (item of items(); track $index) {
+          @if (item.heading) {
+            <li role="presentation" class="menu-title px-3 pt-2 pb-1 text-xs font-medium">{{ item.heading }}</li>
+          }
           <li role="none">
-            <button type="button" role="menuitem" class="rounded-sm max-lg:min-h-11" [class.text-error]="item.danger" [disabled]="item.disabled" (click)="pick(item)">
+            <button type="button" [attr.role]="item.checked === undefined ? 'menuitem' : 'menuitemradio'" [attr.aria-checked]="item.checked ?? null" class="rounded-sm max-lg:min-h-11" [class.text-error]="item.danger" [disabled]="item.disabled" (click)="pick(item)">
               @if (item.icon; as icon) {
                 <lucide-icon aria-hidden="true" [img]="iconFor(icon)" [size]="16" />
               }
-              {{ item.label }}
+              <span class="flex-1">{{ item.label }}</span>
+              @if (item.checked) {
+                <lucide-icon aria-hidden="true" [img]="CheckIcon" [size]="16" />
+              }
             </button>
           </li>
         }
@@ -50,8 +66,14 @@ const LIST_WIDTH = 224;
 export class UiMenu {
   readonly label = input.required<string>();
   readonly items = input.required<MenuItem[]>();
+  readonly icon = input<IconName | null>(null);
+  readonly chevron = input(true);
+  // l'elenco si apre verso l'alto: per i pulsanti in fondo allo schermo
+  readonly up = input(false);
+  readonly triggerClass = input('btn btn-ghost rounded-sm');
 
   protected readonly ChevronIcon = ChevronDown;
+  protected readonly CheckIcon = Check;
   protected readonly iconFor = resolveObjectIcon;
   protected readonly open = signal(false);
   protected readonly alignRight = signal(true);
@@ -64,7 +86,7 @@ export class UiMenu {
     else this.show();
   }
 
-  protected show(): void {
+  show(): void {
     // a filo del bordo destro del pulsante, a meno che così esca dallo schermo a sinistra
     this.alignRight.set(this.host.getBoundingClientRect().right >= LIST_WIDTH + 8);
     this.open.set(true);
@@ -107,6 +129,6 @@ export class UiMenu {
   }
 
   private entries(): HTMLElement[] {
-    return [...this.host.querySelectorAll<HTMLElement>('[role=menuitem]:not(:disabled)')];
+    return [...this.host.querySelectorAll<HTMLElement>('[role^=menuitem]:not(:disabled)')];
   }
 }

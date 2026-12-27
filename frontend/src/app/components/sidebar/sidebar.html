@@ -1,78 +1,52 @@
 <label for="app-drawer" class="drawer-overlay" [attr.aria-label]="i18n.t('sidebar.closeMenu')"></label>
-<aside
-  class="bg-base-100 border-r border-base-300 min-h-full flex flex-col relative"
-  [style.width.px]="panelWidth()"
-  (click)="closeOnNavigate($event)"
-  [style.transition]="dragging() ? 'none' : 'width 0.15s ease-out'"
-  [class.select-none]="dragging()"
->
-  <a
-    routerLink="/"
-    class="flex items-center gap-2 px-4 py-4 text-lg font-semibold"
-    [class.justify-center]="!showLabels()"
-    [attr.aria-label]="i18n.t('sidebar.logoAlt')"
-  >
-    <app-logo [size]="26" />
-    @if (showLabels()) {
-      <span class="truncate">{{ appName }}</span>
-    }
-  </a>
-
-  <nav class="flex flex-col flex-1" [attr.aria-label]="i18n.t('sidebar.navAria')">
-  <ul class="menu px-1 gap-1 w-full">
-    @for (t of nav.types(); track t.id) {
-      <li>
-        <a
-          [routerLink]="t.route"
-          routerLinkActive="active"
-          class="rounded-sm max-lg:min-h-11"
-          [class.justify-center]="!showLabels()"
-          [title]="t.label"
-          [attr.aria-label]="showLabels() ? null : t.label"
-        >
-          <lucide-icon aria-hidden="true" [img]="t.icon" [size]="22" [style.color]="t.color" />
-          @if (showLabels()) {
-            <span class="truncate">{{ t.label }}</span>
-          }
-        </a>
-      </li>
-    }
-  </ul>
-
-  <div class="mt-auto p-1 border-t border-base-300 flex flex-col gap-1">
-    @for (p of pages(); track p.id) {
-      <a
-        [routerLink]="p.route"
-        routerLinkActive="active"
-        class="btn btn-ghost btn-sm rounded-sm w-full gap-2 max-lg:min-h-11"
-        [class.justify-center]="!showLabels()"
-        [class.justify-start]="showLabels()"
-        [title]="p.label"
-        [attr.aria-label]="showLabels() ? null : p.label"
-      >
-        <lucide-icon aria-hidden="true" [img]="p.icon" [size]="20" />
-        @if (showLabels()) {
-          <span class="text-left">{{ p.label }}</span>
-        }
-      </a>
-    }
+<aside class="bg-base-100 border-r border-base-300 h-dvh w-64 lg:w-[232px] flex flex-col" (click)="closeOnNavigate($event)">
+  <div class="flex items-center gap-1 h-14 shrink-0 pl-4 pr-2">
+    <a routerLink="/" class="flex flex-1 min-w-0 items-center gap-2 font-semibold">
+      @if (workspace.workspace()?.logoUrl; as logo) {
+        <img [src]="logo" alt="" class="h-6 max-w-10 object-contain" />
+      }
+      <span class="truncate">{{ workspace.displayName() }}</span>
+    </a>
+    <button type="button" class="btn btn-ghost btn-sm btn-square rounded-sm max-lg:hidden text-base-content/60"
+            [title]="i18n.t('sidebar.hide') + ' ( [ )'" [attr.aria-label]="i18n.t('sidebar.hide')" (click)="shell.toggleSidebar()">
+      <lucide-icon aria-hidden="true" [img]="HideIcon" [size]="16" />
+    </button>
   </div>
 
+  <nav class="flex-1 min-h-0 overflow-y-auto px-2 pb-4" [attr.aria-label]="i18n.t('sidebar.navAria')">
+    <a routerLink="/" routerLinkActive="bg-base-200 font-medium" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page" [class]="entryClass">
+      <lucide-icon aria-hidden="true" [img]="TodayIcon" [size]="16" class="shrink-0 text-base-content/60" />
+      {{ i18n.t('nav.home') }}
+    </a>
+    @for (s of nav.sections(); track s.id) {
+      <h2 class="mt-3">
+        <button type="button" class="flex w-full items-center gap-1 rounded-sm px-2 min-h-11 lg:min-h-7 text-xs font-semibold text-base-content/60 hover:text-base-content cursor-pointer"
+                [attr.aria-expanded]="isOpen(s.id)" (click)="toggle(s.id)">
+          <span class="flex-1 text-left">{{ s.label }}</span>
+          <lucide-icon aria-hidden="true" [img]="isOpen(s.id) ? OpenIcon : ClosedIcon" [size]="14" />
+        </button>
+      </h2>
+      @if (isOpen(s.id)) {
+        <ul>
+          @for (e of s.entries; track e.id) {
+            <li>
+              <a [routerLink]="e.route" routerLinkActive="bg-base-200 font-medium" ariaCurrentWhenActive="page" [class]="entryClass">
+                <lucide-icon aria-hidden="true" [img]="e.icon" [size]="16" class="shrink-0 text-base-content/60" />
+                <span class="truncate">{{ e.label }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    }
   </nav>
 
-  <!-- maniglia di resize: trascina per allargare/stringere, doppio click per il toggle, frecce da tastiera -->
-  <div
-    class="max-lg:hidden absolute top-0 right-0 h-full w-1.5 cursor-col-resize hover:bg-primary/40 focus-visible:bg-primary/60 outline-none touch-none"
-    [class.bg-primary]="dragging()"
-    role="separator"
-    aria-orientation="vertical"
-    [attr.aria-label]="i18n.t('sidebar.resizeAria')"
-    tabindex="0"
-    [attr.aria-valuemin]="MIN_WIDTH"
-    [attr.aria-valuemax]="MAX_WIDTH"
-    [attr.aria-valuenow]="width()"
-    (pointerdown)="startDrag($event)"
-    (dblclick)="toggle()"
-    (keydown)="onKeydown($event)"
-  ></div>
+  <div class="shrink-0 border-t border-base-300 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <a routerLink="/settings" routerLinkActive="bg-base-200 font-medium" ariaCurrentWhenActive="page" [class]="entryClass">
+      <lucide-icon aria-hidden="true" [img]="SettingsIcon" [size]="16" class="shrink-0 text-base-content/60" />
+      {{ i18n.t('nav.settings') }}
+    </a>
+    <ui-menu class="w-full" [label]="user()?.name || user()?.email || ''" [items]="userMenu()" icon="user" [up]="true"
+             triggerClass="flex w-full items-center gap-2 rounded-sm px-2 min-h-11 lg:min-h-8 text-sm hover:bg-base-200 cursor-pointer [&>span]:flex-1 [&>span]:text-left" />
+  </div>
 </aside>

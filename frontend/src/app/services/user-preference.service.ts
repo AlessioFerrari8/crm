@@ -5,8 +5,8 @@ import { setFormatPreference } from '../core/field-format';
 import { API_BASE_URL } from '../core/api-config';
 import { DEFAULT_PREFERENCE, UserPreference } from '../models/user-preference';
 import { tap } from 'rxjs';
-import { I18nService } from './i18n';
-import { ThemeService } from './theme.service';
+import { I18nService, Lang } from './i18n';
+import { ThemeChoice, ThemeService } from './theme.service';
 
 @Service()
 export class UserPreferenceService {
@@ -26,26 +26,26 @@ export class UserPreferenceService {
             setFormatPreference(p);
             // lingua e tema salvati valgono su ogni dispositivo
             if (p.locale === 'it' || p.locale === 'en') this.i18n.use(p.locale);
-            if (p.theme === 'light' || p.theme === 'dark') this.theme.set(p.theme);
+            if (p.theme === 'light' || p.theme === 'dark' || p.theme === 'system') this.theme.set(p.theme);
         }));
     }
 
     save(pref: UserPreference) {
         // un server che li conserva li manda nella GET: in quel caso vale la scelta di adesso
-        const body = 'locale' in this._pref() ? { ...pref, locale: this.i18n.lang(), theme: this.theme.theme() } : pref;
+        const body = 'locale' in this._pref() ? { ...pref, locale: this.i18n.lang(), theme: this.theme.choice() } : pref;
         return this.http.put<UserPreference>(this.base, body).pipe(tap((p) => {
             this._pref.set(p)
             setFormatPreference(p)
         }));
     }
 
-    toggleLanguage(): void {
-      this.i18n.toggle();
+    setLanguage(lang: Lang): void {
+      this.i18n.use(lang);
       this.keepChoice();
     }
 
-    toggleTheme(): void {
-      this.theme.toggle();
+    setTheme(choice: ThemeChoice): void {
+      this.theme.set(choice);
       this.keepChoice();
     }
 

@@ -13,11 +13,12 @@ import { ChartCard } from './chart-card';
 import { ConfirmService } from '../../services/confirm.service';
 import { pluralOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
+import { ReportTabs } from '../reports/report-tabs';
 
 @Component({
   selector: 'app-charts',
   standalone: true,
-  imports: [ReactiveFormsModule, UiButton, UiSpinner, ChartCard],
+  imports: [ReportTabs, ReactiveFormsModule, UiButton, UiSpinner, ChartCard],
   templateUrl: './charts.html'
 })
 export class Charts {

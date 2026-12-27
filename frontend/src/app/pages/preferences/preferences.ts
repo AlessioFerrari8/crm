@@ -5,12 +5,13 @@ import { previewFormat } from '../../core/field-format';
 import { UserPreference } from '../../models/user-preference';
 import { UiButton } from '../../components/ui/button';
 import { MfaSection } from './mfa-section';
+import { PasswordSection } from './password-section';
 import { CalendarSection } from './calendar-section';
 import { I18nService } from '../../services/i18n';
 
 @Component({
   selector: 'app-preferences',
-  imports: [FormsModule, UiButton, MfaSection, CalendarSection],
+  imports: [FormsModule, UiButton, PasswordSection, MfaSection, CalendarSection],
   templateUrl: './preferences.html'
 })
 export class Preferences {
