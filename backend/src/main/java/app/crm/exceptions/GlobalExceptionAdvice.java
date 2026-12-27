@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.util.DisconnectedClientHelper;
@@ -71,6 +72,15 @@ public class GlobalExceptionAdvice {
                 "timestamp", Instant.now().toString(),
                 "status", 404,
                 "message", "Indirizzo inesistente"));
+    }
+
+    // l'indirizzo c'è, ma non per questo verbo
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<Map<String, Object>> handleMethod(HttpRequestMethodNotSupportedException ex) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "status", 405,
+                "message", "Operazione non prevista per questo indirizzo"));
     }
 
     // il corpo non si legge. Se a rifiutarlo è un nostro controllo dentro un dto, Jackson ne avvolge il messaggio

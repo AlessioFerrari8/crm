@@ -15,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -35,6 +36,11 @@ class GlobalExceptionAdviceTest {
     void un_json_rotto_non_e_un_errore_del_server() throws Exception {
         mvc.perform(post("/api/reports/run").contentType(MediaType.APPLICATION_JSON).content("{"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void un_verbo_sbagliato_non_e_un_errore_del_server() throws Exception {
+        mvc.perform(put("/api/reports/run")).andExpect(status().isMethodNotAllowed());
     }
 
     @Test
