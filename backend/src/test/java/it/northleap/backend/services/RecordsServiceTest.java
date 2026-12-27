@@ -68,6 +68,8 @@ class RecordsServiceTest {
     private DocumentNumberService documentNumberService;
     @Mock
     private RelationTitleService relationTitleService;
+    @Mock
+    private ObjectTypeViews objectTypeViews;
 
     private RecordsService service;
     private ObjectType objectType;
@@ -77,7 +79,7 @@ class RecordsServiceTest {
         service = new RecordsService(objectTypeRepository, recordRepository, recordLinkRepository,
                 new RecordValidator(), recordQueryService, rbacService, auditService, events,
                 documentNumberService, relationTitleService, documentLockGuard,
-                new RecordAccessService(recordRepository, rbacService));
+                new RecordAccessService(recordRepository, rbacService), objectTypeViews);
         objectType = new ObjectType();
         objectType.setId(UUID.randomUUID());
         objectType.setKey("lead");

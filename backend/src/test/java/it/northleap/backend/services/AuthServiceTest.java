@@ -14,6 +14,7 @@ import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.exceptions.RbacDeniedException;
 import it.northleap.backend.repositories.RoleRepository;
 import it.northleap.backend.repositories.SessionRepository;
+import it.northleap.backend.repositories.UserPreferenceRepository;
 import it.northleap.backend.repositories.UserRepository;
 import it.northleap.backend.repositories.UserRoleRepository;
 import it.northleap.backend.repositories.WorkspaceRepository;
@@ -72,13 +73,20 @@ class AuthServiceTest {
     @Mock
     private EmailService emailService;
 
+    @Mock
+    private RbacService rbacService;
+    @Mock
+    private ModuleService moduleService;
+    @Mock
+    private UserPreferenceRepository userPreferenceRepository;
+
     private AuthService service;
 
     @BeforeEach
     void setUp() {
         service = new AuthService(authenticationManager, jwtService, userRepository, workspaceRepository,
                 sessionRepository, roleRepository, userRoleRepository, passwordEncoder, mfaService, emailService,
-                new AttemptGuard());
+                new AttemptGuard(), rbacService, moduleService, userPreferenceRepository);
     }
 
     // principal e' null quando la richiesta arriva autenticata via X-Api-Key invece che JWT
@@ -97,6 +105,7 @@ class AuthServiceTest {
         UserPrincipal principal = new UserPrincipal(user);
 
         Role role = new Role();
+        role.setId(UUID.randomUUID());
         role.setKey("owner");
         UserRole userRole = new UserRole();
         userRole.setRole(role);

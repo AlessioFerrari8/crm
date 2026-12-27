@@ -1,6 +1,7 @@
 package it.northleap.backend.services;
 
 import it.northleap.backend.dtos.FilterGroup;
+import it.northleap.backend.dtos.ObjectTypeView;
 import it.northleap.backend.dtos.QueryRecordsDto;
 import it.northleap.backend.dtos.RecordQueryResponse;
 import it.northleap.backend.dtos.UpsertRecordDto;
@@ -39,6 +40,7 @@ public class McpTools {
     private final RbacService rbacService;
     private final ObjectMapper objectMapper;
     private final ApiKeyRepository apiKeyRepository;
+    private final ObjectTypeViews objectTypeViews;
 
     // una chiave in sola lettura non vede nemmeno i tool di scrittura: il modello non ci prova
     public List<Map<String, Object>> definitions(Actor actor) {
@@ -80,7 +82,7 @@ public class McpTools {
         return switch (name) {
             case "list_objects" -> objectTypeRepository.findAllByOrderBySortOrderAsc().stream()
                     .filter(t -> can(actor, t.getKey()))
-                    .map(t -> Map.of("key", t.getKey(), "label", t.getLabel()))
+                    .map(t -> Map.of("key", t.getKey(), "label", objectTypeViews.of(t, true).label()))
                     .toList();
             case "describe_object" -> describe(actor, str(args, "objectKey"));
             case "search_records" -> search(actor, args);
@@ -101,19 +103,20 @@ public class McpTools {
 
     private Object describe(Actor actor, String key) {
         if (!can(actor, key)) throw new RbacDeniedException("Tipo non visibile con questa chiave");
-        ObjectType t = objectTypeRepository.findByKey(key).orElseThrow(() -> new NotFoundException("Tipo sconosciuto: " + key));
+        ObjectTypeView t = objectTypeViews.of(objectTypeRepository.findByKey(key)
+                .orElseThrow(() -> new NotFoundException("Tipo sconosciuto: " + key)), true);
         List<Map<String, Object>> fields = new ArrayList<>();
-        for (FieldDef f : t.getFields()) {
-            if (f.isHidden()) continue;
+        for (ObjectTypeView.Field f : t.fields()) {
+            if (f.hidden()) continue;
             Map<String, Object> m = new LinkedHashMap<>();
-            m.put("key", f.getKey());
-            m.put("label", f.getLabel());
-            m.put("type", f.getType().name());
-            m.put("required", f.isRequired());
-            if (f.getOptions() != null && !f.getOptions().isEmpty()) m.put("options", f.getOptions());
+            m.put("key", f.key());
+            m.put("label", f.label());
+            m.put("type", f.type().name());
+            m.put("required", f.required());
+            if (f.options() != null && !f.options().isEmpty()) m.put("options", f.options());
             fields.add(m);
         }
-        return Map.of("key", t.getKey(), "label", t.getLabel(), "fields", fields);
+        return Map.of("key", t.key(), "label", t.label(), "fields", fields);
     }
 
     @SuppressWarnings("unchecked")

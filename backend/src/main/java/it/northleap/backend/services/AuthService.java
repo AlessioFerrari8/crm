@@ -4,6 +4,7 @@ import it.northleap.backend.dtos.*;
 import it.northleap.backend.entities.Role;
 import it.northleap.backend.entities.Session;
 import it.northleap.backend.entities.User;
+import it.northleap.backend.entities.UserPreference;
 import it.northleap.backend.entities.UserRole;
 import it.northleap.backend.entities.UserRoleId;
 import it.northleap.backend.entities.Workspace;
@@ -11,6 +12,7 @@ import it.northleap.backend.exceptions.*;
 import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.repositories.RoleRepository;
 import it.northleap.backend.repositories.SessionRepository;
+import it.northleap.backend.repositories.UserPreferenceRepository;
 import it.northleap.backend.repositories.UserRepository;
 import it.northleap.backend.repositories.UserRoleRepository;
 import it.northleap.backend.repositories.WorkspaceRepository;
@@ -64,6 +66,9 @@ public class AuthService {
 
     private final EmailService emailService;
     private final AttemptGuard attemptGuard;
+    private final RbacService rbacService;
+    private final ModuleService moduleService;
+    private final UserPreferenceRepository userPreferenceRepository;
 
     // origin del frontend: finisce nel link della mail (stessa proprietà di UserService)
     @Value("${app.frontend.base-url:http://localhost:4200}")
@@ -390,10 +395,12 @@ public class AuthService {
             throw new BadRequestException("Questo endpoint richiede un utente autenticato via JWT, non una API key");
         }
         User user = principal.getUser();
-        List<String> roles = userRoleRepository.findByUser_Id(user.getId()).stream()
-                .map(userRole -> userRole.getRole().getKey())
-                .toList();
-        return new MeResponse(user.getId(), user.getEmail(), user.getName(), user.getAvatarUrl(), roles, user.isMfaEnabled());
+        List<Role> roles = userRoleRepository.findByUser_Id(user.getId()).stream().map(UserRole::getRole).toList();
+        return new MeResponse(user.getId(), user.getEmail(), user.getName(), user.getAvatarUrl(),
+                roles.stream().map(Role::getKey).toList(), user.isMfaEnabled(),
+                rbacService.all(roles.stream().map(Role::getId).toList()),
+                userPreferenceRepository.findById(user.getId()).map(UserPreference::getLocale).orElse(null),
+                moduleService.disabledKeys());
     }
 
     private boolean setupTokenRequired() {

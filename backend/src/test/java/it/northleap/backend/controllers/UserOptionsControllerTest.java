@@ -52,7 +52,7 @@ class UserOptionsControllerTest extends WebTestBase {
                     .andReturn().getResponse().getContentAsString();
 
             List<Map<String, Object>> all = JsonPath.read(body, "$");
-            assertThat(all).allSatisfy(o -> assertThat(o).containsOnlyKeys("id", "name"));
+            assertThat(all).allSatisfy(o -> assertThat(o).containsOnlyKeys("id", "name", "active"));
             List<String> mine = all.stream().map(o -> String.valueOf(o.get("name")))
                     .filter(n -> n.endsWith(tag) && !n.startsWith("Viewer")).toList();
             assertThat(mine).containsExactly(alfa.getName(), nobody.getName(), zeta.getName());

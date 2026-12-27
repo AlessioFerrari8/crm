@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -30,13 +31,14 @@ public class UserOptionsController {
     private final RbacService rbacService;
 
     @GetMapping
-    public List<UserOption> options(@CurrentActor Actor actor) {
+    public List<UserOption> options(@CurrentActor Actor actor, @RequestParam(defaultValue = "false") boolean includeInactive) {
         if (actor.type() != ActorType.USER && !rbacService.resolve(actor.roleIds(), "user", PermAction.READ).allowed()) {
             throw new RbacDeniedException();
         }
         return userRepository.findAll(Sort.by(Sort.Order.asc("name").ignoreCase())).stream()
-                .filter(User::isActive)
-                .map(u -> new UserOption(u.getId(), Objects.toString(u.getName(), "")))
+                // chi non lavora più qui non si può scegliere, ma il suo nome serve a leggere quello che ha fatto
+                .filter(u -> includeInactive || u.isActive())
+                .map(u -> new UserOption(u.getId(), Objects.toString(u.getName(), ""), u.isActive()))
                 .toList();
     }
 }
