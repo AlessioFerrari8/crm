@@ -1,11 +1,16 @@
+import { registerLocaleData } from '@angular/common';
 import { HttpContext, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import localeIt from '@angular/common/locales/it';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 
 import { SKIP_ERROR_TOAST } from '../../core/error-toast.interceptor';
 import { QuoteAccept } from './quote-accept';
+
+// in app la registra main.ts
+registerLocaleData(localeIt, 'it-IT');
 
 describe('public quote page', () => {
   it('shows no expiry when there is none, and why the server refused', () => {
