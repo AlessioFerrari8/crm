@@ -3,13 +3,11 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ChartConfiguration } from 'chart.js';
 import { catchError, of, switchMap, tap } from 'rxjs';
 
-import { ChartComponent } from '../../components/chart/chart';
+import { CHART_PALETTE, ChartComponent } from '../../components/chart/chart';
 import { UiSpinner } from '../../components/ui/spinner';
 import { Chart, ChartRunResponse } from '../../models/chart';
 import { ChartService } from '../../services/chart.service';
 import { I18nService } from '../../services/i18n';
-
-const PALETTE = ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16'];
 
 @Component({
   selector: 'app-chart-card',
@@ -59,7 +57,7 @@ export class ChartCard {
       type: jsType,
       data: {
         labels,
-        datasets: [{ label: c.label, data, backgroundColor: jsType === 'pie' ? PALETTE : '#2563eb', borderColor: '#2563eb' }]
+        datasets: [{ label: c.label, data, backgroundColor: jsType === 'pie' ? CHART_PALETTE : 'var(--chart-1)', ...(jsType === 'line' && { borderColor: 'var(--chart-1)' }) }]
       },
       options: {
         responsive: true,
