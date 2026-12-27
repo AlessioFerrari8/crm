@@ -8,8 +8,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.io.IOException;
 import java.util.Collections;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -33,5 +35,12 @@ class GlobalExceptionAdviceTest {
     void un_json_rotto_non_e_un_errore_del_server() throws Exception {
         mvc.perform(post("/api/reports/run").contentType(MediaType.APPLICATION_JSON).content("{"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void una_scheda_chiusa_a_meta_non_e_un_errore() {
+        GlobalExceptionAdvice advice = new GlobalExceptionAdvice();
+        assertThat(advice.handleUnexpected(new IllegalStateException(new IOException("Broken pipe")))).isNull();
+        assertThat(advice.handleUnexpected(new IllegalStateException("altro")).getStatusCode().value()).isEqualTo(500);
     }
 }
