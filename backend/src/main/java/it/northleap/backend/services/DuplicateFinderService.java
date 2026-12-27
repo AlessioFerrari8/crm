@@ -2,9 +2,9 @@ package it.northleap.backend.services;
 
 import it.northleap.backend.dtos.DuplicateCandidateDto;
 import it.northleap.backend.entities.ObjectType;
+import it.northleap.backend.entities.PermScope;
 import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.exceptions.NotFoundException;
-import it.northleap.backend.exceptions.RbacDeniedException;
 import it.northleap.backend.repositories.ObjectTypeRepository;
 import it.northleap.backend.repositories.RecordRepository;
 import it.northleap.backend.security.Actor;
@@ -29,15 +29,10 @@ public class DuplicateFinderService {
 
     private final RecordRepository recordRepository;
     private final ObjectTypeRepository objectTypeRepository;
-    private final RbacService rbacService;
-
+    private final RecordAccessService recordAccess;
 
     public List<DuplicateCandidateDto> find(Actor actor, String objectKey, double threshold) {
-        if (!rbacService.resolve(actor.roleIds(), objectKey, PermAction.READ).allowed()) {
-            throw new RbacDeniedException("Not allowed on " + objectKey);
-        }
-
-
+        PermScope scope = recordAccess.authorize(actor, objectKey, PermAction.READ);
         ObjectType type = objectTypeRepository.findByKey(objectKey)
                 .orElseThrow(() -> new NotFoundException("Object type not found"));
 
@@ -45,7 +40,8 @@ public class DuplicateFinderService {
         // in blocco invece di N query dentro il ciclo
         List<RecordRepository.DuplicatePair> pairs;
         try {
-            pairs = recordRepository.findDuplicates(type.getId(), Math.max(MIN_THRESHOLD, threshold));
+            pairs = recordRepository.findDuplicates(type.getId(), Math.max(MIN_THRESHOLD, threshold),
+                    RecordAccessService.ownerFilter(actor, scope));
         } catch (QueryTimeoutException e) {
             throw new BadRequestException("Ci sono troppi record da confrontare: prova con una somiglianza più alta");
         }

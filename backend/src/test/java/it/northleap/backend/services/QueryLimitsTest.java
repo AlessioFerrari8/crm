@@ -62,7 +62,7 @@ class QueryLimitsTest extends AbstractIntegrationTest {
 
     @Test
     void i_duplicati_sono_i_titoli_che_si_somigliano() {
-        assertThat(recordRepository.findDuplicates(type.getId(), 0.6)).singleElement()
+        assertThat(recordRepository.findDuplicates(type.getId(), 0.6, null)).singleElement()
                 .satisfies(p -> assertThat(p.getScore()).isGreaterThan(0.6));
     }
 

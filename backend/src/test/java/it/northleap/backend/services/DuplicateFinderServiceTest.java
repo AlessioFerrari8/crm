@@ -31,7 +31,7 @@ class DuplicateFinderServiceTest {
 
     @Mock private RecordRepository records;
     @Mock private ObjectTypeRepository types;
-    @Mock private RbacService rbac;
+    @Mock private RecordAccessService recordAccess;
     @InjectMocks private DuplicateFinderService service;
 
     private final Actor actor = new Actor(UUID.randomUUID(), ActorType.USER, "anna@example.test", List.of());
@@ -40,7 +40,7 @@ class DuplicateFinderServiceTest {
     @BeforeEach
     void setUp() {
         contact.setId(UUID.randomUUID());
-        when(rbac.resolve(any(), eq("contact"), any())).thenReturn(new RbacService.Resolution(true, PermScope.ALL));
+        when(recordAccess.authorize(any(), eq("contact"), any())).thenReturn(PermScope.ALL);
         when(types.findByKey("contact")).thenReturn(Optional.of(contact));
     }
 
@@ -49,12 +49,12 @@ class DuplicateFinderServiceTest {
     void la_soglia_non_scende_sotto_quella_dell_interfaccia() {
         service.find(actor, "contact", 0);
 
-        verify(records).findDuplicates(contact.getId(), 0.3);
+        verify(records).findDuplicates(contact.getId(), 0.3, null);
     }
 
     @Test
     void una_ricerca_troppo_lunga_si_ferma_e_lo_dice() {
-        when(records.findDuplicates(any(), anyDouble())).thenThrow(new QueryTimeoutException("canceling statement"));
+        when(records.findDuplicates(any(), anyDouble(), any())).thenThrow(new QueryTimeoutException("canceling statement"));
 
         assertThatThrownBy(() -> service.find(actor, "contact", 0.6)).isInstanceOf(BadRequestException.class);
     }

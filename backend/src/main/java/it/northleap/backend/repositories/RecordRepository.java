@@ -60,6 +60,7 @@ public interface RecordRepository extends JpaRepository<Record, UUID> {
     List<Record> findTop50ByObjectType_IdAndIsDeletedTrueOrderByUpdatedAtDesc(UUID objectTypeId);
     List<Record> findTop50ByObjectType_IdAndOwnerIdAndIsDeletedTrueOrderByUpdatedAtDesc(UUID objectTypeId, UUID ownerId);
 
+    // ownerId null = di chiunque: il filtro sta qui perché dopo il limit taglierebbe le coppie giuste
     // coppie di record dello stesso tipo, con titoli simili. similarity() è di
     // pg_trgm; 0.6 è una soglia prudente (0.3 troppo, 0.8 quasi niente)
     // r1.id < r2.id evita di restituire la stessa coppia due volte a specchio
@@ -73,13 +74,15 @@ public interface RecordRepository extends JpaRepository<Record, UUID> {
             where r1.object_type_id = :objectTypeId
               and r1.is_deleted = false
               and r2.is_deleted = false
+              and (cast(:ownerId as uuid) is null or (r1.owner_id = :ownerId and r2.owner_id = :ownerId))
               and r1.title % r2.title
               and similarity(r1.title, r2.title) > :threshold
             order by score desc
             limit 200
             """, nativeQuery = true)
     @QueryHints(@QueryHint(name = "jakarta.persistence.query.timeout", value = "10000"))
-    List<DuplicatePair> findDuplicates(@Param("objectTypeId") UUID objectTypeId, @Param("threshold") double threshold);
+    List<DuplicatePair> findDuplicates(@Param("objectTypeId") UUID objectTypeId, @Param("threshold") double threshold,
+                                       @Param("ownerId") UUID ownerId);
 
     // record che citano l'id passato dentro il proprio `data` (campi di tipo reference).
     // Il confronto è sul jsonb serializzato a testo: grezzo, ma un UUID non genera falsi
