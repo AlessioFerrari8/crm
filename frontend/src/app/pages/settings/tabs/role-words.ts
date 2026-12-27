@@ -17,7 +17,7 @@ export interface Area {
   runnable: boolean;
 }
 
-export const SYSTEM_RESOURCES = ['chart', 'campaign', 'time', 'page', 'workflow', 'user', 'apikey'] as const;
+export const SYSTEM_RESOURCES = ['chart', 'campaign', 'time', 'page', 'workflow', 'user', 'apikey', 'module', 'numbering'] as const;
 const RUNNABLE = new Set(['campaign', 'workflow', 'apikey']);
 // tipi fuori dal menu che seguono l'area di cui fanno parte; gli altri finiscono negli elenchi di servizio
 const PART_OF: Record<string, string> = {

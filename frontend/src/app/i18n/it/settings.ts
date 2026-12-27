@@ -120,6 +120,8 @@ export const settingsIt = {
   'resource.workflow': 'Automazioni',
   'resource.user': 'Persone e ruoli',
   'resource.apikey': 'Collegamenti e caselle email',
+  'resource.module': 'Moduli e menu',
+  'resource.numbering': 'Numeri di fatture e documenti',
   'resource.time': 'Ore sulle schede',
   'resource.campaign': 'Campagne',
 

@@ -120,6 +120,8 @@ export const settingsEn = {
   'resource.workflow': 'Automations',
   'resource.user': 'People and roles',
   'resource.apikey': 'Connections and mailboxes',
+  'resource.module': 'Modules and menu',
+  'resource.numbering': 'Invoice and document numbers',
   'resource.time': 'Time on records',
   'resource.campaign': 'Campaigns',
 
