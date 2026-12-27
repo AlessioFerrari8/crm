@@ -15,4 +15,9 @@ public interface FirstStep {
     default boolean needed() {
         return true;
     }
+
+    // true = la pagina a cui porta si apre solo al titolare
+    default boolean ownerOnly() {
+        return false;
+    }
 }
