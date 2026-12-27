@@ -1,6 +1,6 @@
 <form [formGroup]="form" (ngSubmit)="submit()" [class.space-y-5]="!compact()" (keydown.escape)="onEscape($event)">
   @for (section of sections(); track section.name) {
-    <fieldset class="space-y-3">
+    <fieldset [class]="twoColumns() ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'space-y-3'">
       @if (!compact() && (sections().length > 1 || section.name !== 'Generale')) {
         <legend class="text-sm font-semibold text-base-content/70">{{ section.name }}</legend>
       }
@@ -64,7 +64,7 @@
                 [attr.min]="rf.kind === 'number' ? rf.def.min : null"
                 [attr.max]="rf.kind === 'number' ? rf.def.max : null"
                 [attr.maxlength]="rf.kind === 'text' ? rf.def.max : null"
-                [step]="rf.kind === 'number' ? (rf.def.step ?? 'any') : null"
+                [attr.step]="rf.kind === 'number' ? (rf.def.step ?? 'any') : null"
               />
             }
           }
@@ -95,9 +95,11 @@
 
   <ng-content />
 
-  <div class="flex flex-wrap gap-2 justify-end" [class.pt-2]="!compact()" [class.mt-1]="compact()">
+  <div class="flex flex-wrap gap-2 justify-end" [class.pt-2]="!compact()" [class.mt-1]="compact()"
+       [class]="twoColumns() ? 'sticky -bottom-4 -mx-4 -mb-4 border-t border-base-300 bg-base-100 px-4 pb-3 z-10' : ''">
     @if (showCancel()) {
-      <ui-button type="button" variant="ghost" [small]="compact()" (click)="cancel.emit()">{{ i18n.t('common.cancel') }}</ui-button>
+      <!-- sul telefono la finestra ha già la sua chiusura, e i pulsanti stanno su una riga -->
+      <ui-button type="button" variant="ghost" [class.max-sm:hidden]="twoColumns()" [small]="compact()" (click)="cancel.emit()">{{ i18n.t('common.cancel') }}</ui-button>
     }
     @if (secondLabel(); as label) {
       <ui-button type="button" variant="ghost" [disabled]="submitting()" (click)="submit(true)">{{ label }}</ui-button>

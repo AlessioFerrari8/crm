@@ -4,7 +4,7 @@
       <legend class="text-sm mb-1">{{ i18n.t('quick.companyOrPrivate') }}</legend>
       <div class="join">
         @for (k of kinds; track k.id) {
-          <button type="button" class="join-item btn btn-sm max-lg:min-h-11 rounded-sm" [class.btn-active]="kind() === k.id" [attr.aria-pressed]="kind() === k.id"
+          <button type="button" class="join-item btn btn-sm max-lg:min-h-11 rounded-sm" [class.btn-active]="kind() === k.id" [class.text-primary]="kind() === k.id" [attr.aria-pressed]="kind() === k.id"
                   (click)="choose(k.id)">{{ i18n.t(k.labelKey) }}</button>
         }
       </div>
@@ -14,7 +14,7 @@
   @if (type(); as t) {
     <!-- la chiave cambia quando i campi sono altri, o quando si ricomincia: il modulo si ricostruisce -->
     @for (v of [version()]; track v) {
-      <app-dynamic-form [fields]="fields()" [initialData]="initial()" [objectKey]="t.key" [submitting]="saving()"
+      <app-dynamic-form [twoColumns]="true" [fields]="fields()" [initialData]="initial()" [objectKey]="t.key" [submitting]="saving()"
                         [secondLabel]="request().done ? null : i18n.t('quick.saveAnother')"
                         (save)="create($event, false)" (saveSecond)="create($event, true)" (cancel)="close()" (useExisting)="use($event)">
         @if (spec()?.customer && !full()) {

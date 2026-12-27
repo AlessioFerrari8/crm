@@ -96,6 +96,8 @@ export class DynamicForm implements OnInit {
 
   // un campo solo, modificato al suo posto: niente etichette, pulsanti piccoli
   readonly compact = input(false);
+  // finestra piccola: campi su due colonne, pulsanti fermi in fondo
+  readonly twoColumns = input(false);
   // secondo modo di salvare, accanto al primo (emette saveSecond)
   readonly secondLabel = input<string | null>(null);
   // tipo del record: su aziende, contatti e lead avvisa se c'è già qualcuno con gli stessi dati
@@ -124,7 +126,7 @@ export class DynamicForm implements OnInit {
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     afterNextRender(() => {
-      if (this.compact()) host.querySelector<HTMLElement>('input, select, textarea')?.focus();
+      if (this.compact() || this.twoColumns()) host.querySelector<HTMLElement>('input, select, textarea')?.focus({ preventScroll: true });
     });
   }
 
