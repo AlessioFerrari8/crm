@@ -107,21 +107,24 @@
                   <p class="mt-2 text-sm text-base-content/70">{{ i18n.t('setup.invoiceFile') }}</p>
                 }
               </app-work-questions>
-              <section aria-labelledby="setup-modules">
-                <h2 id="setup-modules" class="text-sm font-medium">{{ i18n.t('setup.modules') }}</h2>
-                <p class="mb-1.5 text-sm text-base-content/70">{{ i18n.t('setup.modulesHelp') }}</p>
-                @if (proposal(); as p) {
+              @if (proposal(); as p) {
+                <details>
+                  <summary class="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+                    <span class="min-w-0 flex-1 truncate">{{ i18n.t('setup.turningOn', { names: namesOn() }) }}</span>
+                    <span class="link shrink-0">{{ i18n.t('setup.modulesEdit') }}</span>
+                  </summary>
+                  <p class="mb-1.5 text-sm text-base-content/70">{{ i18n.t('setup.modulesHelp') }}</p>
                   <app-module-ticks [modules]="p.modules" [on]="on()" (toggle)="toggleModule($event)" />
-                } @else if (!proposalFailed()) {
-                  <div class="flex justify-center py-6"><ui-spinner /></div>
-                }
-                @if (proposalFailed()) {
-                  <div class="flex flex-wrap items-center gap-3 text-sm" role="alert">
-                    <span class="flex-1">{{ i18n.t('setup.modulesFailed') }}</span>
-                    <ui-button variant="ghost" [small]="true" (click)="retryProposal()">{{ i18n.t('modules.retry') }}</ui-button>
-                  </div>
-                }
-              </section>
+                </details>
+              } @else if (!proposalFailed()) {
+                <div class="flex justify-center py-2"><ui-spinner /></div>
+              }
+              @if (proposalFailed()) {
+                <div class="flex flex-wrap items-center gap-3 text-sm" role="alert">
+                  <span class="flex-1">{{ i18n.t('setup.modulesFailed') }}</span>
+                  <ui-button variant="ghost" [small]="true" (click)="retryProposal()">{{ i18n.t('modules.retry') }}</ui-button>
+                </div>
+              }
             }
             @case (5) {
               <div [attr.data-invalid]="shown()['start'] ? '' : null">

@@ -44,7 +44,8 @@ export const setupIt = {
   'setup.lastInvoiceHelp': 'Lascia vuoto se non ne avete ancora fatte.',
   'setup.lastInvoiceWrong': 'Scrivi solo il numero, senza anno né lettere',
   'setup.nextInvoice': 'La prossima sarà {number}.',
-  'setup.modules': 'Quello che vi serve',
+  'setup.turningOn': 'Accendiamo: {names}',
+  'setup.modulesEdit': 'Vedi e cambia',
   'setup.modulesHelp': 'L\'abbiamo scelto dalle risposte. Si cambia quando vuoi, dalle impostazioni.',
   'setup.modulesFailed': 'Non riesco a preparare l\'elenco. Puoi andare avanti lo stesso.',
 

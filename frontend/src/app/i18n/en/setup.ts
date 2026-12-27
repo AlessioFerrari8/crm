@@ -44,7 +44,8 @@ export const setupEn = {
   'setup.lastInvoiceHelp': 'Leave it empty if there are none yet.',
   'setup.lastInvoiceWrong': 'Enter only the number, without year or letters',
   'setup.nextInvoice': 'The next one will be {number}.',
-  'setup.modules': 'What you need',
+  'setup.turningOn': 'We turn on: {names}',
+  'setup.modulesEdit': 'See and change',
   'setup.modulesHelp': 'Chosen from your answers. You can change it any time in the settings.',
   'setup.modulesFailed': 'The list could not be prepared. You can still go on.',
 
