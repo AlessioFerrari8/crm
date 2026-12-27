@@ -32,7 +32,7 @@ public class RecordQueryService {
 
     public QueryResult query(ObjectType obj, QueryRecordsDto q, PermScope scope, UUID ownerScopeId) {
         int page = (q.getPage() != null && q.getPage() > 0) ? q.getPage() : 1;
-        int pageSize = (q.getPageSize() != null) ? Math.min(q.getPageSize(), 200) : 50;
+        int pageSize = (q.getPageSize() != null) ? Math.clamp(q.getPageSize(), 1, 200) : 50;
 
         StringBuilder where = new StringBuilder("object_type_id = ? AND is_deleted = false");
         List<Object> params = new ArrayList<>();

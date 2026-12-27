@@ -1,8 +1,10 @@
 package it.northleap.backend.repositories;
 
 import it.northleap.backend.entities.Record;
+import jakarta.persistence.QueryHint;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
@@ -43,7 +45,6 @@ public interface RecordRepository extends JpaRepository<Record, UUID> {
                                        @Param("company") String company);
 
 
-    List<Record> findByIsDeletedFalseAndTitleContainingOrderByUpdatedAtDesc(String title);
     List<Record> findByIdInAndObjectType_IdAndIsDeletedFalse(List<UUID> ids, UUID objectTypeId);
     List<Record> findByIdInAndObjectType_IdAndOwnerIdAndIsDeletedFalse(List<UUID> ids, UUID objectTypeId, UUID ownerId);
     List<Record> findByObjectType_IdAndIsDeletedFalse(UUID objectTypeId);
@@ -57,6 +58,7 @@ public interface RecordRepository extends JpaRepository<Record, UUID> {
     // coppie di record dello stesso tipo, con titoli simili. similarity() è di
     // pg_trgm; 0.6 è una soglia prudente (0.3 troppo, 0.8 quasi niente)
     // r1.id < r2.id evita di restituire la stessa coppia due volte a specchio
+    // % è lo stesso confronto fermo a 0.3, ma passa dall'indice trigram: senza, ogni titolo si confronta con tutti gli altri
     @Query(value = """
             select r1.id as leftId, r2.id as rightId, similarity(r1.title, r2.title) as score
             from record r1
@@ -66,10 +68,12 @@ public interface RecordRepository extends JpaRepository<Record, UUID> {
             where r1.object_type_id = :objectTypeId
               and r1.is_deleted = false
               and r2.is_deleted = false
+              and r1.title % r2.title
               and similarity(r1.title, r2.title) > :threshold
             order by score desc
             limit 200
             """, nativeQuery = true)
+    @QueryHints(@QueryHint(name = "jakarta.persistence.query.timeout", value = "10000"))
     List<DuplicatePair> findDuplicates(@Param("objectTypeId") UUID objectTypeId, @Param("threshold") double threshold);
 
     // record che citano l'id passato dentro il proprio `data` (campi di tipo reference).

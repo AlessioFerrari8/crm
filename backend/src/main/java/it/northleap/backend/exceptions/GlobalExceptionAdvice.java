@@ -6,6 +6,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -69,6 +70,15 @@ public class GlobalExceptionAdvice {
                 "timestamp", Instant.now().toString(),
                 "status", 404,
                 "message", "Indirizzo inesistente"));
+    }
+
+    // il corpo non si legge. Se a rifiutarlo è un nostro controllo dentro un dto, Jackson ne avvolge il messaggio
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> handleUnreadable(HttpMessageNotReadableException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "status", 400,
+                "message", ex.getMostSpecificCause() instanceof BadRequestException b ? b.getMessage() : "Richiesta non valida"));
     }
 
     @ExceptionHandler(Exception.class)

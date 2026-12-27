@@ -252,8 +252,6 @@ public class RecordsService {
         if (q == null || q.strip().length() < 2) {
             return List.of();
         }
-        List<Record> candidates = recordRepository.findByIsDeletedFalseAndTitleContainingOrderByUpdatedAtDesc(q)
-                .stream().limit(30).toList();
 
         List<UUID> all = new ArrayList<>();
         List<UUID> own = new ArrayList<>();

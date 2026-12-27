@@ -4,6 +4,7 @@ import it.northleap.backend.dtos.CreateReportDto;
 import it.northleap.backend.dtos.ReportQuery;
 import it.northleap.backend.dtos.ReportResult;
 import it.northleap.backend.entities.Report;
+import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.exceptions.RbacDeniedException;
 import it.northleap.backend.repositories.ReportRepository;
@@ -12,6 +13,7 @@ import it.northleap.backend.security.PermAction;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
@@ -158,7 +160,13 @@ public class ReportService {
     // dimensione e metric, arrivano tipizzati e un valore sbagliato esce come errore di conversione e
     // non come NPE 3 metodi dopo
     private ReportQuery toQuery(Map<String, Object> raw) {
-        return objectMapper.convertValue(raw, ReportQuery.class);
+        try {
+            return objectMapper.convertValue(raw, ReportQuery.class);
+        } catch (JacksonException e) {
+            // il messaggio di Jackson parla di classi: utile nei log, non a chi compone un report
+            throw e.getCause() instanceof BadRequestException b ? b
+                    : new BadRequestException("Il report non è valido: controlla campi, raggruppamenti e calcoli");
+        }
     }
 
     @SuppressWarnings("unchecked")

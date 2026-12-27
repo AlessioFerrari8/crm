@@ -5,6 +5,7 @@ import it.northleap.backend.dtos.SortSpec;
 import it.northleap.backend.entities.FieldDef;
 import it.northleap.backend.entities.FieldType;
 import it.northleap.backend.entities.ObjectType;
+import it.northleap.backend.exceptions.BadRequestException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -15,6 +16,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RecordFilterCompilerTest {
@@ -60,6 +62,18 @@ class RecordFilterCompilerTest {
         g.setCombinator(combinator);
         g.setConditions(new ArrayList<>(List.of(conditions)));
         return g;
+    }
+
+    // ogni condizione e ogni valore di "in" è un confronto in più su ogni record del modulo
+    @Test
+    void hugeFiltersAreRejected() {
+        Object[] conditions = java.util.stream.IntStream.range(0, 2_000).mapToObj(i -> cond("name", "contains", "x" + i)).toArray();
+        List<Integer> values = java.util.stream.IntStream.range(0, 50_000).boxed().toList();
+
+        assertThrows(BadRequestException.class, () -> compiler.compileWhere(group("or", conditions), obj, new ArrayList<>()));
+        assertThrows(BadRequestException.class, () -> compiler.compileWhere(group("and", cond("amount", "in", values)), obj, new ArrayList<>()));
+        // una selezione grande ma sensata passa
+        assertTrue(compiler.compileWhere(group("and", cond("amount", "in", values.subList(0, 500))), obj, new ArrayList<>()).contains(" IN ("));
     }
 
     @Test
