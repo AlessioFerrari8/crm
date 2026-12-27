@@ -110,6 +110,8 @@ public class DocumentLineService {
         data.put("subtotal", totals.linesNet());
         data.put("vatTotal", totals.vat());
         data.put("total", totals.total());
+        // il vecchio importo della fattura è nascosto, ma report, esportazioni e workflow possono ancora leggerlo
+        if ("invoice".equals(document.getObjectType().getKey())) data.put("amount", totals.total());
 
         document.setData(data);
         recordRepository.save(document);
@@ -120,6 +122,8 @@ public class DocumentLineService {
     public void copyLines(UUID fromDocumentId, UUID toDocumentId) {
         Record target = recordRepository.getReferenceById(toDocumentId);
         List<DocumentLine> source = documentLineRepository.findByDocumentIdOrderByLineNo(fromDocumentId);
+        // un documento importato senza righe ha solo i totali: ricalcolarli da zero righe li azzererebbe
+        if (source.isEmpty() && target.getData() != null && target.getData().get("total") != null) return;
         for (DocumentLine original : source) {
             DocumentLine copy = new DocumentLine();
             copy.setDocument(target);
