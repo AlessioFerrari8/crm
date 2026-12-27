@@ -32,7 +32,7 @@ export const modulesIt = {
   'modules.pageOff': '"{name}" è spento: puoi riaccenderlo in',
   'modules.pageOffAsk': '"{name}" è spento: se ti serve, chiedi a un amministratore di riaccenderlo.',
   'modules.goToModules': 'Impostazioni > Moduli',
-  'modules.goToObjects': 'Impostazioni > Oggetti',
+  'modules.goToObjects': 'Impostazioni > Tipi di scheda',
   'objects.moduleOff': 'modulo spento',
   'nav.move': 'Sposta {name}',
   'nav.moveFirst': 'Metti in primo piano',

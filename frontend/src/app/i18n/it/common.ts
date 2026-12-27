@@ -77,7 +77,7 @@ export const commonIt = {
   'common.off': 'spento',
   'common.offF': 'spenta',
   'common.days': 'giorni',
-  'common.sampleEmpty': 'Nessun template',
+  'common.sampleEmpty': 'Nessun modello',
   'common.lastScan': 'Ultima scansione',
 
   'error.forbidden': 'Non hai i permessi per questa operazione',

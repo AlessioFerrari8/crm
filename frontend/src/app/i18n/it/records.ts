@@ -87,7 +87,7 @@ export const recordsIt = {
   'detail.history.delete': 'Eliminato',
   'detail.history.bulkUpdate': 'Modifica di massa',
   'detail.history.bulkDelete': 'Eliminazione di massa',
-  'detail.apiKeyAuthor': 'API key',
+  'detail.apiKeyAuthor': 'Chiave per altri programmi',
   'detail.printPdf': 'Stampa PDF',
   'detail.acceptLink': 'Link di accettazione',
   'detail.einvoice': 'Fattura elettronica',

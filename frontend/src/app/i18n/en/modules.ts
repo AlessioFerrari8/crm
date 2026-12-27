@@ -34,7 +34,7 @@ export const modulesEn: Record<keyof typeof modulesIt, string> = {
   'modules.pageOff': '"{name}" is switched off: you can switch it back on in',
   'modules.pageOffAsk': '"{name}" is switched off: if you need it, ask an administrator to switch it back on.',
   'modules.goToModules': 'Settings > Modules',
-  'modules.goToObjects': 'Settings > Objects',
+  'modules.goToObjects': 'Settings > Record types',
   'objects.moduleOff': 'module off',
   'nav.move': 'Move {name}',
   'nav.moveFirst': 'Move to the main menu',

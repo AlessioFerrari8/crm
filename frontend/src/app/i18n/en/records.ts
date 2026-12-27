@@ -87,7 +87,7 @@ export const recordsEn = {
   'detail.history.delete': 'Deleted',
   'detail.history.bulkUpdate': 'Bulk update',
   'detail.history.bulkDelete': 'Bulk delete',
-  'detail.apiKeyAuthor': 'API key',
+  'detail.apiKeyAuthor': 'Access key',
   'detail.printPdf': 'Print PDF',
   'detail.acceptLink': 'Acceptance link',
   'detail.einvoice': 'E-invoice',
