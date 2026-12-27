@@ -2,6 +2,7 @@ package it.northleap.backend.portal;
 
 
 import it.northleap.backend.entities.FileObject;
+import it.northleap.backend.security.RateLimitFilter;
 import it.northleap.backend.services.FileStorageService;
 import it.northleap.backend.services.PdfService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,8 +40,8 @@ public class PortalController {
     public record ChangePassword(@NotBlank @Size(max = 200) String currentPassword, @NotBlank @Size(max = 128) String newPassword) { }
 
     @PostMapping("/auth/login")
-    public ResponseEntity<Map<String, String>> login(@Valid @RequestBody Login body) {
-        PortalUser u = auth.login(body.email(), body.password());
+    public ResponseEntity<Map<String, String>> login(HttpServletRequest req, @Valid @RequestBody Login body) {
+        PortalUser u = auth.login(body.email(), body.password(), RateLimitFilter.client(req));
         return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, tokens.cookie(tokens.issue(u)).toString())
                 .body(Map.of("email", u.getEmail()));
     }

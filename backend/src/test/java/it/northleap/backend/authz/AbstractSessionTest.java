@@ -29,10 +29,15 @@ abstract class AbstractSessionTest extends AbstractAuthzTest {
         worker = user(role(rw("contact", PermScope.ALL)));
     }
 
+    /** Da dove arrivano le richieste; null = da un posto diverso ogni volta. */
+    protected String address;
+
     protected MockHttpServletResponse send(MockHttpServletRequestBuilder request, Cookie... cookies) throws Exception {
         return mvc.perform(request.with(raw -> {
             if (cookies.length > 0) raw.setCookies(cookies);
-            return anonymous().postProcessRequest(raw);
+            var sent = anonymous().postProcessRequest(raw);
+            if (address != null) sent.setRemoteAddr(address);
+            return sent;
         })).andReturn().getResponse();
     }
 

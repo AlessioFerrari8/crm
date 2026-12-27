@@ -7,6 +7,7 @@ import it.northleap.backend.entities.User;
 import it.northleap.backend.entities.UserRole;
 import it.northleap.backend.entities.UserRoleId;
 import it.northleap.backend.entities.Workspace;
+import it.northleap.backend.events.TokensRevoked;
 import it.northleap.backend.exceptions.*;
 import it.northleap.backend.exceptions.NotFoundException;
 import it.northleap.backend.repositories.RoleRepository;
@@ -17,11 +18,13 @@ import it.northleap.backend.repositories.WorkspaceRepository;
 import it.northleap.backend.security.AttemptGuard;
 import it.northleap.backend.security.IssuedTokens;
 import it.northleap.backend.security.JwtService;
+import it.northleap.backend.security.RateLimitFilter;
 import it.northleap.backend.security.UserPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -59,6 +62,7 @@ public class AuthService {
     private final SessionRepository sessionRepository;
     private final RoleRepository roleRepository;
     private final UserRoleRepository userRoleRepository;
+    private final ApplicationEventPublisher events;
     private final PasswordEncoder passwordEncoder;
     private final MfaService mfaService;
 
@@ -235,11 +239,12 @@ public class AuthService {
 
     public LoginOutcome login(LoginRequest request, HttpServletRequest httpRequest) {
         String attempts = AttemptGuard.login(request.email());
-        attemptGuard.attempt(attempts);
+        String client = RateLimitFilter.client(httpRequest);
+        attemptGuard.attempt(attempts, client);
         var authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.email(), request.password())
         );
-        attemptGuard.clear(attempts);
+        attemptGuard.clear(attempts, client);
 
         UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
         User user = userPrincipal.getUser();
@@ -322,6 +327,7 @@ public class AuthService {
             log.warn("Refresh token già usato ripresentato: chiuso l'accesso {} dell'utente {}", family, userId);
             sessionRepository.revokeFamily(family, now);
             user.revokeTokens();
+            events.publishEvent(new TokensRevoked(user.getId()));
             throw new InvalidRefreshTokenException();
         }
         // altrimenti è appena stato usato: due schede si sono svegliate insieme, la seconda riceve una sessione sua
@@ -370,6 +376,7 @@ public class AuthService {
         PasswordPolicy.assertValid(newPassword);
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         user.revokeTokens();
+        events.publishEvent(new TokensRevoked(user.getId()));
         userRepository.save(user);
 
         Instant now = Instant.now();

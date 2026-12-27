@@ -70,7 +70,7 @@ class UserServiceTest {
     @BeforeEach
     void setUp() {
         service = new UserService(userRepository, roleRepository, inviteRepository, userRoleRepository,
-                sessionRepository, passwordEncoder, auditService, emailService, new AttemptGuard(), roleGuard);
+                sessionRepository, event -> { }, passwordEncoder, auditService, emailService, new AttemptGuard(), roleGuard);
         // frontendBaseUrl e' iniettato con @Value: in un test Mockito puro resterebbe null e il
         // link finirebbe "null/invite?token=..."
         ReflectionTestUtils.setField(service, "frontendBaseUrl", "http://localhost:4200");

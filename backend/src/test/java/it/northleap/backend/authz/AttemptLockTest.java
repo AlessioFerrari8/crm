@@ -5,6 +5,7 @@ import it.northleap.backend.entities.Record;
 import it.northleap.backend.entities.User;
 import it.northleap.backend.portal.PortalUser;
 import it.northleap.backend.portal.PortalUserRepository;
+import it.northleap.backend.security.AttemptGuard;
 import it.northleap.backend.services.MfaService;
 import it.northleap.backend.services.SecretCipher;
 import it.northleap.backend.services.TotpService;
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -21,15 +23,17 @@ import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /**
- * Audit 15: il limite per indirizzo non ferma chi prova da mille indirizzi. Ogni richiesta di questi test arriva da un IP
- * diverso, quindi a fermarla può essere solo il freno per account.
+ * Audit 15: il limite per indirizzo non ferma chi prova da mille indirizzi. Dove address non è scelto ogni richiesta arriva
+ * da un IP diverso, quindi a fermarla può essere solo il freno per account.
  */
 class AttemptLockTest extends AbstractSessionTest {
 
@@ -48,8 +52,36 @@ class AttemptLockTest extends AbstractSessionTest {
         return json(post("/api/auth/login"), "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password)).getStatus();
     }
 
+    private static final AtomicInteger PLACE = new AtomicInteger();
+
+    private void somewhere() {
+        address = "192.0.2." + PLACE.incrementAndGet();
+    }
+
+    // bastava conoscere l'email del titolare per tenerlo fuori: cinque errori ogni quarto d'ora
+    @Test
+    void mistakesFromElsewhereDoNotLockTheOwnerOut() throws Exception {
+        somewhere();
+        for (int i = 0; i < ALLOWED; i++) assertEquals(401, tryLogin(worker.getEmail(), "sbagliata"));
+        assertEquals(429, tryLogin(worker.getEmail(), PASSWORD));
+
+        somewhere();
+        assertEquals(200, tryLogin(worker.getEmail(), PASSWORD));
+    }
+
+    @Test
+    void manyAddressesTogetherAreStillStopped() {
+        AttemptGuard guard = new AttemptGuard();
+        for (int i = 0; i < 50; i++) guard.attempt("login:a@test.com", "10.0.0." + i);
+        assertThrows(ResponseStatusException.class, () -> guard.attempt("login:a@test.com", "10.0.1.1"));
+
+        guard.clear("login:a@test.com");
+        guard.attempt("login:a@test.com", "10.0.0.1");
+    }
+
     @Test
     void fiveWrongPasswordsLockTheAccountForAWhile() throws Exception {
+        somewhere();
         User bystander = user(systemRole("member"));
         for (int i = 0; i < ALLOWED; i++) assertEquals(401, tryLogin(worker.getEmail(), "sbagliata"));
 
@@ -67,6 +99,7 @@ class AttemptLockTest extends AbstractSessionTest {
 
     @Test
     void anUnknownEmailIsLockedLikeARealOne() throws Exception {
+        somewhere();
         String nobody = "n" + UUID.randomUUID().toString().replace("-", "") + "@test.com";
         for (int i = 0; i < ALLOWED; i++) assertEquals(401, tryLogin(nobody, "sbagliata"));
         assertEquals(429, tryLogin(nobody, "sbagliata"));
@@ -74,7 +107,8 @@ class AttemptLockTest extends AbstractSessionTest {
 
     @Test
     void aGoodLoginClearsThePreviousMistakes() throws Exception {
-        for (int round = 0; round < 3; round++) {
+        somewhere();
+        for (int round = 0; round < 2; round++) {
             for (int i = 0; i < ALLOWED - 1; i++) assertEquals(401, tryLogin(worker.getEmail(), "sbagliata"));
             assertEquals(200, tryLogin(worker.getEmail(), PASSWORD));
         }
@@ -83,6 +117,7 @@ class AttemptLockTest extends AbstractSessionTest {
     // si conta prima di controllare la password: venti richieste insieme non valgono venti tentativi
     @Test
     void parallelAttemptsAreCountedToo() throws Exception {
+        somewhere();
         int checked = 0;
         try (ExecutorService pool = Executors.newFixedThreadPool(4)) {
             List<Future<Integer>> answers = new ArrayList<>();
@@ -137,6 +172,7 @@ class AttemptLockTest extends AbstractSessionTest {
 
     @Test
     void thePortalLoginIsLockedToo() throws Exception {
+        somewhere();
         Record contact = record("contact", null, "firstName", "Ada", "type", "private");
         PortalUser customer = new PortalUser();
         customer.setEmail("c" + UUID.randomUUID().toString().replace("-", "") + "@cliente.com");

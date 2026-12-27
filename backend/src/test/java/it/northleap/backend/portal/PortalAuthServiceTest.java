@@ -46,7 +46,7 @@ class PortalAuthServiceTest {
         PortalAuthService service = new PortalAuthService(users, recordAccess, roleGuard, encoder, emailService, new AttemptGuard());
 
         for (String who : new String[]{"sconosciuto", "invitato", "disattivato"}) {
-            ResponseStatusException e = assertThrows(ResponseStatusException.class, () -> service.login(who + "@cliente.com", "pw-" + who));
+            ResponseStatusException e = assertThrows(ResponseStatusException.class, () -> service.login(who + "@cliente.com", "pw-" + who, "10.0.0.1"));
             assertEquals(HttpStatus.UNAUTHORIZED, e.getStatusCode());
             verify(encoder).matches("pw-" + who, "hash-di-nessuno");
         }
