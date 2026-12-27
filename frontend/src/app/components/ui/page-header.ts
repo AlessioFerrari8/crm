@@ -26,7 +26,7 @@ export interface PageAction extends MenuItem {
           <ui-menu [label]="i18n.t('common.more')" [items]="others()" />
         }
         @if (primary(); as action) {
-          <ui-button [disabled]="action.disabled ?? false" (click)="action.disabled || action.run()">{{ action.label }}</ui-button>
+          <ui-button [small]="true" [disabled]="action.disabled ?? false" (click)="action.disabled || action.run()">{{ action.label }}</ui-button>
         }
       </div>
     </div>

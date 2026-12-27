@@ -13,7 +13,7 @@
     </div>
     <ui-button type="submit" variant="primary" [loading]="submitting()">{{ i18n.t('apikeys.create') }}</ui-button>
     <label class="flex w-full items-center gap-2 text-sm max-lg:min-h-11">
-      <input type="checkbox" formControlName="mcpWrite" class="checkbox checkbox-sm" /> {{ i18n.t('apikeys.mcpWrite') }}
+      <input type="checkbox" formControlName="mcpWrite" class="checkbox checkbox-sm rounded-sm" /> {{ i18n.t('apikeys.mcpWrite') }}
     </label>
     <!-- con scope OWN il filtro è ownerId = id della CHIAVE, che nessun record ha -->
     <p class="w-full text-xs text-base-content/60">{{ i18n.t('apikeys.mcpHint') }}</p>

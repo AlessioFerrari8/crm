@@ -6,7 +6,7 @@
   @if (chips().length > 0) {
     <div class="join" role="group">
       @for (c of chips(); track c.id) {
-        <button type="button" class="join-item btn btn-sm max-lg:h-11" [class.btn-active]="kind() === c.id" [attr.aria-pressed]="kind() === c.id" (click)="kind.set(c.id)">{{ i18n.t(c.labelKey) }}</button>
+        <button type="button" class="join-item btn btn-sm max-lg:h-11" [class.btn-active]="kind() === c.id" [class.text-primary]="kind() === c.id" [attr.aria-pressed]="kind() === c.id" (click)="kind.set(c.id)">{{ i18n.t(c.labelKey) }}</button>
       }
     </div>
   }
@@ -29,7 +29,7 @@
   <p class="py-12 text-center text-sm text-base-content/70">{{ i18n.t('customers.none') }}</p>
 } @else {
   <div class="rounded-sm border border-base-300 transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
-    <table class="table table-sm max-sm:hidden table-fixed">
+    <table class="table table-sm [&_td]:text-sm max-sm:hidden table-fixed">
       <thead>
         <tr>
           <th class="w-[34%]">{{ i18n.t('customers.name') }}</th>
