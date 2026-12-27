@@ -43,6 +43,8 @@ export interface ApiKeySummary {
   id: string;
   name: string;
   prefix: string;
+  // un assistente AI con questa chiave può anche scrivere
+  mcpWrite?: boolean;
   lastUsedAt: string | null;
   createdAt: string;
 }

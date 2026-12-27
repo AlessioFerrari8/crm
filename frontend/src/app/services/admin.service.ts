@@ -59,8 +59,8 @@ export class AdminService {
     return this.http.get<ApiKeySummary[]>(`${this.api}/api-keys`);
   }
 
-  createApiKey(name: string, roleKey?: string): Observable<ApiKeyCreatedResponse> {
-    return this.http.post<ApiKeyCreatedResponse>(`${this.api}/api-keys`, { name, roleKey });
+  createApiKey(name: string, roleKey?: string, mcpWrite = false): Observable<ApiKeyCreatedResponse> {
+    return this.http.post<ApiKeyCreatedResponse>(`${this.api}/api-keys`, { name, roleKey, mcpWrite });
   }
 
   revokeApiKey(id: string): Observable<void> {

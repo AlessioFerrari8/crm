@@ -45,7 +45,8 @@ export class ApiKeysTab {
 
   protected readonly form = this.fb.nonNullable.group({
     name: ['', Validators.required],
-    roleKey: ['agent', Validators.required]
+    roleKey: ['agent', Validators.required],
+    mcpWrite: [false]
   });
 
   protected create(): void {
@@ -54,9 +55,9 @@ export class ApiKeysTab {
       return;
     }
     this.submitting.set(true);
-    const { name, roleKey } = this.form.getRawValue();
+    const { name, roleKey, mcpWrite } = this.form.getRawValue();
     this.admin
-      .createApiKey(name, roleKey || undefined)
+      .createApiKey(name, roleKey || undefined, mcpWrite)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
