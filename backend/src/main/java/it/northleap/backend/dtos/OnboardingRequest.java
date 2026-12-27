@@ -19,6 +19,9 @@ public record OnboardingRequest(
     // non deve poter nascere con una password piu' debole di un invito qualsiasi
     @NotBlank(message = "Password required")
     @Size(min = 8, message = "Password must be at least 8 characters")
-    String password
+    String password,
+    // serve solo se il server ha APP_SETUP_TOKEN
+    @Size(max = 200, message = "Setup token too long")
+    String setupToken
 ) {
 }

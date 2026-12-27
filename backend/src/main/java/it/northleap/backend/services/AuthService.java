@@ -79,15 +79,26 @@ public class AuthService {
     @Value("${app.registration.enabled:false}")
     private boolean registrationEnabled;
 
+    // su un'istanza già raggiungibile da fuori il primo che arriva diventa owner. Con APP_SETUP_TOKEN valorizzato serve
+    // anche questo segreto; vuoto (default) = come prima
+    @Value("${app.setup.token:}")
+    private String setupToken;
+
     public StatusResponse status() {
         boolean onboarded = isOnboarded();
-        return new StatusResponse(onboarded, onboarded && registrationEnabled);
+        return new StatusResponse(onboarded, onboarded && registrationEnabled, !onboarded && setupTokenRequired());
     }
 
     @Transactional
     public IssuedTokens onboarding(OnboardingRequest request, HttpServletRequest httpRequest) {
+        workspaceRepository.lockOnboarding();
         if (isOnboarded()) {
             throw new WorkspaceAlreadyOnboardedException();
+        }
+        // si confrontano gli hash: così il tempo di risposta non dice quanti caratteri sono giusti
+        if (setupTokenRequired() && (request.setupToken() == null
+                || !HashUtil.sha256Hex(setupToken).equals(HashUtil.sha256Hex(request.setupToken())))) {
+            throw new RbacDeniedException("Token di configurazione mancante o errato");
         }
 
         Workspace workspace = new Workspace();
@@ -96,7 +107,7 @@ public class AuthService {
         workspaceRepository.save(workspace);
 
         User user = new User();
-        user.setEmail(request.email());
+        user.setEmail(request.email().trim().toLowerCase());
         user.setName(request.name());
         PasswordPolicy.assertValid(request.password());
         user.setPasswordHash(passwordEncoder.encode(request.password()));
@@ -383,6 +394,10 @@ public class AuthService {
                 .map(userRole -> userRole.getRole().getKey())
                 .toList();
         return new MeResponse(user.getId(), user.getEmail(), user.getName(), user.getAvatarUrl(), roles, user.isMfaEnabled());
+    }
+
+    private boolean setupTokenRequired() {
+        return setupToken != null && !setupToken.isBlank();
     }
 
     private boolean isOnboarded() {
