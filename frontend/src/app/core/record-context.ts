@@ -90,6 +90,14 @@ export class RecordContext {
     return this.permissions.can(this.objectKey(), 'write');
   }
 
+  // un preventivo da cui è nata una revisione resta com'era: si modifica la revisione
+  readonly superseded = computed(() => this.objectKey() === 'quote' && this.record()?.status === 'superseded');
+
+  // i dati del record si possono cambiare. Note, file e collegamenti chiedono solo canWrite()
+  editable(): boolean {
+    return this.canWrite() && !this.superseded();
+  }
+
   // se una rilettura fallisce per la rete si tiene quello che c'è; se il record non c'è più, no
   private keepAfter(err: unknown): RecordDetailResponse | null {
     const gone = err instanceof HttpErrorResponse && (err.status === 404 || err.status === 403);

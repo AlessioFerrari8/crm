@@ -17,6 +17,7 @@ import { I18nService } from '../../services/i18n';
 export class RecordTime {
   protected readonly i18n = inject(I18nService);
   readonly recordId = input.required<string>();
+  readonly readonly = input(false);
 
   protected readonly time = inject(TimeService);
   private readonly destroyRef = inject(DestroyRef);

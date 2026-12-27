@@ -1,10 +1,35 @@
-<dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 border border-base-300 rounded-sm p-4">
-  @for (field of visibleFields(); track field.id) {
-    <div>
-      <dt class="text-xs uppercase tracking-wide text-base-content/50">{{ labelOf(field) }}</dt>
-      <dd class="text-sm">
-        <ui-field-value [field]="field" [value]="valueOf(field)" />
-      </dd>
-    </div>
-  }
-</dl>
+@for (s of sections(); track s.name) {
+  <section [class.mt-5]="!$first">
+    @if (s.name) {
+      <h2 class="mb-2 font-semibold">{{ s.name }}</h2>
+    }
+    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 border-t border-base-300">
+      @for (field of s.fields; track field.id) {
+        <div class="group flex min-w-0 flex-col justify-center border-b border-base-300 py-1.5" [class.sm:col-span-2]="wide(field)">
+          <dt class="text-xs text-base-content/70">{{ labelOf(field) }}</dt>
+          <dd class="min-w-0 text-sm break-words">
+            @if (editing() === field.key) {
+              <app-dynamic-form class="block py-1" [compact]="true" [fields]="[field]" [initialData]="ctx().record()?.data ?? {}"
+                                [objectKey]="ctx().objectKey()" [recordId]="ctx().recordId()" [submitting]="saving()"
+                                (save)="save(field, $event)" (cancel)="stop(field)" />
+            } @else if (canEdit(field)) {
+              <!-- un clic sul valore lo modifica; dalla tastiera, e per chi non lo sa, c'è la parola -->
+              <div class="flex items-baseline gap-2 cursor-text rounded-sm min-h-6 max-lg:min-h-8" (click)="onValueClick(field, $event)">
+                <ui-field-value class="min-w-0 whitespace-pre-line" [field]="field" [value]="valueOf(field)" />
+                <button type="button" [id]="'edit-' + field.key" [attr.aria-label]="i18n.t('detail.editOf', { what: labelOf(field) })" (click)="editing.set(field.key)"
+                        class="ml-auto shrink-0 text-xs underline cursor-pointer text-base-content/70 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100">{{ i18n.t('common.edit') }}</button>
+              </div>
+            } @else {
+              <ui-field-value class="whitespace-pre-line" [field]="field" [value]="valueOf(field)" />
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+  </section>
+}
+@if (emptyCount() > 0) {
+  <button type="button" class="mt-2 link link-hover text-sm text-base-content/70 max-lg:min-h-11" [attr.aria-expanded]="showEmpty()" (click)="showEmpty.set(!showEmpty())">
+    {{ i18n.t(showEmpty() ? 'detail.hideEmpty' : 'detail.showEmpty', { n: emptyCount() }) }}
+  </button>
+}

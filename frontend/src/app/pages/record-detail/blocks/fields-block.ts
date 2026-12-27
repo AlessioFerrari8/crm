@@ -1,26 +1,88 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
+import { DynamicForm } from '../../../components/dynamic-form/dynamic-form';
 import { UiFieldValue } from '../../../components/ui/field-value';
 import { labelOf } from '../../../core/label';
 import { RecordContext } from '../../../core/record-context';
-import { FieldDef } from '../../../models/object-type';
+import { FieldDef, FieldType } from '../../../models/object-type';
+import { I18nService } from '../../../services/i18n';
 
+const COMPUTED: FieldType[] = ['AUTONUMBER', 'FORMULA', 'ROLLUP'];
+const WIDE: FieldType[] = ['LONGTEXT', 'RICHTEXT', 'JSON'];
+
+// I dati del record, divisi per sezione. Un clic su un valore lo modifica al suo posto; i campi vuoti stanno ripiegati
 @Component({
   selector: 'app-fields-block',
-  imports: [UiFieldValue],
+  imports: [DynamicForm, UiFieldValue],
   templateUrl: './fields-block.html',
   host: { class: 'block' }
 })
 export class FieldsBlock {
+  protected readonly i18n = inject(I18nService);
   protected readonly labelOf = labelOf;
+  private readonly destroyRef = inject(DestroyRef);
   readonly ctx = input.required<RecordContext>();
 
-  protected readonly visibleFields = computed<FieldDef[]>(() =>
-    (this.ctx().type()?.fields ?? []).filter((f) => !f.hidden).sort((a, b) => a.sortOrder - b.sortOrder)
+  protected readonly showEmpty = signal(false);
+  protected readonly editing = signal<string | null>(null);
+  protected readonly saving = signal(false);
+
+  // lo stato è nella testata
+  private readonly fields = computed<FieldDef[]>(() =>
+    (this.ctx().type()?.fields ?? []).filter((f) => !f.hidden && f.type !== 'STATUS').sort((a, b) => a.sortOrder - b.sortOrder)
   );
+  protected readonly emptyCount = computed(() => this.fields().filter((f) => this.isEmpty(f)).length);
+
+  protected readonly sections = computed(() => {
+    const all = this.fields();
+    // un record con niente di scritto non è una pagina bianca
+    const shown = all.filter((f) => this.showEmpty() || !this.isEmpty(f) || f.key === this.editing());
+    const names = [...new Set(shown.map((f) => f.section ?? ''))];
+    return names.map((name) => ({ name: names.length > 1 ? name : '', fields: shown.filter((f) => (f.section ?? '') === name) }));
+  });
 
   protected valueOf(field: FieldDef): unknown {
-    const rec = this.ctx().record();
-    return field.key === 'status' ? rec?.status : rec?.data[field.key];
+    return this.ctx().record()?.data[field.key];
+  }
+
+  protected wide(field: FieldDef): boolean {
+    return WIDE.includes(field.type);
+  }
+
+  protected canEdit(field: FieldDef): boolean {
+    return this.ctx().editable() && !field.readonly && !COMPUTED.includes(field.type);
+  }
+
+  protected onValueClick(field: FieldDef, event: MouseEvent): void {
+    // i link e il pulsante "copia" restano quello che sono, e chi seleziona del testo non vuole modificarlo
+    if ((event.target as HTMLElement).closest('a, button') || !getSelection()?.isCollapsed) return;
+    this.editing.set(field.key);
+  }
+
+  protected save(field: FieldDef, data: Record<string, unknown>): void {
+    this.saving.set(true);
+    this.ctx()
+      .patch({ [field.key]: data[field.key] })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.stop(field);
+        },
+        // resta aperto con quello che si è scritto; il messaggio l'ha già dato errorToastInterceptor
+        error: () => this.saving.set(false)
+      });
+  }
+
+  // chi usa la tastiera torna dov'era
+  protected stop(field: FieldDef): void {
+    this.editing.set(null);
+    setTimeout(() => document.getElementById(`edit-${field.key}`)?.focus({ preventScroll: true }));
+  }
+
+  private isEmpty(field: FieldDef): boolean {
+    const value = this.valueOf(field);
+    return value == null || value === '' || value === false || (Array.isArray(value) && value.length === 0);
   }
 }

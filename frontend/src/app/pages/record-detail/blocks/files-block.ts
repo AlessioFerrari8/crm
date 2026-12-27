@@ -38,6 +38,26 @@ export class FilesBlock {
     return this.fileService.downloadUrl(file.id);
   }
 
+  protected readonly sharing = signal<string | null>(null);
+
+  // il cliente vede nella sua area solo i file segnati qui
+  protected share(file: FileObject, box: HTMLInputElement): void {
+    this.sharing.set(file.id);
+    this.fileService
+      .setCustomerVisible(file.id, box.checked)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.sharing.set(null);
+          this.reload$.next();
+        },
+        error: () => {
+          this.sharing.set(null);
+          box.checked = !box.checked;
+        }
+      });
+  }
+
   protected onFileSelected(event: Event): void {
     const field = event.target as HTMLInputElement;
     const file = field.files?.[0];

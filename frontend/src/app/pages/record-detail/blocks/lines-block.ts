@@ -12,6 +12,7 @@ import { RecordContext } from '../../../core/record-context';
       [documentId]="ctx().recordId()"
       [documentDiscount]="numberOf('discountTotal')"
       [shippingCost]="numberOf('shippingCost')"
+      [readonlyMode]="!ctx().editable()"
       (saved)="ctx().reload()" />
   `,
   host: { class: 'block' }

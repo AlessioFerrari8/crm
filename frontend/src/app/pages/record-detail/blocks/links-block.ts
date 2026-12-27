@@ -3,7 +3,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, map, of, Subject, switchMap } from 'rxjs';
 
-import { pluralOf } from '../../../core/label';
+import { labelOf, pluralOf } from '../../../core/label';
 import { RecordContext } from '../../../core/record-context';
 import { ObjectType } from '../../../models/object-type';
 import { RecordItem } from '../../../models/record';
@@ -21,6 +21,7 @@ import { RecordsService } from '../../../services/records.service';
 })
 export class LinksBlock {
   protected readonly i18n = inject(I18nService);
+  protected readonly labelOf = labelOf;
   protected readonly pluralOf = pluralOf;
   private readonly recordsService = inject(RecordsService);
   private readonly confirmService = inject(ConfirmService);

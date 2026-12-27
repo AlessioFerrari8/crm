@@ -1,14 +1,16 @@
 <div class="mt-6">
   <div class="flex items-center justify-between mb-2">
     <h2 class="font-semibold">{{ i18n.t('detail.links') }}</h2>
-    <button class="btn btn-ghost btn-sm rounded-sm" (click)="linkFormOpen.set(!linkFormOpen())">
+    @if (ctx().canWrite()) {
+    <button class="btn btn-ghost btn-sm max-lg:min-h-11 rounded-sm" (click)="linkFormOpen.set(!linkFormOpen())">
       {{ linkFormOpen() ? i18n.t('common.cancel') : i18n.t('detail.linkAdd') }}
     </button>
+    }
   </div>
 
   @if (linkFormOpen()) {
     <div class="border border-base-300 rounded-sm p-3 mb-3 space-y-2">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div class="grid grid-cols-1 gap-2">
         <div>
           <label class="block text-xs mb-1">{{ i18n.t('detail.linkTargetType') }}</label>
           <select class="select select-sm rounded-sm w-full" [value]="linkTargetKey()"
@@ -45,31 +47,35 @@
   }
 
   @if (ctx().outgoing().length === 0 && ctx().incoming().length === 0) {
-    <p class="text-sm text-base-content/50">{{ i18n.t('detail.noLinks') }}</p>
+    <p class="text-sm text-base-content/70">{{ i18n.t('detail.noLinks') }}</p>
   } @else {
     <ul class="space-y-1">
       @for (link of ctx().outgoing(); track link.id) {
         <li class="flex items-center gap-2 text-sm">
-          <span class="badge badge-ghost badge-sm rounded-sm">{{ link.relationKey }} →</span>
+          <span class="shrink-0 text-xs text-base-content/70">{{ labelOf(link.target.objectType) || link.relationKey }}</span>
           @if (routeFor(link.target); as route) {
-            <a [routerLink]="route" class="link link-hover">{{ link.target.title }}</a>
+            <a [routerLink]="route" class="link link-hover min-w-0 truncate">{{ link.target.title }}</a>
           } @else {
             <span>{{ link.target.title }}</span>
           }
-          <button class="ml-auto p-1 text-base-content/30 hover:text-error" [title]="i18n.t('detail.removeLinkTitle')"
+          @if (ctx().canWrite()) {
+            <button class="ml-auto p-1 text-base-content/60 hover:text-error" [title]="i18n.t('detail.removeLinkTitle')"
                   (click)="removeLink(link.id)">✕</button>
+          }
         </li>
       }
       @for (link of ctx().incoming(); track link.id) {
         <li class="flex items-center gap-2 text-sm">
-          <span class="badge badge-ghost badge-sm rounded-sm">← {{ link.relationKey }}</span>
+          <span class="shrink-0 text-xs text-base-content/70">{{ labelOf(link.source.objectType) || link.relationKey }}</span>
           @if (routeFor(link.source); as route) {
-            <a [routerLink]="route" class="link link-hover">{{ link.source.title }}</a>
+            <a [routerLink]="route" class="link link-hover min-w-0 truncate">{{ link.source.title }}</a>
           } @else {
             <span>{{ link.source.title }}</span>
           }
-          <button class="ml-auto p-1 text-base-content/30 hover:text-error" [title]="i18n.t('detail.removeLinkTitle')"
+          @if (ctx().canWrite()) {
+            <button class="ml-auto p-1 text-base-content/60 hover:text-error" [title]="i18n.t('detail.removeLinkTitle')"
                   (click)="removeLink(link.id)">✕</button>
+          }
         </li>
       }
     </ul>
