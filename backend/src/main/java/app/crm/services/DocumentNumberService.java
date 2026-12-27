@@ -47,7 +47,7 @@ public class DocumentNumberService {
         int year = currentYear(objectType);
 
         DocumentSequence seq = locked(objectType.getKey(), year);
-        seq.setCounter(seq.getCounter() + 1);
+        seq.setCounter(firstFree(objectType, year, seq.getCounter() + 1));
         seq.setLastIssued(seq.getCounter());
         documentSequenceRepository.save(seq);
 
@@ -65,7 +65,8 @@ public class DocumentNumberService {
     public NumberingView view(ObjectType type) {
         int year = currentYear(type);
         DocumentSequence seq = documentSequenceRepository.findOneByObjectKeyAndYear(type.getKey(), year).orElse(null);
-        return view(type, year, lastUsed(type, year, seq), seq == null ? 1 : seq.getCounter() + 1);
+        return view(type, year, lastUsed(type, year, seq),
+                firstFree(type, year, seq == null ? 1 : seq.getCounter() + 1));
     }
 
     // il prossimo numero, per chi quest'anno ha già emesso documenti con un altro programma. Il contatore si può anche
@@ -102,6 +103,18 @@ public class DocumentNumberService {
         long issued = seq == null ? 0 : seq.getLastIssued() == null ? seq.getCounter() : seq.getLastIssued();
         return Math.max(issued, documentSequenceRepository.highestWritten(type.getId(), type.getNumberingField(),
                 prefix(type, year), prefix(type, year).length() + 1));
+    }
+
+    // un numero scritto a mano prima del suo turno non si dà una seconda volta
+    private long firstFree(ObjectType type, int year, long from) {
+        String prefix = prefix(type, year);
+        long free = from;
+        for (long written : documentSequenceRepository.writtenFrom(type.getId(), type.getNumberingField(), prefix,
+                prefix.length() + 1, from)) {
+            if (written > free) break;
+            if (written == free) free++;
+        }
+        return free;
     }
 
     private static int currentYear(ObjectType type) {

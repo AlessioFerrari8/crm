@@ -117,6 +117,17 @@ class NumberingTest extends AbstractAuthzTest {
     }
 
     @Test
+    void aNumberWrittenByHandAheadIsSkippedWhenItsTurnComes() throws Exception {
+        record(type, admin, "number", number(YEAR, 1));
+        record(type, admin, "number", number(YEAR, 3));
+        record(type, admin, "number", number(YEAR, 4));
+        assertEquals(number(YEAR, 2), create());
+        mvc.perform(get("/api/numbering").with(as(admin)))
+                .andExpect(jsonPath("$[?(@.type == '" + type + "')].example", contains(number(YEAR, 5))));
+        assertEquals(number(YEAR, 5), create());
+    }
+
+    @Test
     void theNewYearStartsFromOne() throws Exception {
         jdbc.update("INSERT INTO document_sequence (id, object_key, year, counter) VALUES (?, ?, ?, 90)",
                 UUID.randomUUID(), type, YEAR - 1);

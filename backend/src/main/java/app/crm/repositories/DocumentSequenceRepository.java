@@ -3,6 +3,7 @@ package app.crm.repositories;
 
 import app.crm.entities.DocumentSequence;
 import jakarta.persistence.LockModeType;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -32,4 +33,11 @@ public interface DocumentSequenceRepository extends JpaRepository<DocumentSequen
             + "where object_type_id = :type and starts_with(data ->> :field, :prefix) "
             + "and substr(data ->> :field, :start) ~ '^[0-9]{1,9}$'", nativeQuery = true)
     long highestWritten(UUID type, String field, String prefix, int start);
+
+    // i numeri già scritti nei documenti da from in poi, in ordine. Il case tiene la conversione dopo il controllo
+    @Query(value = "select n from (select case when substr(data ->> :field, :start) ~ '^[0-9]{1,9}$' "
+            + "then cast(substr(data ->> :field, :start) as bigint) end as n from record "
+            + "where object_type_id = :type and starts_with(data ->> :field, :prefix)) written "
+            + "where n >= :from order by n", nativeQuery = true)
+    List<Long> writtenFrom(UUID type, String field, String prefix, int start, long from);
 }
