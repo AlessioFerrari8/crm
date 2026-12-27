@@ -15,6 +15,7 @@ const field = (key: string, type = 'TEXT', more = {}) => ({ id: key, key, label:
 const objects = [
   { id: 'company', key: 'company', label: 'Azienda', enabled: true, fields: [field('name', 'TEXT', { required: true }), field('vat'), field('phone', 'PHONE'), field('email', 'EMAIL'), field('city'), field('iban')] },
   { id: 'contact', key: 'contact', label: 'Contatto', enabled: true, fields: [field('firstName', 'TEXT', { required: true }), field('lastName'), field('phone', 'PHONE'), field('email', 'EMAIL'), field('city'), field('type', 'SELECT', { required: true })] },
+  { id: 'invoice', key: 'invoice', label: 'Fattura', enabled: true, fields: [field('number'), field('issueDate', 'DATE'), field('dueDate', 'DATE')] },
   { id: 'task', key: 'task', label: 'Attività', enabled: true, fields: [field('title', 'TEXT', { required: true }), field('dueDate', 'DATETIME'), field('status', 'STATUS', { options: [{ value: 'todo', label: 'Da fare' }] }), field('company', 'RELATION')] }
 ];
 
@@ -122,5 +123,14 @@ describe('quick form', () => {
     button('Usa questo').click();
     await settle();
     expect(TestBed.inject(Router).url).toBe('/o/company/x');
+  });
+
+  it('dates a new invoice today', async () => {
+    const now = new Date();
+    quick.openForm('invoice');
+    await settle();
+    button('Salva').click();
+    const sent = http.expectOne((r) => r.url.endsWith('/api/records/invoice')).request.body.data.issueDate as string;
+    expect(sent.split('-').map(Number)).toEqual([now.getFullYear(), now.getMonth() + 1, now.getDate()]);
   });
 });

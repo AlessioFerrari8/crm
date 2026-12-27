@@ -29,6 +29,8 @@ export interface QuickForm {
   fields: string[];
   // valori fissi
   preset?: Record<string, unknown>;
+  // la data che comincia da oggi, anche se nel modulo breve non si vede
+  today?: string;
   // chiede il cliente, azienda o privato
   customer?: boolean;
   // chiede una nota, che finisce fra le note del record
@@ -39,8 +41,8 @@ export const QUICK_FORMS: Record<string, QuickForm> = {
   company: { type: 'company', titleKey: 'quick.newCompany', fields: ['name', 'vat', 'phone', 'email', 'city'] },
   private: { type: 'contact', titleKey: 'quick.newPrivate', fields: ['firstName', 'lastName', 'phone', 'email', 'city'], preset: { type: 'private' }, note: true },
   contact: { type: 'contact', titleKey: 'quick.newContact', fields: ['firstName', 'lastName', 'company', 'role', 'phone', 'email'], preset: { type: 'company' } },
-  quote: { type: 'quote', titleKey: 'quick.newQuote', fields: ['subject', 'validUntil'], customer: true },
-  invoice: { type: 'invoice', titleKey: 'quick.newInvoice', fields: ['issueDate', 'dueDate'], customer: true },
+  quote: { type: 'quote', titleKey: 'quick.newQuote', fields: ['subject', 'validUntil'], today: 'quoteDate', customer: true },
+  invoice: { type: 'invoice', titleKey: 'quick.newInvoice', fields: ['issueDate', 'dueDate'], today: 'issueDate', customer: true },
   task: { type: 'task', titleKey: 'quick.newTask', fields: ['title', 'dueDate', 'assignee'], customer: true },
   calendar_event: { type: 'calendar_event', titleKey: 'quick.newEvent', fields: ['title', 'start', 'end', 'location'], customer: true }
 };

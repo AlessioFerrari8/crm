@@ -114,7 +114,7 @@ export class QuickForm implements OnInit {
     const status = type.fields.find((f) => f.type === 'STATUS');
     const start = status ? { [status.key]: status.defaultValue ?? status.options?.[0]?.value } : {};
     const data = Object.fromEntries(
-      Object.entries({ ...start, ...(this.full() ? {} : { ...this.spec()?.preset, ...this.customerData() }), ...values }).filter(([, v]) => v !== '' && v != null)
+      Object.entries({ ...start, ...(this.full() ? {} : { ...this.today(), ...this.spec()?.preset, ...this.customerData() }), ...values }).filter(([, v]) => v !== '' && v != null)
     );
     this.records
       .create(type.key, { data })
@@ -173,8 +173,15 @@ export class QuickForm implements OnInit {
     return field ? { ...data, [field.key]: text } : data;
   }
 
+  private today(): Record<string, unknown> {
+    const key = this.spec()?.today;
+    const now = new Date();
+    const two = (n: number) => String(n).padStart(2, '0');
+    return key && this.allFields().some((f) => f.key === key) ? { [key]: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}` } : {};
+  }
+
   private restart(data: Record<string, unknown>): void {
-    this.initial.set(data);
+    this.initial.set({ ...this.today(), ...data });
     this.version.update((v) => v + 1);
   }
 }
