@@ -48,9 +48,8 @@ From the `backend/` directory, using the Gradle wrapper:
 
 Running the app requires a PostgreSQL instance. `application.properties` points at
 `localhost:5433`, which is where `docker-compose.yml` (repo root) publishes it (`crm-postgres`,
-db `crm_db`, user/pass `user`/`user`) — note the compose credentials differ from the
-`postgres`/`postgres` default in `application.properties`, so `DB_USERNAME`/`DB_PASSWORD` have to
-be set accordingly when running `bootRun` against the compose database.
+db `crm_db`, on `127.0.0.1` only). User and password come from `backend/.env` for both; `bootRun` does
+not read that file by itself: `set -a && . ./.env && set +a && ./gradlew bootRun`.
 
 Running the **tests** requires Docker, not a database: the one test that loads the full Spring
 context (`BackendApplicationTests`) extends `AbstractIntegrationTest`, which starts a throwaway
@@ -68,7 +67,8 @@ coordinates (`testcontainers-junit-jupiter`/`testcontainers-postgresql`, not `ju
 `postgresql`).
 
 Required env vars (see `.env`, gitignored): `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` (base64,
-used as HMAC-SHA256 keys), `DB_USERNAME`, `DB_PASSWORD`.
+used as HMAC-SHA256 keys), `JWT_PORTAL_SECRET`, `QUOTE_ACCEPT_SECRET`, `MFA_SECRET_KEY`, `DB_USERNAME`,
+`DB_PASSWORD`.
 
 Optional env vars for the workflow engine's `send_email` action (Phase 5): `RESEND_API_KEY`,
 `RESEND_FROM_EMAIL` — both default to empty, in which case the action just skips (see the

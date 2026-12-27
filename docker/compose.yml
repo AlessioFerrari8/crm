@@ -1,0 +1,80 @@
+# Incluso da docker-compose.yml, che è quello da usare. I percorsi partono dalla radice del repo.
+#
+# Le immagini sono fissate per versione e digest: un build di oggi e uno di domani partono dagli stessi byte. Gli
+# aggiornamenti di sicurezza però non arrivano da soli. Per prenderli si cambia la versione e si copia il digest da:
+#     docker buildx imagetools inspect postgres:16-alpine
+services:
+  postgres-db:
+    image: &postgres postgres:16.16-alpine3.25@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    container_name: crm-postgres
+    environment:
+      POSTGRES_DB: crm_db
+      # l'immagine vuole una password per il superuser "postgres": role.sql gliela toglie e crea l'utente del backend
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?va scritta in backend/.env}
+      DB_USERNAME: ${DB_USERNAME:?va scritto in backend/.env}
+      DB_PASSWORD: ${DB_PASSWORD:?va scritta in backend/.env}
+    # solo da questa macchina (bootRun, psql)
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # girano solo quando il volume è vuoto. Un database creato prima tiene l'utente e la password che ha già: se in
+      # backend/.env ne metti altri, vanno cambiati anche lì con ALTER USER
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./docker/role.sql:/docker-entrypoint-initdb.d/role.sql:ro
+    healthcheck:
+      # su 127.0.0.1 e non sul socket: mentre girano gli script qui sopra il socket risponde già, ma poi il server riparte
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${DB_USERNAME}", "-d", "crm_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # il backend non gira più come root: gli allegati salvati prima sono di root, e senza questo passaggio i caricamenti
+  # nuovi fallirebbero. 10001 è l'utente di backend/Dockerfile
+  uploads-owner:
+    image: *postgres
+    user: root
+    entrypoint: ["chown", "-R", "10001:10001", "/uploads"]
+    network_mode: none
+    volumes:
+      - uploads_data:/uploads
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: crm-backend
+    container_name: crm-backend
+    restart: unless-stopped
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+      uploads-owner:
+        condition: service_completed_successfully
+    env_file:
+      - ./backend/.env
+    environment:
+      # dentro la rete docker il database e' "postgres-db:5432", non la porta 5433 dell'host usata da bootRun
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/crm_db
+    volumes:
+      # allegati caricati dagli utenti (app.files.upload-dir, default ./uploads sotto /app)
+      - uploads_data:/app/uploads
+    # solo da questa macchina: da fuori si passa dal frontend, che inoltra /api/
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: crm-frontend
+    container_name: crm-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "4200:80"
+
+volumes:
+  postgres_data:
+  uploads_data:
