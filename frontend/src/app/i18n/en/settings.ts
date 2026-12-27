@@ -152,7 +152,7 @@ export const settingsEn = {
   'actorType.APIKEY': 'API key',
   'actorType.SYSTEM': 'System',
 
-  'mailbox.intro': 'Every incoming email becomes a ticket. Replies with [#NL-...] in the subject go to the original ticket.',
+  'mailbox.intro': 'Every incoming email becomes a ticket. Replies to the emails of a ticket go back to that ticket.',
   'mailbox.new': 'New mailbox',
   'mailbox.lastScan': 'Last scan: {when}',
   'mailbox.test': 'Test connection',
