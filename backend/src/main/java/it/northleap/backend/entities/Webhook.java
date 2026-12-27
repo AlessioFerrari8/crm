@@ -36,7 +36,8 @@ public class Webhook {
     // solo per OUTBOUND
     private String url;
 
-    // generato random alla creazione, mai esposto in chiaro dopo - usato per la firma/verifica HMAC
+    // generato random alla creazione, mai esposto in chiaro dopo - usato per la firma/verifica HMAC.
+    // Cifrato con SecretCipher: chi legge il database non deve poter firmare
     @Column(nullable = false)
     private String secret;
 
