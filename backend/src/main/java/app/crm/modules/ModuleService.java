@@ -92,7 +92,7 @@ public class ModuleService {
     }
 
     // la lettura sta fuori dal blocco: chi aspetta tiene già una connessione, e tutte in attesa fermerebbero il server
-    private ModuleState state() {
+    ModuleState state() {
         long before;
         synchronized (this) {
             if (state != null) return state;

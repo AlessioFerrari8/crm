@@ -32,7 +32,19 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ModuleSwitchService {
 
-    private static final Duration UNDO_TIME = Duration.ofMinutes(10);
+    static final Duration UNDO_TIME = Duration.ofMinutes(10);
+
+    // alcuni moduli tengono le loro cose in tabelle proprie: senza contarle, chi manda campagne vedrebbe "Campagne: 0"
+    private static final String KEPT = """
+            SELECT t.module_key, count(*) AS total FROM record r JOIN object_type t ON t.id = r.object_type_id
+            WHERE r.is_deleted = false AND t.module_key IS NOT NULL GROUP BY t.module_key
+            UNION ALL SELECT 'marketing', count(*) FROM campaign
+            UNION ALL SELECT 'marketing', count(*) FROM nps_survey
+            UNION ALL SELECT 'projects', count(*) FROM time_entry
+            UNION ALL SELECT 'support', count(*) FROM portal_user
+            UNION ALL SELECT 'channel_email', count(*) FROM mailbox_config
+            UNION ALL SELECT 'agents', count(*) FROM api_key WHERE revoked_at IS NULL
+            """;
 
     private final AppModuleRepository modules;
     private final ObjectTypeRepository objectTypes;
@@ -50,11 +62,9 @@ public class ModuleSwitchService {
 
     public List<ModuleView> list() {
         Map<String, Long> records = new HashMap<>();
-        jdbc.query("SELECT t.module_key, count(*) AS total FROM record r JOIN object_type t ON t.id = r.object_type_id "
-                        + "WHERE r.is_deleted = false AND t.module_key IS NOT NULL GROUP BY t.module_key",
-                rs -> {
-                    records.put(rs.getString("module_key"), rs.getLong("total"));
-                });
+        jdbc.query(KEPT, rs -> {
+            records.merge(rs.getString("module_key"), rs.getLong("total"), Long::sum);
+        });
         Map<String, List<String>> types = typesByModule();
         Set<String> ready = readyKeys();
         return BuiltinModules.ALL.stream()
@@ -95,6 +105,17 @@ public class ModuleSwitchService {
             dependents.forEach(k -> target.put(k, false));
         });
         return write(actor, target, ip, true);
+    }
+
+    // la configurazione guidata: i moduli sono già completi di quelli che gli servono, e ci sono anche quelli che
+    // compariranno più avanti
+    @Transactional
+    public ModuleChange apply(Actor actor, Map<String, Boolean> target, String ip) {
+        return write(actor, target, ip, true);
+    }
+
+    boolean isShown(BuiltinModule module) {
+        return isShown(module, readyKeys());
     }
 
     @Transactional

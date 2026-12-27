@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.modules.MenuService;
 import app.crm.modules.ModuleService;
 import app.crm.dtos.LoginRequest;
 import app.crm.dtos.MeResponse;
@@ -80,6 +81,8 @@ class AuthServiceTest {
     @Mock
     private ModuleService moduleService;
     @Mock
+    private MenuService menuService;
+    @Mock
     private UserPreferenceRepository userPreferenceRepository;
 
     private AuthService service;
@@ -88,7 +91,7 @@ class AuthServiceTest {
     void setUp() {
         service = new AuthService(authenticationManager, jwtService, userRepository, workspaceRepository,
                 sessionRepository, roleRepository, userRoleRepository, event -> { }, passwordEncoder, mfaService, emailService,
-                new AttemptGuard(), rbacService, moduleService, userPreferenceRepository);
+                new AttemptGuard(), rbacService, moduleService, menuService, userPreferenceRepository);
         ReflectionTestUtils.setField(service, "appName", "Test CRM");
     }
 

@@ -34,4 +34,8 @@ public class DocumentSequence {
 
     @Column(nullable = false)
     private long counter = 0;
+
+    // l'ultimo numero dato davvero: il contatore può partire più avanti. Null = riga più vecchia di questa colonna, vale
+    // il contatore
+    private Long lastIssued;
 }
