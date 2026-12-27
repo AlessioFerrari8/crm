@@ -2,6 +2,7 @@ package app.crm.services;
 
 import app.crm.config.StartupGate;
 import app.crm.entities.Workflow;
+import app.crm.entities.WorkflowCron;
 import app.crm.repositories.WorkflowRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,9 +24,6 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 @RequiredArgsConstructor
 public class WorkflowScheduler {
-
-    // senza cron: una volta al giorno, all'ora di quelli di serie
-    private static final String DAILY = "0 0 7 * * *";
 
     private final WorkflowRepository workflowRepository;
     private final WorkflowEngine workflowEngine;
@@ -69,14 +67,11 @@ public class WorkflowScheduler {
     }
 
     private CronExpression cronOf(Workflow wf) {
-        Object raw = wf.getTrigger().get("cron");
-        String text = raw == null ? "" : raw.toString().trim();
-        if (text.isEmpty()) return CronExpression.parse(DAILY);
         try {
-            // l'editor scrive cinque campi, Spring vuole davanti anche i secondi
-            return CronExpression.parse(text.split("\\s+").length == 5 ? "0 " + text : text);
+            return WorkflowCron.parse(wf.getTrigger());
         } catch (IllegalArgumentException e) {
             UUID id = wf.getId();
+            Object text = wf.getTrigger().get("cron");
             if (reported.add(id + " " + text)) log.warn("Workflow {} skipped, invalid cron '{}': {}", id, text, e.getMessage());
             return null;
         }

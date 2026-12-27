@@ -65,6 +65,17 @@ public class Workflow {
     // ultimo giro di un'automazione a orario. Null = mai partita
     private Instant lastRunAt;
 
+    // codice dell'errore se l'orario è scritto male e l'automazione non partirà mai. Null = tutto a posto
+    public String getCronError() {
+        if (trigger == null || !"schedule".equals(trigger.get("type"))) return null;
+        try {
+            WorkflowCron.parse(trigger);
+            return null;
+        } catch (IllegalArgumentException e) {
+            return "WORKFLOW_CRON_INVALID";
+        }
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
