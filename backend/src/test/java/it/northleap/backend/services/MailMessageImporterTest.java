@@ -71,7 +71,7 @@ class MailMessageImporterTest {
         ticketType.setId(UUID.randomUUID());
         when(userRepository.findById(box.getDefaultOwnerId())).thenReturn(Optional.of(new User()));
         when(objectTypeRepository.findByKey("ticket")).thenReturn(Optional.of(ticketType));
-        when(recordsService.create(any(), eq("ticket"), any(), any())).thenReturn(record(UUID.randomUUID(), Map.of()));
+        when(recordsService.createInternal(any(), eq("ticket"), any(), any())).thenReturn(record(UUID.randomUUID(), Map.of()));
     }
 
     private static Record record(UUID id, Map<String, Object> data) {
@@ -105,7 +105,7 @@ class MailMessageImporterTest {
 
     private Map<String, Object> createdData() {
         ArgumentCaptor<UpsertRecordDto> dto = ArgumentCaptor.forClass(UpsertRecordDto.class);
-        verify(recordsService).create(any(), eq("ticket"), dto.capture(), any());
+        verify(recordsService).createInternal(any(), eq("ticket"), dto.capture(), any());
         return dto.getValue().getData();
     }
 
