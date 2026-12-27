@@ -5,7 +5,7 @@ export type ButtonType = 'button' | 'submit' | 'reset';
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
   primary: 'btn-primary',
-  accent: 'btn-accent',
+  accent: '',
   ghost: 'btn-ghost',
   danger: 'btn-error'
 };

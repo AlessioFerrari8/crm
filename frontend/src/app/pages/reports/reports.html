@@ -10,7 +10,7 @@
     <div class="flex justify-center py-8"><ui-spinner /></div>
     } @else {
     @for (group of byFolder(); track group[0]) {
-    <p class="text-xs uppercase tracking-wide text-base-content/50 mt-4 mb-1">{{ group[0] }}</p>
+    <p class="text-xs text-base-content/50 mt-4 mb-1">{{ group[0] }}</p>
     <ul class="divide-y divide-base-300 border border-base-300 rounded-sm">
       @for (r of group[1]; track r.id) {
       <li class="p-2 flex items-center justify-between gap-2">

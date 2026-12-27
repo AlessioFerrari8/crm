@@ -14,11 +14,11 @@ import { UiMenu } from '../ui/menu';
   imports: [RouterLink, RouterLinkActive, LucideAngularModule, UiMenu],
   template: `
     <nav class="lg:hidden fixed inset-x-0 bottom-0 z-20 flex border-t border-base-300 bg-base-100 pb-[env(safe-area-inset-bottom)]" [attr.aria-label]="i18n.t('bottom.aria')">
-      <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="text-primary font-medium" ariaCurrentWhenActive="page" [class]="item">
+      <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="text-accent font-medium" ariaCurrentWhenActive="page" [class]="item">
         <lucide-icon aria-hidden="true" [img]="TodayIcon" [size]="18" /> {{ i18n.t('nav.home') }}
       </a>
       @if (customers()) {
-        <a routerLink="/customers" routerLinkActive="text-primary font-medium" ariaCurrentWhenActive="page" [class]="item">
+        <a routerLink="/customers" routerLinkActive="text-accent font-medium" ariaCurrentWhenActive="page" [class]="item">
           <lucide-icon aria-hidden="true" [img]="CustomersIcon" [size]="18" /> {{ i18n.t('nav.group.customers') }}
         </a>
       }
@@ -26,7 +26,7 @@ import { UiMenu } from '../ui/menu';
         <ui-menu class="flex-1 min-w-0" [label]="i18n.t('bottom.new')" icon="plus" [items]="quick.items()" [chevron]="false" [up]="true" [center]="true" [triggerClass]="item" />
       }
       @if (tasks(); as t) {
-        <a [routerLink]="t.route" routerLinkActive="text-primary font-medium" ariaCurrentWhenActive="page" [class]="item">
+        <a [routerLink]="t.route" routerLinkActive="text-accent font-medium" ariaCurrentWhenActive="page" [class]="item">
           <lucide-icon aria-hidden="true" [img]="TasksIcon" [size]="18" /> <span class="max-w-full truncate">{{ t.label }}</span>
         </a>
       }

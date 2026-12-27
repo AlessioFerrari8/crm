@@ -5,9 +5,7 @@
       @for (chip of c.chips; track $index) {
         <span class="badge badge-sm rounded-sm"
               [class.badge-ghost]="!chip.color"
-              [style.background-color]="chip.color || null"
-              [style.border-color]="chip.color || null"
-              [style.color]="chip.color ? 'white' : null">{{ chip.label }}</span>
+              [class.chip-tint]="chip.color" [style.--chip]="chip.color || null">{{ chip.label }}</span>
       }
     </span>
   }

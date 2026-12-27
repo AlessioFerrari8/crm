@@ -74,7 +74,7 @@
           </thead>
           <tbody>
             @for (f of fields(); track f.id) {
-            <tr [class.bg-warning]="differs(f)" [class.bg-opacity-10]="differs(f)">
+            <tr [class.bg-warning/10]="differs(f)">
               <td class="text-base-content/70">{{ labelOf(f) }}</td>
               <td [class.font-medium]="keeps(f) === 'winner'">{{ valueOf(winner(), f) }}</td>
               <td [class.font-medium]="keeps(f) === 'loser'">{{ valueOf(loser(), f) }}</td>

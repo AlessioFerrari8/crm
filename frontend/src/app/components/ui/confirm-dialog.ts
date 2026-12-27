@@ -11,7 +11,7 @@ import { UiDialog } from './dialog';
   imports: [UiDialog],
   template: `
     @if (svc.pending(); as req) {
-      <div class="fixed inset-0 z-[150] bg-black/40 flex items-start justify-center p-4 pt-32"
+      <div class="fixed inset-0 z-[150] bg-[var(--backdrop)] flex items-start justify-center p-4 pt-32"
            (click)="svc.answer(false)">
         <div uiDialog (dismiss)="svc.answer(false)" [attr.aria-label]="req.message"
              class="w-full max-w-sm bg-base-100 border border-base-300 rounded-sm shadow-xl p-4"

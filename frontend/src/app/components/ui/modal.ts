@@ -10,7 +10,7 @@ import { UiDialog } from './dialog';
   imports: [UiDialog],
   template: `
     <div class="fixed inset-0 z-[90] flex items-start justify-center p-4 sm:pt-20">
-      <div class="absolute inset-0 bg-black/40" (click)="close.emit()"></div>
+      <div class="absolute inset-0 bg-[var(--backdrop)]" (click)="close.emit()"></div>
       <div uiDialog (dismiss)="close.emit()" [attr.aria-label]="title()"
            class="relative w-full bg-base-100 border border-base-300 rounded-sm shadow-xl"
            [class.max-w-sm]="size() === 'sm'" [class.max-w-xl]="size() === 'md'" [class.max-w-2xl]="size() === 'lg'">

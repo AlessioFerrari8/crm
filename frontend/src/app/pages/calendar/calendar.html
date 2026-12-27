@@ -37,20 +37,20 @@
             <div class="text-xs mb-1"
                  [class.font-bold]="isToday(cell.day)">
               <span class="inline-flex items-center justify-center w-5 h-5 rounded-full"
-                    [class.bg-primary]="isToday(cell.day)"
-                    [class.text-primary-content]="isToday(cell.day)">{{ cell.day }}</span>
+                    [class.bg-accent]="isToday(cell.day)"
+                    [class.text-accent-content]="isToday(cell.day)">{{ cell.day }}</span>
             </div>
             <div class="space-y-0.5">
               @for (e of cell.events.slice(0, 3); track e.id) {
                 <a [routerLink]="['/o', e.typeKey, e.id]"
-                   class="block truncate rounded-sm px-1 py-0.5 text-[11px] leading-tight bg-base-200 hover:bg-base-300"
+                   class="block truncate rounded-sm px-1 py-0.5 text-xs leading-tight bg-base-200 hover:bg-base-300"
                    [title]="e.typeLabel + ': ' + e.title">
                   <span class="inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle"
                         [style.background-color]="e.color || 'currentColor'"></span>{{ e.title }}
                 </a>
               }
               @if (cell.events.length > 3) {
-                <div class="text-[10px] text-base-content/40 px-1">{{ i18n.t('calendar.more', { n: cell.events.length - 3 }) }}</div>
+                <div class="text-xs text-base-content/40 px-1">{{ i18n.t('calendar.more', { n: cell.events.length - 3 }) }}</div>
               }
             </div>
           }

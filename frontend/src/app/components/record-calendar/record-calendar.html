@@ -22,17 +22,17 @@
         <div class="min-h-24 border-b border-r border-base-300 p-1.5">
           @if (cell.day) {
             <div class="mb-1 text-xs"
-                 [class]="isToday(cell.day) ? 'grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-content' : 'text-base-content/40'">
+                 [class]="isToday(cell.day) ? 'grid h-5 w-5 place-items-center rounded-full bg-accent text-accent-content' : 'text-base-content/40'">
               {{ cell.day }}
             </div>
             <div class="space-y-1">
               @for (rec of cell.items.slice(0, 4); track rec.id) {
                 <a [routerLink]="['/o', objectKey(), rec.id]"
-                   class="block truncate rounded-sm bg-primary/15 text-primary px-1 py-0.5 text-[11px] hover:bg-primary/25"
+                   class="block truncate rounded-sm bg-accent/15 text-accent px-1 py-0.5 text-xs hover:bg-accent/25"
                    [title]="rec.title">{{ rec.title }}</a>
               }
               @if (cell.items.length > 4) {
-                <div class="text-[10px] text-base-content/40">+{{ cell.items.length - 4 }}</div>
+                <div class="text-xs text-base-content/40">+{{ cell.items.length - 4 }}</div>
               }
             </div>
           }
