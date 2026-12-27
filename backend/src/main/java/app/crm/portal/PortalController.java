@@ -1,5 +1,6 @@
 package app.crm.portal;
 
+import app.crm.modules.RequireModule;
 
 import app.crm.entities.FileObject;
 import app.crm.security.RateLimitFilter;
@@ -24,6 +25,7 @@ import java.util.UUID;
 // tutte le rotte del cliente. Il principal lo mette PortalAuthenticationFilter; senza, 401. Un token interno qui non vale
 // niente: il filtro interno popola un Actor, e questo controller non lo legge mai
 @RestController
+@RequireModule("support")
 @RequestMapping("/api/portal")
 @RequiredArgsConstructor
 public class PortalController {

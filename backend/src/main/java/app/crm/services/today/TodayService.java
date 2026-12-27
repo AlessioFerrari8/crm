@@ -86,6 +86,7 @@ public class TodayService {
             return null;
         }
         List<TodayResponse.Step> list = steps.stream()
+                .filter(FirstStep::needed)
                 .sorted(Comparator.comparingInt(FirstStep::order))
                 .map(step -> new TodayResponse.Step(step.key(), step.done(), step.route()))
                 .toList();

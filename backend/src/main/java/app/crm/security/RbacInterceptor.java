@@ -1,5 +1,7 @@
 package app.crm.security;
 
+import app.crm.modules.RequireModule;
+import app.crm.modules.ModuleService;
 import app.crm.exceptions.RbacDeniedException;
 import app.crm.services.RbacService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,11 +22,17 @@ public class RbacInterceptor implements HandlerInterceptor {
     private static final String RESOLVED_SCOPE_ATTRIBUTE = "rbac.scope";
 
     private final RbacService rbacService;
+    private final ModuleService moduleService;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         if (!(handler instanceof HandlerMethod handlerMethod)) {
             return true;
+        }
+
+        RequireModule module = handlerMethod.getBeanType().getAnnotation(RequireModule.class);
+        if (module != null) {
+            moduleService.assertEnabled(module.value());
         }
 
         RequirePerm requirePerm = handlerMethod.getMethodAnnotation(RequirePerm.class);

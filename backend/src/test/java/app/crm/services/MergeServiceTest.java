@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.modules.AllModulesOn;
 import app.crm.entities.FieldDef;
 import app.crm.entities.ObjectType;
 import app.crm.entities.Record;
@@ -61,7 +62,7 @@ class MergeServiceTest {
                 .thenReturn(new RbacService.Resolution(true, PermScope.ALL));
         mergeService = new MergeService(recordRepository, recordLinkRepository, recordNoteRepository, recordTagRepository,
                 mock(FileObjectRepository.class), mock(TimeEntryRepository.class), mock(PortalUserRepository.class),
-                new RecordAccessService(recordRepository, rbacService), documentLockGuard, auditService);
+                new RecordAccessService(recordRepository, rbacService, AllModulesOn.service()), documentLockGuard, auditService);
         winner = record(type, "Mario Rossi");
         loser = record(type, "M. Rossi");
         company = record(new ObjectType(), "Acme spa");

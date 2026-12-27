@@ -1,5 +1,6 @@
 package app.crm.controllers;
 
+import app.crm.modules.RequireModule;
 
 import app.crm.dtos.TimeEntryDto;
 import app.crm.entities.TimeEntry;
@@ -20,6 +21,7 @@ import java.util.UUID;
 
 // i permessi li risolve TimeService (resource "time"): lo scope OWN/ALL cambia il risultato, non solo l'accesso
 @RestController
+@RequireModule("projects")
 @RequestMapping("/api/time")
 @RequiredArgsConstructor
 public class TimeController {

@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.modules.ModuleService;
 import app.crm.entities.PermScope;
 import app.crm.entities.Record;
 import app.crm.exceptions.NotFoundException;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -25,14 +27,23 @@ public class RecordAccessService {
 
     private final RecordRepository recordRepository;
     private final RbacService rbacService;
+    private final ModuleService moduleService;
 
-    // permesso sul tipo. Lo scope che torna va applicato da chi fa una query: vedi ownerFilter
+    // permesso sul tipo, che dev'essere acceso. Lo scope che torna va applicato da chi fa una query: vedi ownerFilter
     public PermScope authorize(Actor actor, String objectKey, PermAction action) {
         RbacService.Resolution resolution = rbacService.resolve(actor.roleIds(), objectKey, action);
         if (!resolution.allowed()) {
             throw new RbacDeniedException("Permesso negato: " + action + " su " + objectKey);
         }
+        moduleService.assertTypeEnabled(objectKey);
         return resolution.scope();
+    }
+
+    // per chi elenca più tipi: vuoto se il tipo è spento o l'attore non lo può leggere
+    public Optional<PermScope> readScope(Actor actor, String objectKey) {
+        RbacService.Resolution resolution = rbacService.resolve(actor.roleIds(), objectKey, PermAction.READ);
+        return resolution.allowed() && moduleService.isTypeEnabled(objectKey)
+                ? Optional.of(resolution.scope()) : Optional.empty();
     }
 
     // il proprietario a cui limitare una query, null = nessun limite. Vale per ogni tipo di attore: nessun record ha
@@ -66,11 +77,10 @@ public class RecordAccessService {
 
     // per filtrare una lista: il permesso si risolve una volta per tipo, non una per record
     public Predicate<Record> readable(Actor actor) {
-        Map<String, RbacService.Resolution> byType = new HashMap<>();
+        Map<String, Optional<PermScope>> byType = new HashMap<>();
         return record -> {
-            RbacService.Resolution resolution = byType.computeIfAbsent(record.getObjectType().getKey(),
-                    key -> rbacService.resolve(actor.roleIds(), key, PermAction.READ));
-            return resolution.allowed() && inScope(actor, resolution.scope(), record);
+            Optional<PermScope> scope = byType.computeIfAbsent(record.getObjectType().getKey(), key -> readScope(actor, key));
+            return scope.isPresent() && inScope(actor, scope.get(), record);
         };
     }
 

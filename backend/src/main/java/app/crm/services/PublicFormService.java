@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.modules.ModuleService;
 import app.crm.dtos.PublicFormResponse;
 import app.crm.dtos.PublicFormSubmission;
 import app.crm.entities.FieldDef;
@@ -44,6 +45,7 @@ public class PublicFormService {
     private final RecordRepository recordRepository;
     private final RecordValidator recordValidator;
     private final ApplicationEventPublisher events;
+    private final ModuleService moduleService;
 
     public PublicFormResponse definition(String key) {
         ObjectType type = publicTypeOrThrow(key);
@@ -83,9 +85,9 @@ public class PublicFormService {
     }
 
     private ObjectType publicTypeOrThrow(String key) {
-        // 404 identico per "non esiste" e "form non abilitato": non riveliamo quali tipi esistono
+        // 404 identico per "non esiste", "spento" e "form non abilitato": non riveliamo quali tipi esistono
         return objectTypeRepository.findByKey(key)
-                .filter(t -> t.isEnabled() && t.isPublicForm())
+                .filter(t -> t.isPublicForm() && moduleService.isTypeEnabled(key))
                 .orElseThrow(() -> new NotFoundException("Modulo non disponibile"));
     }
 

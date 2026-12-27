@@ -201,7 +201,7 @@ public class ObjectTypeSeeder implements ApplicationRunner {
                     fRelation("vatRate", "Aliquota IVA", "vat_rate"),
                     f("description", "Descrizione", FieldType.LONGTEXT)
             ))
-                    .menu("sales", "quotes")
+                    .menu("sales", "base")
                     .list("name", "sku", "kind", "price", "unit"),
             new ObjectSpec("contract", "Contratto", "Contratti", "file-signature", "#0891B2", List.of(
                     fReq("title", "Titolo", FieldType.TEXT),
@@ -458,7 +458,7 @@ public class ObjectTypeSeeder implements ApplicationRunner {
                     f("nextStep", "Prossimo passo", FieldType.TEXT),
                     f("assignee", "Assegnato a", FieldType.USER)
             ))
-                    .menu("work", "support").can("party")
+                    .menu("work", "service").can("party")
                     .list("subject", "company", "contact", "date", "assignee", "nextStep"),
 
             // INVENTARIO, tabelle di configurazione
@@ -469,7 +469,7 @@ public class ObjectTypeSeeder implements ApplicationRunner {
                     f("sdiNature", "Natura SDI", FieldType.TEXT),
                     f("isDefault", "Predefinita", FieldType.BOOLEAN)
             ))
-                    .menu("money", "invoices").offMenu()
+                    .menu("money", "base").offMenu()
                     .list("name", "rate", "sdiNature", "isDefault"),
             new ObjectSpec("payment_method", "Modalità di pagamento", "Modalità di pagamento", "wallet", "#0F766E", List.of(
                     fReq("name", "Nome", FieldType.TEXT),
@@ -477,7 +477,7 @@ public class ObjectTypeSeeder implements ApplicationRunner {
                     f("sdiCode", "Codice SDI", FieldType.TEXT),
                     f("notes", "Note", FieldType.LONGTEXT)
             ))
-                    .menu("money", "invoices").offMenu()
+                    .menu("money", "base").offMenu()
                     .list("name", "days", "sdiCode"),
             new ObjectSpec("price_book", "Listino", "Listini", "list-ordered", "#4F46E5", List.of(
                     fReq("name", "Nome", FieldType.TEXT),
@@ -529,7 +529,7 @@ public class ObjectTypeSeeder implements ApplicationRunner {
                             opt("active", "Attivo"), opt("maintenance", "In manutenzione"), opt("dismissed", "Dismesso"))),
                     fRelation("contact", "Contatto", "contact")
             ))
-                    .menu("work", "support").can("party")
+                    .menu("work", "service").can("party")
                     .list("name", "company", "product", "serial", "status", "warrantyUntil"),
 
             // progetti
@@ -586,7 +586,7 @@ public class ObjectTypeSeeder implements ApplicationRunner {
                     f("body", "Corpo", FieldType.RICHTEXT),
                     f("objectKey", "Modulo di riferimento", FieldType.TEXT)
             ))
-                    .menu("other", "marketing").offMenu()
+                    .menu("other", "base").offMenu()
                     .list("name", "subject", "objectKey"),
             new ObjectSpec("campaign", "Campagna", "Campagne", "megaphone", "#E11D48", List.of(
                     fReq("name", "Nome", FieldType.TEXT),
@@ -728,7 +728,8 @@ public class ObjectTypeSeeder implements ApplicationRunner {
             obj.setMenuVisible(spec.menuVisible());
             changed = true;
         }
-        if (obj.getModuleKey() == null && spec.moduleKey() != null) {
+        // il modulo di un tipo di serie lo decide il programma, l'utente non lo può cambiare
+        if (spec.moduleKey() != null && !spec.moduleKey().equals(obj.getModuleKey())) {
             obj.setModuleKey(spec.moduleKey());
             changed = true;
         }

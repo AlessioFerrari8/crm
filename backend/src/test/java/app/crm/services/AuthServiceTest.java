@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.modules.ModuleService;
 import app.crm.dtos.LoginRequest;
 import app.crm.dtos.MeResponse;
 import app.crm.dtos.OnboardingRequest;

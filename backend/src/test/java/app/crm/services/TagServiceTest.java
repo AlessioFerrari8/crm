@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.modules.AllModulesOn;
 import app.crm.entities.ObjectType;
 import app.crm.entities.Record;
 import app.crm.entities.RecordTag;
@@ -46,7 +47,7 @@ class TagServiceTest {
     @BeforeEach
     void setUp() {
         tagService = new TagService(tagRepository, recordTagRepository, objectTypeRepository, rbacService,
-                new RecordAccessService(recordRepository, rbacService));
+                new RecordAccessService(recordRepository, rbacService, AllModulesOn.service()));
         ObjectType type = new ObjectType();
         type.setKey("ticket");
 

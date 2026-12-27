@@ -33,13 +33,15 @@ public class ReportService {
     private final RecordAccessService recordAccess;
     private final ObjectMapper objectMapper;
 
+    // come i grafici: uno su un tipo spento o che chi guarda non può leggere risponderebbe solo con un errore
     public List<Report> list(Actor actor) {
-        return reportRepository.findByOwnerIdIsNullOrOwnerIdOrderByFolderAscTitleAsc(actor.id());
+        return reportRepository.findByOwnerIdIsNullOrOwnerIdOrderByFolderAscTitleAsc(actor.id()).stream()
+                .filter(report -> recordAccess.readScope(actor, report.getObjectKey()).isPresent()).toList();
     }
 
     @Transactional
     public Report create(Actor actor, CreateReportDto dto) {
-        assertCanRead(actor, dto.objectKey());
+        recordAccess.authorize(actor, dto.objectKey(), PermAction.READ);
         Report report = new Report();
         apply(report, dto, actor);
         return reportRepository.save(report);
@@ -49,7 +51,7 @@ public class ReportService {
     public Report update(Actor actor, UUID id, CreateReportDto createReportDto) {
         Report report = load(actor, id);
         assertOwner(actor, report);
-        assertCanRead(actor, createReportDto.objectKey());
+        recordAccess.authorize(actor, createReportDto.objectKey(), PermAction.READ);
         apply(report, createReportDto, actor);
         return reportRepository.save(report);
     }
@@ -150,16 +152,6 @@ public class ReportService {
             throw new RbacDeniedException("Not allowed to manage shared reports");
         }
     }
-
-    // il report legge i record di un modulo: chi non può leggere quel modulo non può leggerne nemmeno
-    // il totale aggregato
-    // Senza questo controllo un report è un modo elegante per esfiltrare dati che l'RBAC nega
-    private void assertCanRead(Actor actor, String objectKey) {
-        if (!rbacService.resolve(actor.roleIds(), objectKey, PermAction.READ).allowed()) {
-            throw new RbacDeniedException("Not allowed on " + objectKey);
-        }
-    }
-
 
     // da Map (jsonb) a ReportQuery: la conversione la fa Jackson, così gli enum e i record annidati
     // dimensione e metric, arrivano tipizzati e un valore sbagliato esce come errore di conversione e

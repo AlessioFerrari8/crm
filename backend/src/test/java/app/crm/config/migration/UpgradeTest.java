@@ -116,6 +116,14 @@ class UpgradeTest {
     }
 
     @Test
+    void whoAlreadyWorkedKeepsEveryModuleAndSkipsTheGuidedStart() {
+        assertEquals("23/23", text("SELECT count(*) FILTER (WHERE enabled) || '/' || count(*) FROM module WHERE source = ?", "builtin"));
+        assertEquals("true", text("SELECT (setup_done_at IS NOT NULL)::text FROM workspace WHERE onboarded = ?::boolean", "true"));
+        // il modulo di un tipo lo decide il programma
+        assertEquals("service", text("SELECT module_key FROM object_type WHERE key = ?", "asset"));
+    }
+
+    @Test
     void theAgentNoLongerWritesPages() {
         String write = "SELECT p.can_write::text FROM permission p JOIN role r ON r.id = p.role_id "
                 + "WHERE r.key = 'agent' AND p.resource = ?";
