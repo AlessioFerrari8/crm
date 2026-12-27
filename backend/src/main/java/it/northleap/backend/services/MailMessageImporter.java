@@ -4,6 +4,7 @@ import it.northleap.backend.dtos.UpsertRecordDto;
 import it.northleap.backend.entities.MailboxConfig;
 import it.northleap.backend.entities.Record;
 import it.northleap.backend.entities.User;
+import it.northleap.backend.repositories.ObjectTypeRepository;
 import it.northleap.backend.repositories.RecordRepository;
 import it.northleap.backend.repositories.UserRepository;
 import it.northleap.backend.repositories.UserRoleRepository;
@@ -18,8 +19,10 @@ import jakarta.mail.internet.MimeUtility;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.unit.DataSize;
 
 import java.time.Instant;
 import java.util.*;
@@ -37,6 +40,15 @@ public class MailMessageImporter {
     private final UserRoleRepository userRoleRepository;
     private final FileStorageService fileStorageService;
     private final NotesService notesService;
+    private final RecordQueryService recordQueryService;
+    private final ObjectTypeRepository objectTypeRepository;
+
+    // lo stesso tetto dei file caricati dall'interfaccia
+    @Value("${spring.servlet.multipart.max-file-size:25MB}")
+    private DataSize maxAttachment = DataSize.ofMegabytes(25);
+
+    // un testo si carica per intero prima di poterlo tagliare
+    private static final int MAX_TEXT_BYTES = 5_000_000;
 
     // il corpo oltre questa soglia si taglia: una mail con dentro un preventivo incollato
     // dieci volte esiste davvero
@@ -62,7 +74,7 @@ public class MailMessageImporter {
         // 1: il token nell'oggetto è l'aggancio più affidabile
         Matcher m = THREAD.matcher(subject);
         if (m.find()) {
-            Optional<Record> existing = byThreadKey(m.group(1));
+            Optional<Record> existing = byThreadKey(box, m.group(1));
             if (existing.isPresent()) {
                 appendToTicket(box, existing.get(), from, body);
                 return;
@@ -138,23 +150,23 @@ public class MailMessageImporter {
     // dipendeza nuova
     private String textOf(Part part) throws Exception {
         if (part.isMimeType("text/plain")) {
-            return truncate(String.valueOf(part.getContent()));
+            return truncate(read(part));
         }
         if (part.isMimeType("text/html")) {
-            return truncate(Jsoup.parse(String.valueOf(part.getContent())).text());
+            return truncate(Jsoup.parse(read(part)).text());
         }
-        if (part.getContent() instanceof Multipart mp) {
+        if (part.isMimeType("multipart/*") && part.getContent() instanceof Multipart mp) {
             String html = null;
             for (int i = 0; i < mp.getCount(); i++) {
                 Part p = mp.getBodyPart(i);
                 if (Part.ATTACHMENT.equalsIgnoreCase(p.getDisposition())) continue;
                 if (p.isMimeType("text/plain")) {
-                    return truncate(String.valueOf(p.getContent()));
+                    return truncate(read(p));
                 }
                 if (p.isMimeType("text/html") && html == null) {
-                    html = String.valueOf(p.getContent());
+                    html = read(p);
                 }
-                if (p.getContent() instanceof Multipart) {
+                if (p.isMimeType("multipart/*")) {
                     String nested = textOf(p);
                     if (!nested.isBlank()) return nested;
                 }
@@ -164,6 +176,11 @@ public class MailMessageImporter {
         return "";
     }
 
+    private String read(Part part) throws Exception {
+        if (part.getSize() > MAX_TEXT_BYTES) return "(testo troppo lungo: si legge nella casella di posta)";
+        return String.valueOf(part.getContent());
+    }
+
     private String truncate(String s) {
         return s.length() <= MAX_BODY ? s : s.substring(0, MAX_BODY) + "\n[...]";
     }
@@ -171,11 +188,16 @@ public class MailMessageImporter {
     // gli allegati passano da FileStorageService, quindi anche dai controlli su BLOCKED_EXTENSIONS, che è
     // esattamente quello che voglio, così nessuno deve poter mettere un .exe nel CRM mandando una mail
     private void storeAttachments(Message message, UUID recordId, UUID actorId) throws Exception {
-        if (!(message.getContent() instanceof Multipart mp)) return;
+        if (!message.isMimeType("multipart/*") || !(message.getContent() instanceof Multipart mp)) return;
         for (int i = 0; i < mp.getCount(); i++) {
             Part p = mp.getBodyPart(i);
             if (!Part.ATTACHMENT.equalsIgnoreCase(p.getDisposition())) continue;
             if (p.getFileName() == null) continue;
+            // la dimensione la dice il server ed è quella in base64, più lunga di un terzo e con gli a capo
+            if (p.getSize() > maxAttachment.toBytes() * 1.4) {
+                log.warn("Attachment skipped on record {}: {} bytes are over the limit", recordId, p.getSize());
+                continue;
+            }
             try (var in = p.getInputStream()) {
                 fileStorageService.store(
                         new InMemoryMultipartFile(MimeUtility.decodeText(p.getFileName()),
@@ -187,10 +209,12 @@ public class MailMessageImporter {
         }
     }
 
-    private Optional<Record> byThreadKey(String key) {
-        // findAllReferencing fa `data::text like %key%` su tutti i record: con una chiave da 8 esadecimali
-        // va bene, ed evita una query nuova
-        return recordRepository.findAllReferencing(key).stream().findFirst();
+    // confronto esatto e solo sul modulo della casella: otto esadecimali sono anche l'inizio di un UUID qualsiasi, e
+    // cercandoli in tutti i dati la risposta di un cliente finiva su un record che non c'entra
+    private Optional<Record> byThreadKey(MailboxConfig box, String key) {
+        return objectTypeRepository.findByKey(box.getTargetObjectKey())
+                .flatMap(type -> recordQueryService.findIdByFieldValue(type.getId(), "threadKey", key))
+                .flatMap(recordRepository::findById);
     }
 
     // una risposta non è un secondo ticket: è una nota sul primo, e se era chiuso lo riapre
