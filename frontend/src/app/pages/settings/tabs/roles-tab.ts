@@ -24,6 +24,7 @@ import {
   buildAreas,
   canGive,
   differs,
+  levelOfRow,
   lockOf,
   peopleWith,
   rowOf,
@@ -149,6 +150,17 @@ export class RolesTab {
 
   protected level(area: Area): Level | null {
     return areaLevel(area, this.current());
+  }
+
+  // quando dentro l'area i livelli sono diversi, li dice uno per uno
+  protected levelWords(area: Area): string {
+    return area.resources
+      .map((key) => {
+        const level = levelOfRow(rowOf(this.current(), key), area.runnable);
+        const words = this.i18n.t(level ? (`roles.level.${level}` as TranslationKey) : 'roles.custom');
+        return `${this.resources().find((r) => r.key === key)?.name ?? key}: ${words.toLowerCase()}`;
+      })
+      .join('; ');
   }
 
   protected reach(area: Area): Reach | null {

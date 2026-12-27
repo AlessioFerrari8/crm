@@ -52,7 +52,7 @@
                     <div class="grid grid-cols-2 sm:grid-cols-[1fr_15rem_11rem] items-center gap-x-2 gap-y-1 py-1 border-b border-base-200">
                       <span class="col-span-2 sm:col-span-1 text-sm">{{ area.name }}</span>
                       @if (lock()) {
-                        <span class="text-sm">{{ level(area) ? i18n.enumLabel('roles.level', level(area)) : i18n.t('roles.custom') }}</span>
+                        <span class="text-sm">{{ level(area) ? i18n.enumLabel('roles.level', level(area)) : levelWords(area) }}</span>
                         <span class="text-sm text-base-content/70">
                           @if (area.scoped.length && level(area) !== 'none') {
                             {{ reach(area) ? i18n.enumLabel('roles.reach', reach(area)) : i18n.t('roles.custom') }}
@@ -79,6 +79,9 @@
                             }
                           </select>
                         }
+                      }
+                      @if (!lock() && !level(area)) {
+                        <p class="col-span-full text-sm text-base-content/70">{{ levelWords(area) }}</p>
                       }
                     </div>
                   }

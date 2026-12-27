@@ -78,7 +78,7 @@ export function rowOf(map: PermissionMap, resource: string): Permission {
 }
 
 // null: combinazione che le parole non dicono (si vede e si cambia sotto Avanzate)
-function levelOfRow(p: Permission, runnable: boolean): Level | null {
+export function levelOfRow(p: Permission, runnable: boolean): Level | null {
   const run = runnable && p.canExecute;
   if (!p.canRead) return p.canWrite || run ? null : 'none';
   if (!p.canWrite) return run ? null : 'view';
