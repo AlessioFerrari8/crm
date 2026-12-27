@@ -43,6 +43,11 @@ public class RecordsService {
     // tetto di id accettati da bulk(): oltre questo il resto viene scartato e contato in skipped
     private static final int MAX_BULK_IDS = 500;
 
+    // un documento appena nato non ha righe: i totali che porta (l'importazione dell'anno scorso) sono gli unici che ha. Alla
+    // prima riga salvata li ricalcola DocumentLineService
+    private static final Map<String, Set<String>> IMPORTED_TOTALS = Map.of(
+            "quote", Set.of("subtotal", "vatTotal", "total"), "invoice", Set.of("subtotal", "vatTotal", "total"));
+
     private final ObjectTypeRepository objectTypeRepository;
     private final RecordRepository recordRepository;
     private final RecordLinkRepository recordLinkRepository;
@@ -100,8 +105,9 @@ public class RecordsService {
         ObjectType obj = objectOrThrow(key);
         Map<String, Object> sent = new LinkedHashMap<>(dto.getData());
         applyStatus(obj, dto.getStatus(), null, sent);
-        if (!internal) keepReadonly(obj, sent, Map.of());
+        if (!internal) keepReadonly(obj, sent, Map.of(), IMPORTED_TOTALS.getOrDefault(key, Set.of()));
         Map<String, Object> data = recordValidator.validate(obj.getFields(), sent);
+        InvoiceAmount.align(obj, data);
         assertUniqueConstraints(obj, data, null);
         assertRelations(actor, obj, data, Map.of());
 
@@ -162,8 +168,9 @@ public class RecordsService {
         Map<String, Object> merged = new LinkedHashMap<>(existing.getData());
         merged.putAll(dto.getData());
         applyStatus(obj, dto.getStatus(), existing.getStatus(), merged);
-        if (!internal) keepReadonly(obj, merged, existing.getData());
-        Map<String, Object> data = recordValidator.validate(obj.getFields(), merged);
+        if (!internal) keepReadonly(obj, merged, existing.getData(), Set.of());
+        Map<String, Object> data = recordValidator.validate(obj.getFields(), merged, false);
+        InvoiceAmount.align(obj, data);
         assertUniqueConstraints(obj, data, existing.getId());
         assertRelations(actor, obj, data, existing.getData());
 
@@ -240,8 +247,9 @@ public class RecordsService {
             if (req.getSet() != null) {
                 merged.putAll(req.getSet());
             }
-            keepReadonly(obj, merged, r.getData());
-            Map<String, Object> data = recordValidator.validate(obj.getFields(), merged);
+            keepReadonly(obj, merged, r.getData(), Set.of());
+            Map<String, Object> data = recordValidator.validate(obj.getFields(), merged, false);
+            InvoiceAmount.align(obj, data);
             // anche in bulk: impostare un campo unico allo stesso valore su piu' record deve
             // fallire dal secondo in poi, non creare duplicati in silenzio
             assertUniqueConstraints(obj, data, r.getId());
@@ -362,10 +370,11 @@ public class RecordsService {
     // i campi di sola lettura li scrive solo il CRM. Un valore mandato da fuori si ignora, senza errore: le schede rimandano
     // il record intero, compresi i campi che mostrano soltanto. Resta scrivibile solo un campo obbligatorio ancora vuoto:
     // senza un primo valore il record non si potrebbe nemmeno salvare
-    private static void keepReadonly(ObjectType obj, Map<String, Object> incoming, Map<String, Object> current) {
+    private static void keepReadonly(ObjectType obj, Map<String, Object> incoming, Map<String, Object> current,
+                                     Set<String> writable) {
         for (FieldDef f : obj.getFields()) {
             Object now = current.get(f.getKey());
-            if (!f.isReadonly() || (now == null && f.isRequired())) continue;
+            if (!f.isReadonly() || writable.contains(f.getKey()) || (now == null && f.isRequired())) continue;
             if (now != null) incoming.put(f.getKey(), now);
             else incoming.remove(f.getKey());
         }

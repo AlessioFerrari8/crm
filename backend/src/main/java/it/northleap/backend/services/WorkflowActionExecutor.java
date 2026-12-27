@@ -87,6 +87,7 @@ public class WorkflowActionExecutor {
         record.setData(data);
         // un workflow a orario passa un record letto fuori da questa transazione: i campi del suo tipo non si possono più leggere
         objectTypeRepository.findById(record.getObjectType().getId()).ifPresent(record::setObjectType);
+        InvoiceAmount.align(record.getObjectType(), data);
         writeStatus(record, set);
         recordRepository.save(record);
         return Map.of("updated", record.getId());
@@ -103,6 +104,7 @@ public class WorkflowActionExecutor {
         for (Map.Entry<String, Object> e : map.entrySet()) {
             data.put(e.getKey(), e.getValue() instanceof String tpl ? conditionEvaluator.interpolate(tpl, record) : e.getValue());
         }
+        InvoiceAmount.align(obj, data);
         Record created = new Record();
         created.setObjectType(obj);
         created.setTitle(recordValidator.deriveTitle(obj.getFields(), data));

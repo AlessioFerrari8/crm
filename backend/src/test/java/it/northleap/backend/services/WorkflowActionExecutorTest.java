@@ -129,6 +129,17 @@ class WorkflowActionExecutorTest {
     }
 
     @Test
+    void anInvoiceBornFromAnAmountHasATotal() {
+        ObjectType invoice = objectType("invoice", field("amount", FieldType.CURRENCY), field("total", FieldType.CURRENCY));
+        when(objectTypeRepository.findByKey("invoice")).thenReturn(Optional.of(invoice));
+
+        executor.execute(Map.of("type", "create_record", "objectKey", "invoice", "map", Map.of("amount", "{{record.amount}}")),
+                record(Map.of("amount", 5000)));
+
+        verify(recordRepository).save(org.mockito.ArgumentMatchers.<Record>argThat(r -> "5000".equals(r.getData().get("total"))));
+    }
+
+    @Test
     void createRecordReturnsErrorForUnknownObjectKey() {
         when(objectTypeRepository.findByKey("nope")).thenReturn(Optional.empty());
         Map<String, Object> result = executor.execute(Map.of("type", "create_record", "objectKey", "nope", "map", Map.of()), null);
