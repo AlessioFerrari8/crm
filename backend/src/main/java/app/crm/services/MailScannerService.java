@@ -2,6 +2,7 @@ package app.crm.services;
 
 import app.crm.config.StartupGate;
 import app.crm.entities.MailboxConfig;
+import app.crm.modules.ModuleService;
 import app.crm.repositories.MailboxConfigRepository;
 import jakarta.mail.Folder;
 import jakarta.mail.FolderClosedException;
@@ -28,6 +29,7 @@ public class MailScannerService {
     private final MailMessageImporter mailMessageImporter;
     private final ImapConnector imapConnector;
     private final StartupGate startupGate;
+    private final ModuleService moduleService;
 
     // il lock dura 5 minuti: più del giro più lungo plausibile, ma sempre meno dell'intervallo tra
     // due giri consecutivi bloccati
@@ -38,7 +40,7 @@ public class MailScannerService {
     // @EnableScheduling è già attivo (lo usa WorkflowScheduler)
     @Scheduled(fixedDelayString = "${app.mailscanner.delay-ms:120000}")
     public void scanAll() {
-        if (!startupGate.isReady()) return;
+        if (!startupGate.isReady() || !moduleService.isEnabled("channel_email")) return;
         for (MailboxConfig listed : mailboxConfigRepository.findByActiveTrue()) {
             Optional<MailboxConfig> locked = acquire(listed.getId());
             if (locked.isEmpty()) continue; // qualcun altro sta girando

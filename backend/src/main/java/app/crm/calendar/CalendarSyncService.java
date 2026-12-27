@@ -6,6 +6,7 @@ import app.crm.entities.Record;
 import app.crm.entities.User;
 import app.crm.exceptions.BadRequestException;
 import app.crm.exceptions.NotFoundException;
+import app.crm.modules.ModuleService;
 import app.crm.repositories.UserRepository;
 import app.crm.repositories.UserRoleRepository;
 import app.crm.security.Actor;
@@ -43,6 +44,7 @@ public class CalendarSyncService {
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
     private final StartupGate startupGate;
+    private final ModuleService moduleService;
 
     @Value("${app.frontend.base-url}")
     private String frontendBaseUrl;
@@ -115,7 +117,7 @@ public class CalendarSyncService {
 
     @Scheduled(fixedDelayString = "${app.calendar.sync-delay-ms:900000}")
     public void syncAll() {
-        if (!startupGate.isReady()) return;
+        if (!startupGate.isReady() || !moduleService.isTypeEnabled("calendar_event")) return;
         for (CalendarAccount a : accounts.findByActiveTrue()) {
             // chi non lavora più qui non scrive nel CRM dal suo calendario. Se torna attivo si riprende da dove si era
             if (!userRepository.findById(a.getUserId()).map(User::isActive).orElse(false)) continue;

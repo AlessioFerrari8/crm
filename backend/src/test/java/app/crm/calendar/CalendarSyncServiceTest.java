@@ -40,6 +40,7 @@ class CalendarSyncServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private UserRoleRepository userRoleRepository;
     @Mock private app.crm.config.StartupGate startupGate;
+    @Mock private app.crm.modules.ModuleService modules;
     @InjectMocks private CalendarSyncService service;
 
     private CalendarAccount account;
@@ -53,6 +54,7 @@ class CalendarSyncServiceTest {
         account.setSyncToken("vecchio");
         User u = new User();
         u.setId(account.getUserId());
+        lenient().when(modules.isTypeEnabled("calendar_event")).thenReturn(true);
         lenient().when(cipher.decrypt("cifrato")).thenReturn("token");
         when(userRepository.findById(account.getUserId())).thenReturn(Optional.of(u));
         lenient().when(userRoleRepository.findByUser_Id(account.getUserId())).thenReturn(List.of());

@@ -2,6 +2,7 @@ package app.crm.services;
 
 import app.crm.config.StartupGate;
 import app.crm.entities.Workflow;
+import app.crm.modules.ModuleService;
 import app.crm.repositories.WorkflowRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +31,7 @@ public class WorkflowScheduler {
     private final WorkflowRepository workflowRepository;
     private final WorkflowEngine workflowEngine;
     private final StartupGate startupGate;
+    private final ModuleService moduleService;
 
     // cron sbagliati già scritti nel log: senza, una riga al minuto per sempre
     private final Set<String> reported = ConcurrentHashMap.newKeySet();
@@ -50,12 +52,18 @@ public class WorkflowScheduler {
                 Instant due = nextRun(wf);
                 if (due == null || due.isAfter(now)) continue;
                 // segnato prima di partire: se si rompe a metà non ricomincia da capo ogni minuto
-                if (workflowRepository.claimRun(wf.getId(), due, now) == 1) workflowEngine.runScheduled(wf);
+                if (workflowRepository.claimRun(wf.getId(), due, now) == 1 && !isOff(wf)) workflowEngine.runScheduled(wf);
             } catch (RuntimeException e) {
                 // uno rotto non ferma gli altri
                 log.warn("Scheduled workflow {} failed", wf.getId(), e);
             }
         }
+    }
+
+    // il giro di un tipo spento si salta: segnato, così riaccendendolo non parte quello vecchio
+    private boolean isOff(Workflow wf) {
+        Object objectKey = wf.getTrigger().get("objectKey");
+        return objectKey != null && !moduleService.isTypeEnabled(objectKey.toString());
     }
 
     // la prima scadenza dopo l'ultimo giro. Anche dopo l'ultima modifica: riacceso, o con un orario nuovo, un workflow

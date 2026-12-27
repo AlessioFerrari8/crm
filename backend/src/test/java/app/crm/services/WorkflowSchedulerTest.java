@@ -2,6 +2,7 @@ package app.crm.services;
 
 import app.crm.config.StartupGate;
 import app.crm.entities.Workflow;
+import app.crm.modules.ModuleService;
 import app.crm.repositories.WorkflowRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,11 +38,12 @@ class WorkflowSchedulerTest {
     @Mock private WorkflowRepository repository;
     @Mock private WorkflowEngine engine;
     @Mock private StartupGate gate;
+    @Mock private ModuleService modules;
     private WorkflowScheduler scheduler;
 
     @BeforeEach
     void setUp() {
-        scheduler = new WorkflowScheduler(repository, engine, gate);
+        scheduler = new WorkflowScheduler(repository, engine, gate, modules);
         ReflectionTestUtils.setField(scheduler, "timezone", "Europe/Rome");
     }
 
@@ -130,5 +132,16 @@ class WorkflowSchedulerTest {
     void nothingStartsBeforeTheStartupWorkIsDone() {
         scheduler.handle();
         verifyNoInteractions(repository, engine);
+    }
+
+    @Test
+    void aTypeThatIsOffSkipsItsTurnAndDoesNotCatchUp() {
+        Workflow wf = scheduled("0 0 7 * * *", "2026-07-01T10:00:00Z");
+        wf.getTrigger().put("objectKey", "invoice");
+
+        assertEquals(0, runs("2026-07-02T00:00:00Z", "2026-07-02T12:00:00Z"));
+        when(modules.isTypeEnabled("invoice")).thenReturn(true);
+        assertEquals(0, runs("2026-07-02T12:00:00Z", "2026-07-02T20:00:00Z"));
+        assertEquals(1, runs("2026-07-03T00:00:00Z", "2026-07-03T12:00:00Z"));
     }
 }

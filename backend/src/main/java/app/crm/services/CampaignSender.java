@@ -4,6 +4,7 @@ import app.crm.config.StartupGate;
 import app.crm.entities.Campaign;
 import app.crm.entities.CampaignStatus;
 import app.crm.entities.RecipientStatus;
+import app.crm.modules.ModuleService;
 import app.crm.repositories.CampaignRecipientRepository;
 import app.crm.repositories.CampaignRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ public class CampaignSender {
     private final CampaignRecipientRepository recipientRepository;
     private final CampaignDelivery delivery;
     private final StartupGate startupGate;
+    private final ModuleService moduleService;
 
     // il tetto al minuto è la reputazione del dominio: 2000 email in un secondo da un dominio nuovo sono considerate spam
     @Value("${app.campaign.batch-per-minute:60}")
@@ -31,7 +33,8 @@ public class CampaignSender {
 
     @Scheduled(fixedDelayString = "${app.campaign.delay-ms:60000}")
     public void tick() {
-        if (!startupGate.isReady()) return;
+        // quelle a metà restano in coda, e riprendono riaccendendo
+        if (!startupGate.isReady() || !moduleService.isEnabled("marketing")) return;
         int budget = batch;
         for (Campaign c : campaignRepository.findByStatus(CampaignStatus.SENDING)) {
             if (budget <= 0) return;
