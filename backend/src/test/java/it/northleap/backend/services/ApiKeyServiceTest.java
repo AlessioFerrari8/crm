@@ -96,9 +96,9 @@ class ApiKeyServiceTest {
         CreateApiKeyDto dto = new CreateApiKeyDto();
         dto.setName("assistente");
         dto.setRoleKey("agent");
-        svc.create(dto);
+        svc.create(actor, dto);
         dto.setMcpWrite(true);
-        svc.create(dto);
+        svc.create(actor, dto);
 
         ArgumentCaptor<ApiKey> captor = ArgumentCaptor.forClass(ApiKey.class);
         verify(apiKeyRepository, org.mockito.Mockito.times(2)).save(captor.capture());
