@@ -11,6 +11,8 @@ import { AuthService } from '../../services/auth.service';
 import { I18nService } from '../../services/i18n';
 import { catchError, of } from 'rxjs';
 
+import { isStartingUp } from '../../core/starting-up.interceptor';
+
 @Component({
   selector: 'app-login',
   standalone: true,
@@ -71,6 +73,8 @@ export class Login {
         },
         error: (err) => {
           this.submitting.set(false);
+          // il server si sta avviando: lo dice già la riga in alto
+          if (isStartingUp(err)) return;
           // password giusta ma email NON CONFERMATA: il backend lo dice solo in questo caso
           if (err?.status === 403 && err?.error?.code === 'EMAIL_NOT_VERIFIED') {
             this.notVerified.set(true);
@@ -98,6 +102,7 @@ export class Login {
       },
       error: (err) => {
         this.submitting.set(false);
+        if (isStartingUp(err)) return;
         // 401 col token di sfida scaduto (5 min): si ricomincia dalla password
         if (err?.status === 401 && !this.auth.mfaToken()) this.mfaStep.set(false);
         this.error.set(this.i18n.t('login.badCode'));

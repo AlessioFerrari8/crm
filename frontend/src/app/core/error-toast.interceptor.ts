@@ -5,6 +5,7 @@ import { catchError, throwError } from 'rxjs';
 import { I18nService } from '../services/i18n';
 import { ToastService } from '../services/toast.service';
 import { errorKey } from './error-message';
+import { isStartingUp } from './starting-up.interceptor';
 
 // opt-out per i chiamanti che gestiscono gli errori da soli riga per riga (es. import CSV:
 // senza, 500 righe fallite = 500 toast)
@@ -23,7 +24,7 @@ export const errorToastInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(
     catchError((err: unknown) => {
       if (err instanceof HttpErrorResponse && shouldToast(req.method, req.url, err.status)
-          && !req.context.get(SKIP_ERROR_TOAST)) {
+          && !req.context.get(SKIP_ERROR_TOAST) && !isStartingUp(err)) {
         toasts.error(messageFor(err, i18n));
       }
       return throwError(() => err);

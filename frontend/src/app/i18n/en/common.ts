@@ -83,6 +83,7 @@ export const commonEn = {
   'error.forbidden': 'You do not have permission for this operation',
   'error.tooManyRequests': 'Too many requests, try again shortly',
   'error.serverUnreachable': 'Server unreachable',
+  'app.startingUp': 'Starting up',
   'error.generic': 'The operation failed',
   'error.passwordTooWeak': 'The password does not meet all the requirements',
   'error.inviteInvalid': 'Invite not valid or expired',
