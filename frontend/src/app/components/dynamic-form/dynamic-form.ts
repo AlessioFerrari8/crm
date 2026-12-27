@@ -138,6 +138,12 @@ export class DynamicForm implements OnInit {
   value(): Record<string, unknown> {
     const raw = this.form.getRawValue() as Record<string, unknown>;
     for (const [key, { iso, local }] of this.instants) raw[key] = raw[key] === local ? iso : fromLocalInput(raw[key]);
+    // la casella numerica dà un testo col punto decimale, che il server leggerebbe all'italiana
+    for (const def of this.fields()) {
+      const text = raw[def.key];
+      if (renderKind(def.type) !== 'number' || typeof text !== 'string' || !text.trim()) continue;
+      if (Number.isFinite(Number(text))) raw[def.key] = Number(text);
+    }
     return raw;
   }
 
