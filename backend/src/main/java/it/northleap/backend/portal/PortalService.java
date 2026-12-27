@@ -116,7 +116,7 @@ public class PortalService {
                         firstNonBlank(str(r, "issueDate"), str(r, "quoteDate"), str(r, "orderDate"), str(r, "date")),
                         documentTotalService.compute(r, documentLineRepository.findByDocumentIdOrderByLineNo(r.getId())).total(),
                         r.getStatus(),
-                        "quote".equals(r.getObjectType().getKey()) && acceptable(r)))
+                        "quote".equals(r.getObjectType().getKey()) && QuoteAcceptService.acceptable(r)))
                 .toList();
     }
 
@@ -128,10 +128,6 @@ public class PortalService {
     @Transactional
     public void acceptQuote(PortalPrincipal p, UUID id, String note, String ip) {
         Record q = sent(access.assertOwned(p, id, Set.of("quote")));
-        // un preventivo già accettato lo gestisce accept(): il doppio click non è un errore
-        if (!acceptable(q) && str(q, "acceptedAt") == null) {
-            throw new BadRequestException("Questo preventivo non si può più accettare");
-        }
         quoteAcceptService.accept(q, note, ip);
     }
 
@@ -163,12 +159,6 @@ public class PortalService {
         if ("draft".equals(r.getStatus())) return true;
         return "quote".equals(r.getObjectType().getKey()) && str(r, "sentAt") == null
                 && (r.getStatus() == null || "created".equals(r.getStatus()));
-    }
-
-    // rifiutato, superato da una revisione, già accettato: si legge ma non si accetta
-    private static boolean acceptable(Record quote) {
-        return !unsent(quote) && str(quote, "acceptedAt") == null
-                && (quote.getStatus() == null || "sent".equals(quote.getStatus()) || "created".equals(quote.getStatus()));
     }
 
     private TicketView ticketView(Record t) {

@@ -49,6 +49,10 @@ public class DocumentConversionService {
             throw new BadRequestException("Not a quote");
         }
 
+        if (DocumentLockGuard.SUPERSEDED.equals(quote.getStatus())) {
+            throw new BadRequestException("Preventivo superato da una revisione: converti quella", "QUOTE_SUPERSEDED");
+        }
+
         if (!rbacService.resolve(actor.roleIds(), "sales_order", PermAction.WRITE).allowed()) {
             throw new RbacDeniedException("Not allowed to create sales order");
         }

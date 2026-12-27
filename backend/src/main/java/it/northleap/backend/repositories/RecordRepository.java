@@ -105,7 +105,8 @@ public interface RecordRepository extends JpaRepository<Record, UUID> {
     @Query(value = """
               select count(*) from record
               where object_type_id = :objectTypeId
-                and data->>'number' ~ concat('^', :prefix, '[0-9]+$')
+                and starts_with(data->>'number', :prefix)
+                and substr(data->>'number', length(cast(:prefix as text)) + 1) ~ '^[0-9]+$'
               """, nativeQuery = true)
     long countRevisionsOf(@Param("objectTypeId") UUID objectTypeId,
                           @Param("prefix") String prefix);
