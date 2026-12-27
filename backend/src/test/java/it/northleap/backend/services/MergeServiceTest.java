@@ -16,8 +16,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import it.northleap.backend.entities.PermScope;
+import it.northleap.backend.portal.PortalUserRepository;
+import it.northleap.backend.repositories.FileObjectRepository;
 import it.northleap.backend.repositories.RecordNoteRepository;
 import it.northleap.backend.repositories.RecordTagRepository;
+import it.northleap.backend.repositories.TimeEntryRepository;
 
 
 import java.util.HashMap;
@@ -57,6 +60,7 @@ class MergeServiceTest {
         lenient().when(rbacService.resolve(any(), any(), any(PermAction.class)))
                 .thenReturn(new RbacService.Resolution(true, PermScope.ALL));
         mergeService = new MergeService(recordRepository, recordLinkRepository, recordNoteRepository, recordTagRepository,
+                mock(FileObjectRepository.class), mock(TimeEntryRepository.class), mock(PortalUserRepository.class),
                 new RecordAccessService(recordRepository, rbacService), documentLockGuard, auditService);
         winner = record(type, "Mario Rossi");
         loser = record(type, "M. Rossi");

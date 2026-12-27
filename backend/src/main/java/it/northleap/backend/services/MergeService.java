@@ -12,6 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import it.northleap.backend.entities.Record;
+import it.northleap.backend.portal.PortalUserRepository;
+import it.northleap.backend.repositories.FileObjectRepository;
+import it.northleap.backend.repositories.TimeEntryRepository;
 
 import java.util.*;
 import java.util.Set;
@@ -30,6 +33,9 @@ public class MergeService {
     private final RecordLinkRepository recordLinkRepository;
     private final RecordNoteRepository recordNoteRepository;
     private final RecordTagRepository recordTagRepository;
+    private final FileObjectRepository fileObjectRepository;
+    private final TimeEntryRepository timeEntryRepository;
+    private final PortalUserRepository portalUserRepository;
     private final RecordAccessService recordAccess;
     private final DocumentLockGuard documentLockGuard;
     private final AuditService auditService;
@@ -111,6 +117,12 @@ public class MergeService {
                 recordTagRepository.save(rt);
             }
         });
+
+        // allegati e ore anche: restando sul perdente sparirebbero dalla scheda, e svuotando il cestino si cancellerebbero.
+        // Il cliente del portale segue il suo contatto, altrimenti entra e non trova più niente
+        fileObjectRepository.moveToRecord(loserId, winnerId);
+        timeEntryRepository.moveToRecord(loserId, winnerId);
+        portalUserRepository.moveToContact(loserId, winnerId);
 
         // 5. perdente nel cestino
         loser.setDeleted(true);

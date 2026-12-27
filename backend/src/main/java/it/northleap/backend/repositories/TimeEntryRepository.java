@@ -2,6 +2,7 @@ package it.northleap.backend.repositories;
 
 import it.northleap.backend.entities.TimeEntry;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -48,4 +49,8 @@ public interface TimeEntryRepository extends JpaRepository<TimeEntry, UUID> {
              group by user_id
             """, nativeQuery = true)
     List<SummaryRow> summary(@Param("recordId") UUID recordId);
+
+    @Modifying
+    @Query("update TimeEntry x set x.recordId = :winnerId where x.recordId = :loserId")
+    void moveToRecord(@Param("loserId") UUID loserId, @Param("winnerId") UUID winnerId);
 }
