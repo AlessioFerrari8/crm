@@ -1,21 +1,21 @@
 package it.northleap.backend.services;
 
+import it.northleap.backend.entities.FieldDef;
 import it.northleap.backend.entities.RecordLink;
 import it.northleap.backend.exceptions.BadRequestException;
-import it.northleap.backend.exceptions.NotFoundException;
-import it.northleap.backend.exceptions.RbacDeniedException;
 import it.northleap.backend.repositories.RecordLinkRepository;
 import it.northleap.backend.repositories.RecordNoteRepository;
 import it.northleap.backend.repositories.RecordRepository;
 import it.northleap.backend.repositories.RecordTagRepository;
 import it.northleap.backend.security.Actor;
-import it.northleap.backend.security.PermAction;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import it.northleap.backend.entities.Record;
 
 import java.util.*;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 // Fusione di due record dello stesso tipo. Il perdente non viene cancellato, ma viene
 // messo nel cestino (isDeleted): un merge sbagliato deve essere recuperabile, e il
@@ -30,7 +30,8 @@ public class MergeService {
     private final RecordLinkRepository recordLinkRepository;
     private final RecordNoteRepository recordNoteRepository;
     private final RecordTagRepository recordTagRepository;
-    private final RbacService rbacService;
+    private final RecordAccessService recordAccess;
+    private final DocumentLockGuard documentLockGuard;
     private final AuditService auditService;
 
     // winnerId sopravvive, loserId finisce nel cestino
@@ -42,6 +43,8 @@ public class MergeService {
             throw new BadRequestException("Cannot merge a record with itself");
         }
 
+        // le due righe si bloccano sempre nello stesso ordine: "A dentro B" e "B dentro A" insieme le cestinerebbero entrambe
+        recordRepository.lockAll(List.of(winnerId, loserId));
         Record winner = load(actor, winnerId);
         Record loser = load(actor, loserId);
 
@@ -54,8 +57,11 @@ public class MergeService {
                 winner.getData() != null ? winner.getData() : Map.of());
         Map<String, Object> loserData = loser.getData() != null ? loser.getData() : Map.of();
 
-        for (String key : fieldsFromLoser) {
-            if (loserData.containsKey(key)) {
+        // solo campi che il tipo dichiara e che si possono scrivere a mano
+        Set<String> writable = winner.getObjectType().getFields().stream()
+                .filter(f -> !f.isReadonly()).map(FieldDef::getKey).collect(Collectors.toSet());
+        for (String key : fieldsFromLoser == null ? List.<String>of() : fieldsFromLoser) {
+            if (writable.contains(key) && loserData.containsKey(key)) {
                 data.put(key, loserData.get(key));
             }
         }
@@ -167,14 +173,10 @@ public class MergeService {
         }
     }
 
+    // unire vuol dire modificare il vincitore e cestinare il perdente: su entrambi valgono le stesse regole di una modifica
     private Record load(Actor actor, UUID id) {
-        Record record = recordRepository.findByIdAndIsDeletedFalse(id)
-                .orElseThrow(() -> new NotFoundException("Record not found"));
-
-        if (!rbacService.resolve(actor.roleIds(), record.getObjectType().getKey(), PermAction.WRITE).allowed()) {
-            throw new RbacDeniedException("Not allowed on " + record.getObjectType().getKey());
-        }
-
+        Record record = recordAccess.assertWritable(actor, id);
+        documentLockGuard.assertEditable(record.getObjectType().getKey(), id);
         return record;
     }
 }

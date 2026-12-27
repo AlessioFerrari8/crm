@@ -1,5 +1,6 @@
 package it.northleap.backend.services;
 
+import it.northleap.backend.entities.FieldDef;
 import it.northleap.backend.entities.ObjectType;
 import it.northleap.backend.entities.Record;
 import it.northleap.backend.entities.RecordLink;
@@ -12,7 +13,6 @@ import it.northleap.backend.security.PermAction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import it.northleap.backend.entities.PermScope;
@@ -39,7 +39,8 @@ class MergeServiceTest {
     @Mock private RecordTagRepository recordTagRepository;
     @Mock private RbacService rbacService;
     @Mock private AuditService auditService;
-    @InjectMocks private MergeService mergeService;
+    @Mock private DocumentLockGuard documentLockGuard;
+    private MergeService mergeService;
     private final Actor actor = new Actor(UUID.randomUUID(), ActorType.USER, "a@b.it", List.of());
     private ObjectType type;
     private Record winner;
@@ -50,8 +51,13 @@ class MergeServiceTest {
     void setUp() {
         type = new ObjectType();
         type.setId(UUID.randomUUID());
+        FieldDef phone = new FieldDef();
+        phone.setKey("phone");
+        type.getFields().add(phone);
         lenient().when(rbacService.resolve(any(), any(), any(PermAction.class)))
                 .thenReturn(new RbacService.Resolution(true, PermScope.ALL));
+        mergeService = new MergeService(recordRepository, recordLinkRepository, recordNoteRepository, recordTagRepository,
+                new RecordAccessService(recordRepository, rbacService), documentLockGuard, auditService);
         winner = record(type, "Mario Rossi");
         loser = record(type, "M. Rossi");
         company = record(new ObjectType(), "Acme spa");
