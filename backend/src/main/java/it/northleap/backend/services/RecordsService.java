@@ -85,9 +85,23 @@ public class RecordsService {
 
     @Transactional
     public Record create(Actor actor, String key, UpsertRecordDto dto, String ip) {
+        return create(actor, key, dto, ip, false);
+    }
+
+    // per chi scrive da dentro il CRM (posta in arrivo, calendario collegato): può valorizzare anche i campi di sola
+    // lettura, che servono proprio a mostrare quello che arriva da lì
+    @Transactional
+    public Record createInternal(Actor actor, String key, UpsertRecordDto dto, String ip) {
+        return create(actor, key, dto, ip, true);
+    }
+
+    private Record create(Actor actor, String key, UpsertRecordDto dto, String ip, boolean internal) {
         PermScope scope = recordAccess.authorize(actor, key, PermAction.WRITE);
         ObjectType obj = objectOrThrow(key);
-        Map<String, Object> data = recordValidator.validate(obj.getFields(), dto.getData());
+        Map<String, Object> sent = new LinkedHashMap<>(dto.getData());
+        applyStatus(obj, dto.getStatus(), null, sent);
+        if (!internal) keepReadonly(obj, sent, Map.of());
+        Map<String, Object> data = recordValidator.validate(obj.getFields(), sent);
         assertUniqueConstraints(obj, data, null);
         assertRelations(actor, obj, data, Map.of());
 
@@ -112,7 +126,7 @@ public class RecordsService {
         Record record = new Record();
         record.setObjectType(obj);
         record.setTitle(dto.getTitle() != null ? dto.getTitle() : recordValidator.deriveTitle(obj.getFields(), data));
-        record.setStatus(dto.getStatus() != null ? dto.getStatus() : recordValidator.deriveStatus(obj.getFields(), data));
+        record.setStatus(recordValidator.deriveStatus(obj.getFields(), data));
         record.setOwnerId(resolveOwnerId(actor, scope, dto.getOwnerId(), null));
         record.setData(data);
 
@@ -126,6 +140,16 @@ public class RecordsService {
 
     @Transactional
     public Record update(Actor actor, String key, UUID id, UpsertRecordDto dto, String ip) {
+        return update(actor, key, id, dto, ip, false);
+    }
+
+    // vedi createInternal
+    @Transactional
+    public Record updateInternal(Actor actor, String key, UUID id, UpsertRecordDto dto, String ip) {
+        return update(actor, key, id, dto, ip, true);
+    }
+
+    private Record update(Actor actor, String key, UUID id, UpsertRecordDto dto, String ip, boolean internal) {
         PermScope scope = recordAccess.authorize(actor, key, PermAction.WRITE);
         ObjectType obj = objectOrThrow(key);
         Record existing = recordRepository.findByIdAndIsDeletedFalse(id)
@@ -137,6 +161,8 @@ public class RecordsService {
 
         Map<String, Object> merged = new LinkedHashMap<>(existing.getData());
         merged.putAll(dto.getData());
+        applyStatus(obj, dto.getStatus(), existing.getStatus(), merged);
+        if (!internal) keepReadonly(obj, merged, existing.getData());
         Map<String, Object> data = recordValidator.validate(obj.getFields(), merged);
         assertUniqueConstraints(obj, data, existing.getId());
         assertRelations(actor, obj, data, existing.getData());
@@ -210,6 +236,7 @@ public class RecordsService {
             if (req.getSet() != null) {
                 merged.putAll(req.getSet());
             }
+            keepReadonly(obj, merged, r.getData());
             Map<String, Object> data = recordValidator.validate(obj.getFields(), merged);
             // anche in bulk: impostare un campo unico allo stesso valore su piu' record deve
             // fallire dal secondo in poi, non creare duplicati in silenzio
@@ -328,6 +355,32 @@ public class RecordsService {
         if (!RecordAccessService.inScope(actor, scope, rec)) {
             throw new RbacDeniedException(message);
         }
+    }
+
+    // i campi di sola lettura li scrive solo il CRM. Un valore mandato da fuori si ignora, senza errore: le schede rimandano
+    // il record intero, compresi i campi che mostrano soltanto. Resta scrivibile solo un campo obbligatorio ancora vuoto:
+    // senza un primo valore il record non si potrebbe nemmeno salvare
+    private static void keepReadonly(ObjectType obj, Map<String, Object> incoming, Map<String, Object> current) {
+        for (FieldDef f : obj.getFields()) {
+            Object now = current.get(f.getKey());
+            if (!f.isReadonly() || (now == null && f.isRequired())) continue;
+            if (now != null) incoming.put(f.getKey(), now);
+            else incoming.remove(f.getKey());
+        }
+    }
+
+    // "status" nel body è la scorciatoia per il campo di stato del tipo: passa da data, quindi dalle opzioni ammesse e dalla
+    // sola lettura. Prima finiva nella colonna così com'era, anche con un valore che il tipo non prevede
+    private static void applyStatus(ObjectType obj, String requested, String current, Map<String, Object> data) {
+        if (requested == null) return;
+        obj.getFields().stream().filter(f -> f.getType() == FieldType.STATUS).findFirst()
+                .or(() -> obj.getFields().stream().filter(f -> "status".equals(f.getKey())).findFirst())
+                .ifPresent(f -> {
+                    boolean known = f.getOptions() == null || f.getOptions().isEmpty()
+                            || f.getOptions().stream().anyMatch(o -> requested.equals(String.valueOf(o.get("value"))));
+                    // rimandare indietro lo stato che il record ha già non è un errore, anche se il tipo non lo prevede più
+                    if (known || !requested.equals(current)) data.put(f.getKey(), requested);
+                });
     }
 
     private ObjectType objectOrThrow(String key) {

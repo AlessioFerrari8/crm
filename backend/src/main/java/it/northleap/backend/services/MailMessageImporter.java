@@ -85,7 +85,7 @@ public class MailMessageImporter {
         dto.setData(data);
         dto.setOwnerId(box.getDefaultOwnerId());
 
-        Record created = recordsService.create(actor, box.getTargetObjectKey(), dto, "mailscanner");
+        Record created = recordsService.createInternal(actor, box.getTargetObjectKey(), dto, "mailscanner");
 
         storeAttachments(message, created.getId(), box.getDefaultOwnerId());
     }
