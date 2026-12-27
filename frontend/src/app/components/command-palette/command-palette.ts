@@ -1,6 +1,6 @@
 import {
   Component,
-  HostListener,
+  DestroyRef,
   WritableSignal,
   computed,
   effect,
@@ -13,6 +13,7 @@ import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } fr
 import { FileText, LucideAngularModule, Plus, Search } from 'lucide-angular';
 
 import { UiDialog } from '../ui/dialog';
+import { Shortcuts } from '../../core/shortcuts';
 import { NavService } from '../../core/nav';
 import { PermissionService } from '../../core/permissions';
 import { SearchResult } from '../../models/record';
@@ -58,6 +59,7 @@ export class CommandPalette {
   protected readonly index: WritableSignal<number> = signal(0);
 
   constructor() {
+    inject(DestroyRef).onDestroy(inject(Shortcuts).add({ keys: 'mod+k', always: true, run: () => this.toggle() }));
     // all'apertura: stato pulito
     effect(() => {
       if (this.open()) {
@@ -123,15 +125,12 @@ export class CommandPalette {
     });
   });
 
-  @HostListener('document:keydown', ['$event'])
-  protected onGlobalKeydown(e: KeyboardEvent): void {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      this.open.update((v) => !v);
-      // se non ancora caricati (palette aperta prima della sidebar), carica gli object type
-      if (this.open() && !this.objectTypeService.objects()) {
-        this.objectTypeService.load().subscribe();
-      }
+  // Ctrl+K apre e chiude la ricerca, anche mentre si scrive
+  private toggle(): void {
+    this.open.update((v) => !v);
+    // se non ancora caricati (palette aperta prima della sidebar), carica gli object type
+    if (this.open() && !this.objectTypeService.objects()) {
+      this.objectTypeService.load().subscribe();
     }
   }
 

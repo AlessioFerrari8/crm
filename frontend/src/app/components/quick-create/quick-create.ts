@@ -1,6 +1,6 @@
 import { FieldDef, ObjectType } from './../../models/object-type';
 import { ToastService } from './../../services/toast.service';
-import { Component, computed, DestroyRef, inject, Injector, runInInjectionContext, signal, WritableSignal } from '@angular/core';
+import { Component, computed, effect, DestroyRef, inject, Injector, runInInjectionContext, signal, WritableSignal } from '@angular/core';
 import { DynamicForm } from '../dynamic-form/dynamic-form';
 import { UiButton } from '../ui/button';
 import { UiDialog } from '../ui/dialog';
@@ -12,6 +12,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { labelOf } from '../../core/label';
 import { PermissionService } from '../../core/permissions';
 import { QUICK_CREATE, QuickCreateContext, QuickCreateEntry } from '../../core/quick-create';
+import { Shortcuts } from '../../core/shortcuts';
 import { I18nService } from '../../services/i18n';
 
 
@@ -64,6 +65,23 @@ export class QuickCreate {
     (this.selected()?.fields ?? []).filter((f) => f.required && !f.hidden)
       .sort((a, b) => a.sortOrder - b.sortOrder)
   );
+
+  constructor() {
+    const shortcuts = inject(Shortcuts);
+    effect((onCleanup) => {
+      const offs = this.entries()
+        .filter((e) => e.entry.shortcut)
+        .map(({ entry }) => shortcuts.add({
+          keys: entry.shortcut!,
+          labelKey: entry.labelKey,
+          run: () => {
+            this.open.set(true);
+            this.pick(entry);
+          }
+        }));
+      onCleanup(() => offs.forEach((off) => off()));
+    });
+  }
 
   protected pick(entry: QuickCreateEntry): void {
     runInInjectionContext(this.injector, () => entry.open(this.ctx));

@@ -15,6 +15,7 @@ import { labelOf, pluralOf } from '../../core/label';
 import { RECORD_ACTIONS, RecordAction } from '../../core/record-actions';
 import { RECORD_BLOCKS } from '../../core/record-blocks';
 import { RecordContext } from '../../core/record-context';
+import { Shortcuts } from '../../core/shortcuts';
 import { I18nService } from '../../services/i18n';
 import { ToastService } from '../../services/toast.service';
 import { RecordBlockOutlet } from './record-block-outlet';
@@ -53,6 +54,14 @@ export class RecordDetail {
 
   constructor() {
     const title = inject(Title);
+    const shortcuts = inject(Shortcuts);
+    // i tasti delle azioni valgono finché il record li offre
+    effect((onCleanup) => {
+      const offs = this.actions()
+        .filter((a) => a.shortcut)
+        .map((a) => shortcuts.add({ keys: a.shortcut!, labelKey: a.labelKey, run: () => this.run(a) }));
+      onCleanup(() => offs.forEach((off) => off()));
+    });
     // titolo della tab del browser: il titolo del record corrente
     effect(() => {
       const t = this.ctx.record()?.title;
