@@ -53,7 +53,7 @@ class QueryLimitsTest extends AbstractIntegrationTest {
         QueryRecordsDto q = new QueryRecordsDto();
         q.setPageSize(-5);
 
-        var result = recordQueryService.query(type, q, ScopeFilter.ALL);
+        var result = recordQueryService.query(type, q, ScopeFilter.ALL, null);
 
         assertThat(result.items()).hasSize(1);
         assertThat(result.total()).isEqualTo(3);

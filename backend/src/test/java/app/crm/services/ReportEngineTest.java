@@ -97,7 +97,7 @@ class ReportEngineTest extends AbstractIntegrationTest {
                 List.of(new ReportQuery.Metric(ReportQuery.Aggregate.SUM, "amount", null, "Totale")),
                 null, null, 100);
 
-        ReportResult r = reportEngine.run(q, ScopeFilter.ALL);
+        ReportResult r = reportEngine.run(q, ScopeFilter.ALL, null);
 
         assertThat(r.metrics()).hasSize(1);
         assertThat(first(r)).isEqualTo(350.0); // solo i due "won"
@@ -112,7 +112,7 @@ class ReportEngineTest extends AbstractIntegrationTest {
                 List.of(new ReportQuery.Metric(ReportQuery.Aggregate.COUNT, null, null, "Quante")),
                 null, null, 100);
 
-        ReportResult r = reportEngine.run(q, ScopeFilter.ALL);
+        ReportResult r = reportEngine.run(q, ScopeFilter.ALL, null);
 
         assertThat(r.dimensions()).hasSize(3); // won, lost, open
     }
@@ -125,7 +125,7 @@ class ReportEngineTest extends AbstractIntegrationTest {
                         ReportQuery.Aggregate.COUNT, null, null, "Quante")),
                 null, null, 100);
 
-        assertThat(first(reportEngine.run(q, ScopeFilter.ALL))).isEqualTo(5.0);
+        assertThat(first(reportEngine.run(q, ScopeFilter.ALL, null))).isEqualTo(5.0);
     }
 
     // orderDesc assente: il DTO lo dichiara Boolean apposta e
@@ -141,7 +141,7 @@ class ReportEngineTest extends AbstractIntegrationTest {
                         ReportQuery.Aggregate.SUM, "amount", null, "Totale")),
                 "met0", null, 100);
 
-        assertThat(reportEngine.run(q, ScopeFilter.ALL).dimensions()).isNotEmpty();
+        assertThat(reportEngine.run(q, ScopeFilter.ALL, null).dimensions()).isNotEmpty();
     }
 
     // count non usa field, se un giorno metricExpr cambiasse e lo pretendesse, safeKey(null)
@@ -154,6 +154,6 @@ class ReportEngineTest extends AbstractIntegrationTest {
                         ReportQuery.Aggregate.COUNT, null, null, "Quante")),
                 null, null, 100);
 
-        assertThat(first(reportEngine.run(q, ScopeFilter.ALL))).isEqualTo(2.0);
+        assertThat(first(reportEngine.run(q, ScopeFilter.ALL, null))).isEqualTo(2.0);
     }
 }

@@ -34,7 +34,8 @@ public class RecordQueryService {
     public record DuplicatePair(UUID leftId, UUID rightId, double score) {
     }
 
-    public QueryResult query(ObjectType obj, QueryRecordsDto q, ScopeFilter scope) {
+    // me: chi sta guardando, per i filtri che lo nominano
+    public QueryResult query(ObjectType obj, QueryRecordsDto q, ScopeFilter scope, UUID me) {
         int page = (q.getPage() != null && q.getPage() > 0) ? q.getPage() : 1;
         int pageSize = (q.getPageSize() != null) ? Math.clamp(q.getPageSize(), 1, 200) : 50;
 
@@ -51,7 +52,7 @@ public class RecordQueryService {
             params.add("%" + escapeLike(q.getQ()) + "%");
         }
         where.append(" AND ").append(scope.toSql("record", params));
-        String advanced = filterCompiler.compileWhere(q.getFilter(), obj, params);
+        String advanced = filterCompiler.compileWhere(q.getFilter(), obj, me, params);
         if (advanced != null && !advanced.isBlank()) {
             where.append(" AND ").append(advanced);
         }

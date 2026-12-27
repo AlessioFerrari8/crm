@@ -43,8 +43,7 @@ class McpToolsTest {
         tools = new McpTools(null, null, recordsService, null, null, null, apiKeyRepository, null);
     }
 
-    // un operatore sconosciuto viene scartato in silenzio, cioè la ricerca torna TUTTI i record: la descrizione che il
-    // modello legge deve nominare solo operatori veri
+    // la descrizione che il modello legge deve nominare solo operatori veri
     @Test
     void gli_operatori_descritti_esistono_nel_compilatore() {
         keyWithWrite(true);
@@ -57,7 +56,7 @@ class McpToolsTest {
             FilterGroup g = new FilterGroup();
             g.setCombinator("and");
             g.setConditions(List.of(Map.of("field", "title", "op", op, "value", "x")));
-            assertThat(new RecordFilterCompiler().compileWhere(g, new ObjectType(), new ArrayList<>())).as(op).isNotNull();
+            assertThat(new RecordFilterCompiler().compileWhere(g, new ObjectType(), null, new ArrayList<>())).as(op).isNotNull();
         }
     }
 

@@ -55,7 +55,7 @@ public class RecordsService {
         ObjectType obj = objectOrThrow(key);
 
         RecordQueryService.QueryResult result = recordQueryService.query(obj, q,
-                recordAccess.scopeFilter(actor, scope, key));
+                recordAccess.scopeFilter(actor, scope, key), actor.id());
         return new RecordQueryResponse(result.items(), result.total(), result.page(), result.pageSize(),
                 result.total() > 0 ? objectTypeViews.of(obj, true) : objectTypeViews.of(obj),
                 relationTitleService.titlesFor(obj, result.items()));
