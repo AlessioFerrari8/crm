@@ -140,6 +140,10 @@ export class DynamicForm implements OnInit {
     for (const [key, { iso, local }] of this.instants) raw[key] = raw[key] === local ? iso : fromLocalInput(raw[key]);
     // la casella numerica dà un testo col punto decimale, che il server leggerebbe all'italiana
     for (const def of this.fields()) {
+      // un campo che il record non aveva, e che nessuno ha toccato, resta com'era
+      if (this.recordId() !== null && this.initialData()[def.key] == null && !def.required && this.form.get(def.key)?.pristine) {
+        delete raw[def.key];
+      }
       const text = raw[def.key];
       if (renderKind(def.type) !== 'number' || typeof text !== 'string' || !text.trim()) continue;
       if (Number.isFinite(Number(text))) raw[def.key] = Number(text);
@@ -182,7 +186,9 @@ export class DynamicForm implements OnInit {
     const data = this.initialData();
     for (const def of this.fields()) {
       if (def.type === 'AUTONUMBER' || def.type === 'FORMULA' || def.type === 'ROLLUP') continue;
-      let initial = data[def.key] ?? def.defaultValue ?? defaultFor(def, this.recordId() === null);
+      const creating = this.recordId() === null;
+      // il predefinito vale solo per un record nuovo
+      let initial = data[def.key] ?? (creating ? def.defaultValue : null) ?? defaultFor(def, creating);
       if (renderKind(def.type) === 'datetime') {
         const local = toLocalInput(initial);
         this.instants.set(def.key, { iso: initial, local });

@@ -33,3 +33,19 @@ describe('dynamic form numbers', () => {
     expect(fixture.componentInstance.value()).toEqual({ price: 1.789, qty: '', name: '1.789' });
   });
 });
+
+describe('dynamic form defaults', () => {
+  const stage = field('status', 'STATUS', { options: [{ value: 'open', label: 'Open' }] });
+  const fields = [stage, field('source', 'TEXT', { defaultValue: 'web' }), field('vip', 'BOOLEAN'), field('tags', 'TAGS'), field('name', 'TEXT')];
+
+  it('fills the defaults on a new record', () => {
+    expect(form(fields).componentInstance.value()).toEqual({ status: 'open', source: 'web', vip: false, tags: [], name: '' });
+  });
+
+  it('leaves the empty fields of an old record alone', () => {
+    const fixture = form(fields, { name: 'Rossi', status: null }, 'r1');
+    expect(fixture.componentInstance.value()).toEqual({ name: 'Rossi' });
+    type(fixture, 'source', 'fiera');
+    expect(fixture.componentInstance.value()).toEqual({ name: 'Rossi', source: 'fiera' });
+  });
+});
