@@ -62,7 +62,7 @@
           </td>
 
           <td>
-            <input type="number" step="0.01" class="input input-sm rounded-sm w-full min-w-18 text-right" [ngModel]="l.quantity"
+            <input appDecimal class="input input-sm rounded-sm w-full min-w-18 text-right" [ngModel]="l.quantity"
               (ngModelChange)="set($index, 'quantity', +$event)" [disabled]="readonlyMode() || l.kind === 'TEXT'" />
           </td>
 
@@ -72,13 +72,13 @@
           </td>
 
           <td>
-            <input type="number" step="0.01" class="input input-sm rounded-sm w-full min-w-24 text-right" [ngModel]="l.unitPrice"
+            <input appDecimal class="input input-sm rounded-sm w-full min-w-24 text-right" [ngModel]="l.unitPrice"
               (ngModelChange)="set($index, 'unitPrice', +$event)" [disabled]="readonlyMode() || l.kind === 'TEXT'" />
           </td>
 
           <td>
             <div class="flex gap-1">
-              <input type="number" step="0.01" class="input input-sm rounded-sm w-16 text-right"
+              <input appDecimal class="input input-sm rounded-sm w-16 text-right"
                 [ngModel]="l.discountValue" (ngModelChange)="set($index, 'discountValue', +$event)"
                 [disabled]="readonlyMode() || l.kind === 'TEXT'" />
               <select class="select select-xs rounded-sm w-14" [ngModel]="l.discountType"

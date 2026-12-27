@@ -54,6 +54,10 @@
               <app-file-input [label]="labelOf(rf.def)" [image]="rf.def.type === 'IMAGE'" [recordId]="recordId()" [value]="form.get(rf.def.key)?.value || null"
                               (valueChange)="setValue(rf.def, $event)" />
             }
+            @case ('number') {
+              <input appDecimal [formControlName]="rf.def.key" class="input rounded-sm w-full" [class.input-sm]="compact()"
+                     [placeholder]="rf.def.placeholder ?? ''" [attr.aria-label]="labelOf(rf.def)" />
+            }
             @default {
               <input
                 [type]="rf.inputType"
@@ -61,10 +65,7 @@
                 class="input rounded-sm w-full" [class.input-sm]="compact()"
                 [placeholder]="rf.def.placeholder ?? ''"
                 [attr.aria-label]="labelOf(rf.def)"
-                [attr.min]="rf.kind === 'number' ? rf.def.min : null"
-                [attr.max]="rf.kind === 'number' ? rf.def.max : null"
                 [attr.maxlength]="rf.kind === 'text' ? rf.def.max : null"
-                [attr.step]="rf.kind === 'number' ? (rf.def.step ?? 'any') : null"
               />
             }
           }

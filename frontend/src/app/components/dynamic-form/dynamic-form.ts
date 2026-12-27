@@ -8,6 +8,7 @@ import { CustomerService } from '../../services/customer.service';
 import { FileInput } from '../file-input/file-input';
 import { RelationInput } from '../relation-input/relation-input';
 import { UiButton } from '../ui/button';
+import { DecimalInput } from '../ui/decimal';
 import { UiLabel } from '../ui/label';
 import { UiUserPicker } from '../ui/user-picker';
 import { fromLocalInput, toLocalInput } from '../../core/date-time';
@@ -79,7 +80,7 @@ interface Section {
 @Component({
   selector: 'app-dynamic-form',
   standalone: true,
-  imports: [ReactiveFormsModule, RelationInput, FileInput, UiButton, UiLabel, UiUserPicker],
+  imports: [DecimalInput, ReactiveFormsModule, RelationInput, FileInput, UiButton, UiLabel, UiUserPicker],
   templateUrl: './dynamic-form.html'
 })
 export class DynamicForm implements OnInit {
@@ -138,15 +139,11 @@ export class DynamicForm implements OnInit {
   value(): Record<string, unknown> {
     const raw = this.form.getRawValue() as Record<string, unknown>;
     for (const [key, { iso, local }] of this.instants) raw[key] = raw[key] === local ? iso : fromLocalInput(raw[key]);
-    // la casella numerica dà un testo col punto decimale, che il server leggerebbe all'italiana
     for (const def of this.fields()) {
       // un campo che il record non aveva, e che nessuno ha toccato, resta com'era
       if (this.recordId() !== null && this.initialData()[def.key] == null && !def.required && this.form.get(def.key)?.pristine) {
         delete raw[def.key];
       }
-      const text = raw[def.key];
-      if (renderKind(def.type) !== 'number' || typeof text !== 'string' || !text.trim()) continue;
-      if (Number.isFinite(Number(text))) raw[def.key] = Number(text);
     }
     return raw;
   }
@@ -238,7 +235,6 @@ function inputTypeFor(type: FieldType, kind: RenderKind): string {
   if (kind === 'datetime') return 'datetime-local';
   if (kind === 'time') return 'time';
   if (kind === 'color') return 'color';
-  if (kind === 'number') return 'number';
   switch (type) {
     case 'EMAIL':
       return 'email';

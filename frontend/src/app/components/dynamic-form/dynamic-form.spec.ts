@@ -28,7 +28,7 @@ function type(fixture: ReturnType<typeof form>, key: string, text: string) {
 describe('dynamic form numbers', () => {
   it('sends what a number box holds as a number', () => {
     const fixture = form([field('price', 'DECIMAL'), field('qty', 'INTEGER'), field('name', 'TEXT')]);
-    type(fixture, 'price', '1.789');
+    type(fixture, 'price', '1,789');
     type(fixture, 'name', '1.789');
     expect(fixture.componentInstance.value()).toEqual({ price: 1.789, qty: '', name: '1.789' });
   });
