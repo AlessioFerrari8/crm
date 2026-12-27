@@ -3,7 +3,7 @@
   <aside class="lg:col-span-1">
     <div class="flex items-center justify-between mb-3">
       <h2 class="font-semibold">{{ i18n.t('reports.savedList') }}</h2>
-      <ui-button variant="primary" (click)="newReport()">{{ i18n.t('reports.new') }}</ui-button>
+      @if (canWrite) { <ui-button variant="primary" (click)="newReport()">{{ i18n.t('reports.new') }}</ui-button> }
     </div>
 
     @if (loading()) {
@@ -15,11 +15,13 @@
       @for (r of group[1]; track r.id) {
       <li class="p-2 flex items-center justify-between gap-2">
         <button class="link link-hover text-left flex-1" (click)="run(r)">{{ r.title }}</button>
+        @if (canWrite) {
         <div class="flex gap-1">
           <button class="btn btn-ghost btn-xs" (click)="edit(r)">{{ i18n.t('common.edit') }}</button>
           <button class="btn btn-ghost btn-xs" (click)="duplicate(r)">{{ i18n.t('detail.duplicate') }}</button>
           <button class="btn btn-ghost btn-xs text-error" (click)="remove(r)">✕</button>
         </div>
+        }
       </li>
       }
     </ul>

@@ -20,10 +20,11 @@
           }
         }
       </div>
-      <ui-button variant="ghost" (click)="toggle(s)">{{ s.active ? i18n.t('nps.turnOff') : i18n.t('nps.turnOn') }}</ui-button>
+      @if (canWrite) { <ui-button variant="ghost" (click)="toggle(s)">{{ s.active ? i18n.t('nps.turnOff') : i18n.t('nps.turnOn') }}</ui-button> }
     </div>
   }
 
+  @if (canWrite) {
   <div class="border border-base-300 rounded-sm p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
     <input class="input rounded-sm" [placeholder]="i18n.t('nps.namePh')" [ngModel]="draft().name"
            (ngModelChange)="draft.set({ ...draft(), name: $event })" />
@@ -33,4 +34,5 @@
     <input class="input rounded-sm sm:col-span-2" [ngModel]="draft().question" (ngModelChange)="draft.set({ ...draft(), question: $event })" />
     <ui-button variant="primary" (click)="create()">{{ i18n.t('nps.create') }}</ui-button>
   </div>
+  }
 </div>
