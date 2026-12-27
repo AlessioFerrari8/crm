@@ -68,7 +68,7 @@ class SafeHttpClientTest {
     }
 
     private SafeHttpClient lenient() {
-        return new SafeHttpClient(host -> {
+        return new SafeHttpClient("Test CRM", host -> {
             lookups.add(host);
             return new InetAddress[]{InetAddress.getLoopbackAddress()};
         }, address -> true, SHORT, SHORT);
@@ -95,7 +95,7 @@ class SafeHttpClientTest {
     // il cuore dell'SSRF: il nome è pubblico, l'indirizzo a cui ci si connette no
     @Test
     void un_nome_che_porta_a_un_indirizzo_interno_non_viene_contattato() {
-        SafeHttpClient client = new SafeHttpClient(h -> new InetAddress[]{InetAddress.getLoopbackAddress()},
+        SafeHttpClient client = new SafeHttpClient("Test CRM", h -> new InetAddress[]{InetAddress.getLoopbackAddress()},
                 PublicAddresses::isPublic, SHORT, SHORT);
 
         assertThatThrownBy(() -> client.send("POST", "http://rebind.example.test:" + port + "/", "{}", Map.of()))
@@ -105,7 +105,7 @@ class SafeHttpClientTest {
 
     @Test
     void basta_un_indirizzo_interno_fra_quelli_risolti() {
-        SafeHttpClient client = new SafeHttpClient(h -> new InetAddress[]{InetAddress.getByName("93.184.216.34"), InetAddress.getLoopbackAddress()},
+        SafeHttpClient client = new SafeHttpClient("Test CRM", h -> new InetAddress[]{InetAddress.getByName("93.184.216.34"), InetAddress.getLoopbackAddress()},
                 PublicAddresses::isPublic, SHORT, SHORT);
 
         assertThatThrownBy(() -> client.send("POST", "http://multi.example.test:" + port + "/", "{}", Map.of()))
@@ -119,7 +119,7 @@ class SafeHttpClientTest {
     void il_client_di_produzione_rifiuta_gli_url_interni(String template) {
         String url = template.contains("%d") ? template.formatted(port) : template;
 
-        assertThatThrownBy(() -> new SafeHttpClient().send("POST", url, "{}", Map.of()))
+        assertThatThrownBy(() -> new SafeHttpClient("Test CRM").send("POST", url, "{}", Map.of()))
                 .isInstanceOf(SafeUrlValidator.BlockedUrlException.class);
         assertThat(hits).isEmpty();
     }

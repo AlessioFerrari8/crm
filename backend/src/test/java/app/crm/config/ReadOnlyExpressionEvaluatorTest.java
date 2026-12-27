@@ -113,7 +113,7 @@ class ReadOnlyExpressionEvaluatorTest {
     void il_template_di_sistema_si_stampa() throws Exception {
         String html = new ClassPathResource("pdf/default-document.html").getContentAsString(StandardCharsets.UTF_8);
         Map<String, Object> model = Map.of(
-                "company", new PdfCompanyView("NorthLeap", "Via Roma 1", "01234567890", "", "info@example.test", "", false),
+                "company", new PdfCompanyView("Officina Rossi", "Via Roma 1", "01234567890", "", "info@example.test", "", false),
                 "doc", new PdfDocView("2026-3", "Preventivo", "Preventivo", "26/12/2026", "Rossi Srl", "Corso Italia 2", "Grazie", "30 giorni",
                         Map.of(), Map.of("reference", "Ordine 7")),
                 "lines", List.of(

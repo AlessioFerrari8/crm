@@ -84,8 +84,8 @@ class FatturaPaXmlBuilderTest {
 
     private Workspace issuer() {
         Workspace w = new Workspace();
-        w.setName("NorthLeap");
-        w.setLegalName("NorthLeap S.r.l.");
+        w.setName("Officina Rossi");
+        w.setLegalName("Officina Rossi S.r.l.");
         w.setVatNumber("IT01234567890");
         w.setStreet("Via Esempio 10");
         w.setZipCode("38068");
