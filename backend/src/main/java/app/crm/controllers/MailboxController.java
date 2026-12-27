@@ -1,5 +1,6 @@
 package app.crm.controllers;
 
+import app.crm.modules.RequireModule;
 import app.crm.dtos.MailboxDto;
 import app.crm.dtos.UpsertMailboxDto;
 import app.crm.security.PermAction;
@@ -18,6 +19,7 @@ import java.util.UUID;
 // key. Un resource nuovo richiederebbe PermissionSeeder aggiornato, o la pagina risponde 403 a tutti, owner
 // compreso (FIXED_RESOURCES si trova in PermissionSeeder)
 @RestController
+@RequireModule("channel_email")
 @RequestMapping("/api/mailboxes")
 @RequiredArgsConstructor
 public class MailboxController {

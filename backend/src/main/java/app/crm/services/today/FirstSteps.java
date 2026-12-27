@@ -1,5 +1,6 @@
 package app.crm.services.today;
 
+import app.crm.modules.ModuleService;
 import app.crm.repositories.InviteRepository;
 import app.crm.repositories.UserRepository;
 import app.crm.repositories.WorkspaceRepository;
@@ -13,10 +14,21 @@ import java.util.function.BooleanSupplier;
 @Configuration
 public class FirstSteps {
 
-    private record Step(String key, int order, String route, BooleanSupplier check) implements FirstStep {
+    private record Step(String key, int order, String route, BooleanSupplier check, BooleanSupplier usable)
+            implements FirstStep {
+
+        Step(String key, int order, String route, BooleanSupplier check) {
+            this(key, order, route, check, () -> true);
+        }
+
         @Override
         public boolean done() {
             return check.getAsBoolean();
+        }
+
+        @Override
+        public boolean needed() {
+            return usable.getAsBoolean();
         }
     }
 
@@ -33,8 +45,9 @@ public class FirstSteps {
     }
 
     @Bean
-    FirstStep firstQuoteStep(JdbcTemplate jdbc) {
-        return new Step("quote", 30, "/o/quote?new=1", () -> exists(jdbc, "quote"));
+    FirstStep firstQuoteStep(JdbcTemplate jdbc, ModuleService moduleService) {
+        return new Step("quote", 30, "/o/quote?new=1", () -> exists(jdbc, "quote"),
+                () -> moduleService.isTypeEnabled("quote"));
     }
 
     @Bean

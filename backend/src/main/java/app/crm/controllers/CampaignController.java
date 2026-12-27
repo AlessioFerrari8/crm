@@ -1,5 +1,6 @@
 package app.crm.controllers;
 
+import app.crm.modules.RequireModule;
 import app.crm.dtos.CampaignAudience;
 import app.crm.dtos.CampaignDto;
 import app.crm.dtos.CampaignStats;
@@ -23,6 +24,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @RestController
+@RequireModule("marketing")
 @RequestMapping("/api/campaigns")
 @RequiredArgsConstructor
 public class CampaignController {

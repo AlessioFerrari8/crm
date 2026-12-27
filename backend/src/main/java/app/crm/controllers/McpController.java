@@ -1,5 +1,8 @@
 package app.crm.controllers;
 
+import app.crm.i18n.RequestLanguage;
+import app.crm.i18n.Messages;
+import app.crm.exceptions.ApiException;
 
 import app.crm.exceptions.BadRequestException;
 import app.crm.exceptions.NotFoundException;
@@ -40,6 +43,8 @@ public class McpController {
 
     private final McpTools tools;
     private final ObjectMapper objectMapper;
+    private final Messages messages;
+    private final RequestLanguage language;
 
     // l'unico endpoint il cui chiamante può fare cento richieste al secondo senza volerlo
     private final RateLimiter limiter = new RateLimiter(120, 60);
@@ -110,6 +115,8 @@ public class McpController {
         } catch (BadRequestException | NotFoundException | RbacDeniedException | RecordValidationException e) {
             // un errore del tool (403, campo mancante, 404) è un risultato con isError: il modello lo legge e corregge
             return toolError(id, e.getMessage());
+        } catch (ApiException e) {
+            return toolError(id, messages.text(e.getCode(), e.getParams(), language.current()));
         } catch (RuntimeException e) {
             // tutto il resto resta nel log: il messaggio può contenere SQL, host interni o valori di altri record
             log.error("MCP: errore imprevisto nel tool {}", params.get("name"), e);

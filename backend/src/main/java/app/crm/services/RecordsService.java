@@ -309,10 +309,10 @@ public class RecordsService {
         List<UUID> all = new ArrayList<>();
         List<UUID> own = new ArrayList<>();
         for (ObjectType t : objectTypeRepository.findAll()) {
-            RbacService.Resolution res = rbacService.resolve(actor.roleIds(), t.getKey(), PermAction.READ);
-            if (!res.allowed()) continue;
+            PermScope scope = recordAccess.readScope(actor, t.getKey()).orElse(null);
+            if (scope == null) continue;
             // sotto scope OWN la ricerca non deve esporre i titoli dei record altrui, nemmeno a una API key
-            if (res.scope() == PermScope.OWN) own.add(t.getId());
+            if (scope == PermScope.OWN) own.add(t.getId());
             else all.add(t.getId());
         }
 

@@ -1,6 +1,6 @@
 package app.crm.services.today;
 
-import app.crm.entities.ObjectType;
+import app.crm.modules.ModuleService;
 import app.crm.entities.PermScope;
 import app.crm.repositories.ObjectTypeRepository;
 import app.crm.security.Actor;
@@ -19,6 +19,7 @@ public class TodayScope {
 
     private final ObjectTypeRepository objectTypeRepository;
     private final RbacService rbacService;
+    private final ModuleService moduleService;
 
     // owner: a chi limitare le righe, null = nessun limite
     public record Scoped(UUID typeId, String key, UUID owner) {
@@ -44,11 +45,10 @@ public class TodayScope {
 
     private Optional<Scoped> scoped(Actor actor, String key, PermAction action) {
         RbacService.Resolution resolution = rbacService.resolve(actor.roleIds(), key, action);
-        if (!resolution.allowed()) {
+        if (!resolution.allowed() || !moduleService.isTypeEnabled(key)) {
             return Optional.empty();
         }
         return objectTypeRepository.findByKey(key)
-                .filter(ObjectType::isEnabled)
                 .map(type -> new Scoped(type.getId(), key, resolution.scope() == PermScope.OWN ? actor.id() : null));
     }
 }

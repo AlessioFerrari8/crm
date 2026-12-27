@@ -1,5 +1,6 @@
 package app.crm.controllers;
 
+import app.crm.modules.RequireModule;
 
 import app.crm.dtos.CreateReportDto;
 import app.crm.dtos.ReportQuery;
@@ -26,6 +27,7 @@ import java.util.UUID;
 // Il permesso PER MODULO (posso leggere i ticket?) lo controlla ReportService: qui
 // l'objectKey non si conosce ancora
 @RestController
+@RequireModule("reports")
 @RequestMapping("/api/reports")
 @RequiredArgsConstructor
 public class ReportController {

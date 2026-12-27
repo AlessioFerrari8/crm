@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.modules.AllModulesOn;
 import app.crm.dtos.FieldDefDto;
 import app.crm.entities.FieldDef;
 import app.crm.entities.ObjectType;
@@ -30,7 +31,7 @@ class ObjectsServiceTest {
 
     private ObjectsService newService() {
         return new ObjectsService(objectTypeRepository, fieldDefRepository, pageGeneratorService,
-                null, null, null, null);
+                null, null, null, null, AllModulesOn.service(), null);
     }
 
     private ObjectType objectType() {

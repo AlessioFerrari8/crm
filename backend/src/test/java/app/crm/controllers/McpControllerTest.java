@@ -35,7 +35,7 @@ class McpControllerTest {
 
     @BeforeEach
     void setUp() {
-        controller = new McpController(tools, JsonMapper.builder().build());
+        controller = new McpController(tools, JsonMapper.builder().build(), null, null);
         ReflectionTestUtils.setField(controller, "appName", "Test CRM");
         ReflectionTestUtils.setField(controller, "allowedOrigins", List.of("http://localhost:4200"));
     }

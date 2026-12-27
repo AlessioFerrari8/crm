@@ -1,5 +1,7 @@
 package app.crm.controllers;
 
+import app.crm.security.CurrentActor;
+import app.crm.security.Actor;
 import app.crm.dtos.CreateObjectTypeDto;
 import app.crm.dtos.FieldDefDto;
 import app.crm.dtos.ObjectTypeView;
@@ -27,8 +29,9 @@ public class ObjectsController {
 
     @GetMapping
     @RequirePerm(resource = "page", action = PermAction.READ)
-    public ResponseEntity<List<ObjectTypeView>> list() {
-        return ResponseEntity.ok(views.of(objectsService.list()));
+    public ResponseEntity<List<ObjectTypeView>> list(@CurrentActor Actor actor,
+                                                     @RequestParam(defaultValue = "false") boolean all) {
+        return ResponseEntity.ok(views.of(objectsService.list(actor, all)));
     }
 
     @GetMapping("/{key}")

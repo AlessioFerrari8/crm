@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.modules.AllModulesOn;
 import app.crm.dtos.BulkAction;
 import app.crm.dtos.BulkRecordsRequest;
 import app.crm.dtos.UpsertRecordDto;
@@ -79,7 +80,7 @@ class RecordsServiceTest {
         service = new RecordsService(objectTypeRepository, recordRepository, recordLinkRepository,
                 new RecordValidator(), recordQueryService, rbacService, auditService, events,
                 documentNumberService, relationTitleService, documentLockGuard,
-                new RecordAccessService(recordRepository, rbacService), objectTypeViews);
+                new RecordAccessService(recordRepository, rbacService, AllModulesOn.service()), objectTypeViews);
         objectType = new ObjectType();
         objectType.setId(UUID.randomUUID());
         objectType.setKey("lead");
