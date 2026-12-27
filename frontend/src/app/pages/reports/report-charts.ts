@@ -17,10 +17,12 @@ const CHART_OPTIONS: ChartConfiguration['options'] = {
 // i grafici che stavano nella vecchia home: fatturato, trattative, attività
 @Component({
   selector: 'app-report-charts',
+  // la pagina Report è una griglia a tre colonne: i grafici le prendono tutte
+  host: { class: 'block lg:col-span-3' },
   imports: [ChartComponent, UiCard],
   template: `
     @if (charts(); as list) {
-      <h2 class="mt-6 mb-2 text-lg font-semibold">{{ i18n.t('reports.overview') }}</h2>
+      <h2 class="mt-2 mb-2 text-lg font-semibold">{{ i18n.t('reports.overview') }}</h2>
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         @for (chart of list; track $index) {
           <ui-card>
