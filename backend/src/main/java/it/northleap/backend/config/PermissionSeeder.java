@@ -13,7 +13,6 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -41,17 +40,17 @@ public class PermissionSeeder implements ApplicationRunner {
         List<String> objectTypeKeys = objectTypeRepository.findAll().stream().map(ObjectType::getKey).toList();
         List<String> resources = Stream.concat(FIXED_RESOURCES.stream(), objectTypeKeys.stream()).distinct().toList();
 
-        List<Permission> toCreate = new ArrayList<>();
-        for (Role role : roleRepository.findAll()) {
-            for (String resource : resources) {
-                if (permissionRepository.findByRole_IdAndResource(role.getId(), resource).isEmpty()) {
-                    toCreate.add(buildPermission(role, resource));
-                }
-            }
-        }
-        if (!toCreate.isEmpty()) {
-            permissionRepository.saveAll(toCreate);
-        }
+        resources.forEach(this::seed);
+    }
+
+    // solo le righe che mancano. Chiamato anche quando nasce un tipo nuovo (ObjectsService.create): prima i suoi permessi
+    // arrivavano al riavvio successivo, e fino ad allora non lo poteva usare nemmeno l'owner
+    public void seed(String resource) {
+        List<Permission> missing = roleRepository.findAll().stream()
+                .filter(role -> permissionRepository.findByRole_IdAndResource(role.getId(), resource).isEmpty())
+                .map(role -> buildPermission(role, resource))
+                .toList();
+        permissionRepository.saveAll(missing);
     }
 
     // vari permessi, in base al ruolo assegnato
