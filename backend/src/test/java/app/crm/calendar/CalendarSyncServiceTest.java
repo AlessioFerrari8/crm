@@ -39,6 +39,7 @@ class CalendarSyncServiceTest {
     @Mock private RecordsService recordsService;
     @Mock private UserRepository userRepository;
     @Mock private UserRoleRepository userRoleRepository;
+    @Mock private app.crm.config.StartupGate startupGate;
     @InjectMocks private CalendarSyncService service;
 
     private CalendarAccount account;
@@ -84,6 +85,8 @@ class CalendarSyncServiceTest {
     void il_calendario_di_un_utente_disattivato_non_si_legge() {
         userRepository.findById(account.getUserId()).orElseThrow().setActive(false);
         when(accounts.findByActiveTrue()).thenReturn(List.of(account));
+
+        when(startupGate.isReady()).thenReturn(true);
 
         service.syncAll();
 

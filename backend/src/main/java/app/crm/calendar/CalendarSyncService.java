@@ -1,5 +1,6 @@
 package app.crm.calendar;
 
+import app.crm.config.StartupGate;
 import app.crm.dtos.UpsertRecordDto;
 import app.crm.entities.Record;
 import app.crm.entities.User;
@@ -41,6 +42,7 @@ public class CalendarSyncService {
     private final RecordsService recordsService;
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
+    private final StartupGate startupGate;
 
     @Value("${app.frontend.base-url}")
     private String frontendBaseUrl;
@@ -113,6 +115,7 @@ public class CalendarSyncService {
 
     @Scheduled(fixedDelayString = "${app.calendar.sync-delay-ms:900000}")
     public void syncAll() {
+        if (!startupGate.isReady()) return;
         for (CalendarAccount a : accounts.findByActiveTrue()) {
             // chi non lavora più qui non scrive nel CRM dal suo calendario. Se torna attivo si riprende da dove si era
             if (!userRepository.findById(a.getUserId()).map(User::isActive).orElse(false)) continue;

@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.config.StartupGate;
 import app.crm.entities.Campaign;
 import app.crm.entities.CampaignStatus;
 import app.crm.entities.RecipientStatus;
@@ -22,6 +23,7 @@ public class CampaignSender {
     private final CampaignRepository campaignRepository;
     private final CampaignRecipientRepository recipientRepository;
     private final CampaignDelivery delivery;
+    private final StartupGate startupGate;
 
     // il tetto al minuto è la reputazione del dominio: 2000 email in un secondo da un dominio nuovo sono considerate spam
     @Value("${app.campaign.batch-per-minute:60}")
@@ -29,6 +31,7 @@ public class CampaignSender {
 
     @Scheduled(fixedDelayString = "${app.campaign.delay-ms:60000}")
     public void tick() {
+        if (!startupGate.isReady()) return;
         int budget = batch;
         for (Campaign c : campaignRepository.findByStatus(CampaignStatus.SENDING)) {
             if (budget <= 0) return;

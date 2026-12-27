@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.config.StartupGate;
 import app.crm.repositories.SessionRepository;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -23,10 +24,12 @@ public class SessionCleanupJob {
     private static final int GRACE_DAYS = 7;
 
     private final SessionRepository sessionRepository;
+    private final StartupGate startupGate;
 
     @Scheduled(cron = "0 30 3 * * *")
     @Transactional
     public void purge() {
+        if (!startupGate.isReady()) return;
         Instant cutoff = Instant.now().minus(GRACE_DAYS, ChronoUnit.DAYS);
         long expired = sessionRepository.deleteByExpiresAtBefore(cutoff);
         long revoked = sessionRepository.deleteByRevokedAtBefore(cutoff);
