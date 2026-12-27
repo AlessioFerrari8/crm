@@ -36,7 +36,7 @@ public class ObjectsService {
 
     // nomi di risorse di permesso e di indirizzi: un tipo con la stessa chiave ne prenderebbe i permessi
     private static final Set<String> RESERVED_KEYS = Set.of("page", "chart", "workflow", "user", "apikey", "time",
-            "campaign", "module", "activity", "inbox", "payment_due", "accounting", "agent_log", "import", "stock");
+            "campaign", "module", "numbering", "activity", "inbox", "payment_due", "accounting", "agent_log", "import", "stock");
 
     private final ObjectTypeRepository objectTypeRepository;
     private final FieldDefRepository fieldDefRepository;
