@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { afterNextRender, ApplicationRef, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, signal } from '@angular/core';
+import { afterNextRender, ApplicationRef, Component, computed, DestroyRef, ElementRef, inject, Injector, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, EMPTY, map, Observable, of, startWith, Subject, switchMap } from 'rxjs';
@@ -118,11 +118,9 @@ export class Onboarding {
   );
 
   constructor() {
-    effect(() => writeDraft(this.draft()));
-
     const user = this.auth.user();
     if (user) {
-      this.draft.update((d) => draftFor(d, user.email));
+      this.patch(draftFor(this.draft(), user.email));
       this.loadStatus();
     } else {
       this.patch({ step: 1 });
@@ -147,6 +145,7 @@ export class Onboarding {
 
   protected patch(change: Partial<SetupDraft>): void {
     this.draft.update((d) => ({ ...d, ...change }));
+    writeDraft(this.draft());
   }
 
   protected patchCompany(change: Partial<CompanyDraft>): void {
