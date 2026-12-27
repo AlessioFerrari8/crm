@@ -1,6 +1,8 @@
 import { modulesIt } from '../it/modules';
 
 export const modulesEn: Record<keyof typeof modulesIt, string> = {
+  'route.noAccess': 'No access',
+  'access.none': 'You do not have access to this part of the program. The owner, or whoever manages users and roles, can give it to you.',
   'route.moduleOff': 'Page switched off',
   'settings.tab.modules': 'Modules',
   'modules.intro': 'Keep on only what you need. What you switch off disappears from the menu for everyone, but nothing is deleted.',

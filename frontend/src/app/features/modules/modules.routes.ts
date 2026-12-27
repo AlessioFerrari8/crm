@@ -32,6 +32,11 @@ const typeOff: CanMatchFn = (_, segments) => {
   );
 };
 
+// il ruolo non legge questo tipo: senza chiedere niente al server, che rifiuterebbe
+const unreadable: CanMatchFn = (_, segments) => inject(AuthService).isAuthenticated() && !inject(PermissionService).can(segments[1].path, 'read');
+
+const noAccess = () => import('./no-access').then((m) => m.NoAccess);
+
 // Gli stessi indirizzi delle pagine, da mettere prima di quelle: combaciano solo quando il modulo è spento
 export const moduleOffRoutes: Routes = [
   ...PAGES.map(({ path, module, name }) => ({
@@ -42,5 +47,7 @@ export const moduleOffRoutes: Routes = [
     loadComponent: page
   })),
   { path: 'o/:objectKey', title: 'route.moduleOff', canMatch: [typeOff], loadComponent: page },
-  { path: 'o/:objectKey/:id', title: 'route.moduleOff', canMatch: [typeOff], loadComponent: page }
+  { path: 'o/:objectKey/:id', title: 'route.moduleOff', canMatch: [typeOff], loadComponent: page },
+  { path: 'o/:objectKey', title: 'route.noAccess', canMatch: [unreadable], loadComponent: noAccess },
+  { path: 'o/:objectKey/:id', title: 'route.noAccess', canMatch: [unreadable], loadComponent: noAccess }
 ];

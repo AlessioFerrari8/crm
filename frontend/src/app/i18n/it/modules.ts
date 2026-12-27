@@ -1,4 +1,6 @@
 export const modulesIt = {
+  'route.noAccess': 'Accesso non consentito',
+  'access.none': 'Non hai accesso a questa parte del programma. Può dartelo il titolare, o chi gestisce utenti e ruoli.',
   'route.moduleOff': 'Pagina spenta',
   'settings.tab.modules': 'Moduli',
   'modules.intro': 'Tieni acceso solo quello che ti serve. Quello che spegni sparisce dal menu per tutti, ma niente viene cancellato.',
