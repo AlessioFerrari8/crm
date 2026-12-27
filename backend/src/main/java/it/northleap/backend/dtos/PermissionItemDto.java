@@ -2,6 +2,7 @@ package it.northleap.backend.dtos;
 
 import it.northleap.backend.entities.PermScope;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -12,6 +13,7 @@ import lombok.Setter;
 @NoArgsConstructor
 public class PermissionItemDto {
     @NotBlank
+    @Size(max = 100)
     private String resource;
 
     private boolean canRead;

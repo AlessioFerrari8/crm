@@ -3,6 +3,7 @@ package it.northleap.backend.services;
 import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.exceptions.ErrorCodes;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,6 +29,10 @@ public final class PasswordPolicy {
     }
 
     public static void assertValid(String password) {
+        // bcrypt legge 72 byte e l'encoder rifiuta il resto con un'eccezione: detto qui è un 400, là era un 500
+        if (password != null && password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new BadRequestException("Password troppo lunga: al massimo 72 caratteri, meno se contiene accenti o emoji");
+        }
         List<String> unmet = unmetRules(password);
         if (!unmet.isEmpty()) {
             throw new BadRequestException("Password troppo debole: manca " + String.join(", ", unmet),

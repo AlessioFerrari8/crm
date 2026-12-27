@@ -5,6 +5,9 @@ import it.northleap.backend.entities.FileObject;
 import it.northleap.backend.services.FileStorageService;
 import it.northleap.backend.services.PdfService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.FileSystemResource;
@@ -29,14 +32,14 @@ public class PortalController {
     private final PortalTokenService tokens;
     private final FileStorageService fileStorageService;
 
-    public record Login(String email, String password) { }
-    public record Accept(String token, String password) { }
+    public record Login(@Size(max = 254) String email, @Size(max = 200) String password) { }
+    public record Accept(@NotBlank @Size(max = 128) String token, @NotBlank @Size(max = 128) String password) { }
     public record NewTicket(String subject, String description) { }
     public record Message(String body) { }
-    public record ChangePassword(String currentPassword, String newPassword) { }
+    public record ChangePassword(@NotBlank @Size(max = 200) String currentPassword, @NotBlank @Size(max = 128) String newPassword) { }
 
     @PostMapping("/auth/login")
-    public ResponseEntity<Map<String, String>> login(@RequestBody Login body) {
+    public ResponseEntity<Map<String, String>> login(@Valid @RequestBody Login body) {
         PortalUser u = auth.login(body.email(), body.password());
         return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, tokens.cookie(tokens.issue(u)).toString())
                 .body(Map.of("email", u.getEmail()));
@@ -48,13 +51,13 @@ public class PortalController {
     }
 
     @PostMapping("/auth/accept-invite")
-    public ResponseEntity<Void> acceptInvite(@RequestBody Accept body) {
+    public ResponseEntity<Void> acceptInvite(@Valid @RequestBody Accept body) {
         auth.acceptInvite(body.token(), body.password());
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/auth/password")
-    public ResponseEntity<Void> password(HttpServletRequest req, @RequestBody ChangePassword body) {
+    public ResponseEntity<Void> password(HttpServletRequest req, @Valid @RequestBody ChangePassword body) {
         auth.changePassword(me(req), body.currentPassword(), body.newPassword());
         // la sessione corrente muore con le altre: si rientra con la password nuova
         return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, tokens.clear().toString()).build();
