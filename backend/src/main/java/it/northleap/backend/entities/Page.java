@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -54,6 +55,11 @@ public class Page {
 
     @Column(nullable = false)
     private boolean isGenerated = false;
+
+    // l'utente l'ha sistemata a mano: PageGeneratorService non la tocca più
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean customized = false;
 
     @OneToMany(mappedBy = "page", fetch = FetchType.LAZY)
     private List<Chart> charts = new ArrayList<>();

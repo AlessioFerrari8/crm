@@ -6,6 +6,7 @@ import it.northleap.backend.exceptions.RecordValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -250,5 +251,55 @@ class RecordValidatorTest {
     void deriveStatusReturnsNullWhenAbsent() {
         String status = validator.deriveStatus(List.of(), Map.of());
         assertNull(status);
+    }
+
+    @Test
+    void moneyIsReadHoweverItIsWritten() {
+        FieldDef f = field("amount", FieldType.CURRENCY);
+        Map<Object, String> cases = Map.ofEntries(
+                Map.entry("1.234,56", "1234.56"), Map.entry("1,234.56", "1234.56"), Map.entry("1234,5", "1234.50"),
+                Map.entry("1.234", "1234.00"), Map.entry("1.234.567", "1234567.00"), Map.entry("0.125", "0.13"),
+                Map.entry("€ 90", "90.00"), Map.entry("1 234,56 €", "1234.56"), Map.entry("-1.234,56", "-1234.56"),
+                Map.entry(1234.56, "1234.56"), Map.entry(0.1 + 0.2, "0.30"), Map.entry(1000, "1000.00"));
+
+        cases.forEach((written, expected) -> assertEquals(new BigDecimal(expected),
+                validator.validate(List.of(f), Map.of("amount", written)).get("amount"), String.valueOf(written)));
+    }
+
+    @Test
+    void whatIsNotAnAmountIsRefused() {
+        FieldDef f = field("amount", FieldType.CURRENCY);
+
+        for (Object wrong : List.of("01.02.2026", "1,2,3", "dieci", "12abc", "1e999999999", "€", Double.NaN,
+                "123456789012345678")) {
+            assertThrows(RecordValidationException.class,
+                    () -> validator.validate(List.of(f), Map.of("amount", wrong)), String.valueOf(wrong));
+        }
+    }
+
+    @Test
+    void moneyRespectsTheLimitsOfTheField() {
+        FieldDef f = field("amount", FieldType.CURRENCY);
+        f.setMin(0f);
+
+        assertThrows(RecordValidationException.class,
+                () -> validator.validate(List.of(f), Map.of("amount", "-0,01")));
+    }
+
+    // un peso di 1.234 kg non è una tonnellata
+    @Test
+    void outsideMoneyASingleDotIsAlwaysDecimal() {
+        FieldDef f = field("weight", FieldType.DECIMAL);
+
+        assertEquals(1.234, validator.validate(List.of(f), Map.of("weight", "1.234")).get("weight"));
+        assertEquals(1.5, validator.validate(List.of(f), Map.of("weight", "1,5")).get("weight"));
+    }
+
+    @Test
+    void personIsTitledWithTheFullName() {
+        List<FieldDef> fields = List.of(field("firstName", FieldType.TEXT), field("lastName", FieldType.TEXT));
+
+        assertEquals("Mario Rossi", validator.deriveTitle(fields, Map.of("firstName", "Mario", "lastName", "Rossi")));
+        assertEquals("Mario", validator.deriveTitle(fields, Map.of("firstName", "Mario", "lastName", "")));
     }
 }

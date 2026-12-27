@@ -58,6 +58,10 @@ public class Workflow {
     @Column(columnDefinition = "jsonb")
     private Map<String, Object> graph;
 
+    // chi è per i seeder, qualunque nome abbia preso. Null = creato dall'utente
+    @Column(length = 64)
+    private String seedKey;
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

@@ -22,6 +22,7 @@ public class InventorySeeder implements ApplicationRunner {
     // inject
     private final ObjectTypeRepository objectTypeRepository;
     private final RecordRepository recordRepository;
+    private final SeedLedger ledger;
 
     private record Row(String title, Map<String, Object> data) {};
 
@@ -53,22 +54,19 @@ public class InventorySeeder implements ApplicationRunner {
         seed("payment_method", PAYMENT_METHODS);
     }
 
-    // idempotente sul titolo: se c'è già non lo tocca, così un
-    // riavvio non duplica le aliquote e non sovrascrive quelle mdoificate
+    // ogni riga si crea una volta sola: un'aliquota rinominata o cancellata dall'utente non torna al riavvio
     private void seed(String objKey, List<Row> rows) {
         ObjectType obj = objectTypeRepository.findByKey(objKey).orElse(null);
         if (obj == null) return;
 
         for (Row r : rows) {
-            boolean exists = recordRepository
-                    .existsByObjectTypeIdAndTitleAndIsDeletedFalse(obj.getId(), r.title());
-            if (exists) continue;
-
-            Record record = new Record();
-            record.setObjectType(obj);
-            record.setTitle(r.title());
-            record.setData(new LinkedHashMap<>(r.data()));
-            recordRepository.save(record);
+            ledger.once(SeedLedger.record(objKey, r.title()), () -> {
+                Record record = new Record();
+                record.setObjectType(obj);
+                record.setTitle(r.title());
+                record.setData(new LinkedHashMap<>(r.data()));
+                recordRepository.save(record);
+            });
         }
     }
 

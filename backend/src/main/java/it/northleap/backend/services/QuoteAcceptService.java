@@ -1,12 +1,15 @@
 package it.northleap.backend.services;
 
+import it.northleap.backend.entities.PermScope;
 import it.northleap.backend.entities.Record;
 import it.northleap.backend.events.RecordUpdatedEvent;
 import it.northleap.backend.exceptions.BadRequestException;
 import it.northleap.backend.exceptions.NotFoundException;
+import it.northleap.backend.exceptions.RbacDeniedException;
 import it.northleap.backend.repositories.DocumentLineRepository;
 import it.northleap.backend.repositories.RecordRepository;
 import it.northleap.backend.security.Actor;
+import it.northleap.backend.security.PermAction;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
@@ -33,6 +36,8 @@ public class QuoteAcceptService {
     private final DocumentLineRepository documentLineRepository;
     private final DocumentTotalService documentTotalService;
     private final PdfService pdfService;
+    private final DocumentLockGuard documentLockGuard;
+    private final RbacService rbacService;
     private final AuditService auditService;
     private final ApplicationEventPublisher events;
 
@@ -42,19 +47,34 @@ public class QuoteAcceptService {
     @Value("${app.frontend.base-url}")
     private String frontendBaseUrl;
 
+    // quello che nasce mandando il preventivo e con la risposta del cliente: appartiene a questa versione e a nessun'altra
+    static boolean belongsToAcceptance(String fieldKey) {
+        return fieldKey.equals("sentAt") || fieldKey.startsWith("accept");
+    }
+
+    // mandare un preventivo o rifarlo lo cambia: serve la scrittura, e con scope OWN dev'essere il proprio
+    static void assertWritable(RbacService rbacService, Actor actor, Record quote) {
+        RbacService.Resolution resolution = rbacService.resolve(actor.roleIds(), "quote", PermAction.WRITE);
+        if (!resolution.allowed()) throw new RbacDeniedException("Permesso negato: WRITE su quote");
+        if (resolution.scope() == PermScope.OWN && !actor.id().equals(quote.getOwnerId())) {
+            throw new RbacDeniedException("Puoi modificare solo i tuoi record");
+        }
+    }
+
     public record PublicQuote(String number, String customer, String total, String validUntil, boolean accepted) { }
 
     // lato interno: genera (o rigenera, revocando il vecchio) il link da mandare al cliente
     @Transactional
     public String createLink(Actor actor, UUID quoteId) {
         Record quote = recordsService.findOne(actor, "quote", quoteId).record();
-        if (quote.getData().get("acceptedAt") != null) throw new BadRequestException("Preventivo già accettato");
+        assertWritable(rbacService, actor, quote);
+        documentLockGuard.assertEditable("quote", quoteId);
         String token = CampaignService.randomToken();
         Map<String, Object> data = new LinkedHashMap<>(quote.getData());
         data.put("acceptToken", token);
         data.put("sentAt", Instant.now().toString());
         quote.setData(data);
-        if (quote.getStatus() == null || "draft".equals(quote.getStatus())) quote.setStatus("sent");
+        if (quote.getStatus() == null || "draft".equals(quote.getStatus())) RecordStatus.write(quote, "sent");
         auditService.log(actor, "quote.link", "quote", quoteId.toString(), null, null);
         return frontendBaseUrl + "/q/" + quoteId + "?t=" + token + "&s=" + sign(quoteId, token);
     }
@@ -84,6 +104,10 @@ public class QuoteAcceptService {
     @Transactional
     public void accept(Record q, String note, String ip) {
         if (q.getData().get("acceptedAt") != null) return; // doppio click: idempotente, non un errore
+        // il link vecchio resta nella posta del cliente: non deve accettare un'offerta già sostituita
+        if (DocumentLockGuard.SUPERSEDED.equals(q.getStatus())) {
+            throw new BadRequestException("Questo preventivo è stato sostituito da una versione più recente", "QUOTE_SUPERSEDED");
+        }
         Object valid = q.getData().get("validUntil");
         if (valid != null && java.time.LocalDate.parse(valid.toString().substring(0, 10)).isBefore(java.time.LocalDate.now())) {
             throw new BadRequestException("Il preventivo è scaduto: chiedi un'offerta aggiornata");
@@ -96,7 +120,7 @@ public class QuoteAcceptService {
         if (note != null && !note.isBlank()) data.put("acceptNote", note.strip().substring(0, Math.min(note.strip().length(), 1000)));
         data.remove("acceptToken"); // il link ha fatto il suo lavoro
         q.setData(data);
-        q.setStatus("accepted");
+        RecordStatus.write(q, "accepted");
         recordRepository.save(q);
         // lo stesso evento di RecordsService.update: è quello che fa scattare i workflow su field.changed
         events.publishEvent(new RecordUpdatedEvent("quote", q, before, beforeStatus));

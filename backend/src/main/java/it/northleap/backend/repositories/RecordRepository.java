@@ -60,9 +60,6 @@ public interface RecordRepository extends JpaRepository<Record, UUID> {
     List<Record> findTop50ByObjectType_IdAndIsDeletedTrueOrderByUpdatedAtDesc(UUID objectTypeId);
     List<Record> findTop50ByObjectType_IdAndOwnerIdAndIsDeletedTrueOrderByUpdatedAtDesc(UUID objectTypeId, UUID ownerId);
 
-    // per invetorySeeder
-    boolean existsByObjectTypeIdAndTitleAndIsDeletedFalse(UUID objectTypeId, String title);
-
     // coppie di record dello stesso tipo, con titoli simili. similarity() è di
     // pg_trgm; 0.6 è una soglia prudente (0.3 troppo, 0.8 quasi niente)
     // r1.id < r2.id evita di restituire la stessa coppia due volte a specchio
@@ -104,11 +101,11 @@ public interface RecordRepository extends JpaRepository<Record, UUID> {
     // revisioni DIRETTE di un preventivo: la regex chiude su [0-9]+$ apposta, un LIKE
     // 'prefix%' conterebbe anche le revisioni annidate (2025-13_2_2 inizia per "2025-13_")
     // e il progressivo salterebbe
+    // anche quelle nel cestino: senza, cancellarne una farebbe ripetere il numero alla successiva
     @Query(value = """
               select count(*) from record
               where object_type_id = :objectTypeId
                 and data->>'number' ~ concat('^', :prefix, '[0-9]+$')
-                and is_deleted = false
               """, nativeQuery = true)
     long countRevisionsOf(@Param("objectTypeId") UUID objectTypeId,
                           @Param("prefix") String prefix);

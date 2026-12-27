@@ -52,6 +52,7 @@ public class PageService {
         Page page = pageOrThrow(key);
         if (dto.getLabel() != null) page.setLabel(dto.getLabel());
         if (dto.getLayout() != null) page.setLayout(dto.getLayout());
+        page.setCustomized(true);
         pageRepository.save(page);
         return page;
     }
