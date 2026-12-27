@@ -41,6 +41,10 @@ public class RoleGuard {
         return level(actor) > 0;
     }
 
+    public boolean isOwner(Actor actor) {
+        return level(actor) == LEVELS.get(OWNER);
+    }
+
     // una chiave API finita in mani sbagliate non deve potersi creare un utente o un'altra chiave
     public void assertPerson(Actor actor) {
         if (actor == null || actor.type() != ActorType.USER) {
