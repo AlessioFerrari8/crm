@@ -11,18 +11,7 @@
           @if (rec.status) {
             <span class="badge badge-neutral rounded-sm">{{ rec.status }}</span>
           }
-          @if (users(); as us) {
-            <label class="flex items-center gap-1.5 text-xs text-base-content/60">
-              {{ i18n.t('detail.owner') }}
-              <select class="select select-xs rounded-sm" [value]="rec.ownerId ?? ''"
-                      (change)="setOwner($any($event.target).value)">
-                <option value="" disabled>—</option>
-                @for (u of us; track u.id) {
-                  <option [value]="u.id">{{ u.name || u.email }}</option>
-                }
-              </select>
-            </label>
-          }
+          <ui-user-picker [label]="i18n.t('detail.owner')" [value]="rec.ownerId" [disabled]="!ctx.canWrite()" (valueChange)="setOwner($event)" />
         </div>
       </div>
       <div class="flex flex-wrap gap-2">

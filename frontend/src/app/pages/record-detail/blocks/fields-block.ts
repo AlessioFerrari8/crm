@@ -1,12 +1,13 @@
 import { Component, computed, input } from '@angular/core';
 
-import { FieldCell, fieldCell } from '../../../core/field-format';
+import { UiFieldValue } from '../../../components/ui/field-value';
 import { labelOf } from '../../../core/label';
 import { RecordContext } from '../../../core/record-context';
 import { FieldDef } from '../../../models/object-type';
 
 @Component({
   selector: 'app-fields-block',
+  imports: [UiFieldValue],
   templateUrl: './fields-block.html',
   host: { class: 'block' }
 })
@@ -18,10 +19,8 @@ export class FieldsBlock {
     (this.ctx().type()?.fields ?? []).filter((f) => !f.hidden).sort((a, b) => a.sortOrder - b.sortOrder)
   );
 
-  // cella type-aware (badge colorati, link, testo formattato) - formatter condiviso con la record-list
-  protected cell(field: FieldDef): FieldCell {
+  protected valueOf(field: FieldDef): unknown {
     const rec = this.ctx().record();
-    if (!rec) return { kind: 'text', text: '—' };
-    return fieldCell(field, field.key === 'status' ? rec.status : rec.data[field.key]);
+    return field.key === 'status' ? rec?.status : rec?.data[field.key];
   }
 }

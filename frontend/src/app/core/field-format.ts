@@ -111,9 +111,14 @@ export function previewFormat(pref: UserPreference, n: number): string {
   return withSymbol(formatNumber(n, pref.currencyDecimals, pref), pref);
 }
 
+// un numero come lo scriverebbe l'utente, senza simbolo di valuta
+export function formatAmount(n: number, decimals: number = currentPref.currencyDecimals): string {
+  return formatNumber(n, decimals);
+}
+
 // simbolo dalla valuta preferita, ricavato da Intl invece che da una tabella
 // nostra: "EUR" -> "€", "USD" -> "$"; funziona per qualsiasi codice ISO
-function currencySymbol(pref: UserPreference = currentPref): string {
+export function currencySymbol(pref: UserPreference = currentPref): string {
   const parts = new Intl.NumberFormat(currentLocale(), {
     style: 'currency',
     currency: pref.currency,

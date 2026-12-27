@@ -4,6 +4,7 @@ export const commonEn = {
   'common.delete': 'Delete',
   'common.edit': 'Edit',
   'common.create': 'Create',
+  'common.more': 'More',
   'common.close': 'Close',
   'common.add': 'Add',
   'common.confirm': 'Confirm',
@@ -100,6 +101,8 @@ export const commonEn = {
   'form.selectEmpty': '—',
   'form.invalidValue': 'Invalid value',
   'form.submitDefault': 'Save',
+
+  'money.invalid': 'Enter an amount, for example {example}',
 
   'relation.removeAria': 'Remove',
   'relation.searchPlaceholder': 'Search…',

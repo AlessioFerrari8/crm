@@ -1,20 +1,20 @@
 import { Component, computed, DestroyRef, effect, inject, Injector, runInInjectionContext, signal, WritableSignal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, finalize, of } from 'rxjs';
+import { finalize } from 'rxjs';
 
 import { Drawer } from '../../components/drawer/drawer';
 import { DynamicForm } from '../../components/dynamic-form/dynamic-form';
 import { TagPicker } from '../../components/tag-picker/tag-picker';
 import { ButtonVariant, UiButton } from '../../components/ui/button';
 import { UiSpinner } from '../../components/ui/spinner';
+import { UiUserPicker } from '../../components/ui/user-picker';
 import { pageTitle } from '../../core/brand';
 import { labelOf, pluralOf } from '../../core/label';
 import { RECORD_ACTIONS, RecordAction } from '../../core/record-actions';
 import { RECORD_BLOCKS } from '../../core/record-blocks';
 import { RecordContext } from '../../core/record-context';
-import { AdminService } from '../../services/admin.service';
 import { I18nService } from '../../services/i18n';
 import { ToastService } from '../../services/toast.service';
 import { RecordBlockOutlet } from './record-block-outlet';
@@ -24,7 +24,7 @@ import { RecordBlockOutlet } from './record-block-outlet';
 @Component({
   selector: 'app-record-detail',
   standalone: true,
-  imports: [RouterLink, Drawer, DynamicForm, UiButton, UiSpinner, TagPicker, RecordBlockOutlet],
+  imports: [RouterLink, Drawer, DynamicForm, UiButton, UiSpinner, UiUserPicker, TagPicker, RecordBlockOutlet],
   providers: [RecordContext],
   templateUrl: './record-detail.html'
 })
@@ -50,12 +50,6 @@ export class RecordDetail {
 
   protected readonly actions = computed(() => RECORD_ACTIONS.filter((a) => a.when(this.ctx)));
   protected readonly blocks = computed(() => RECORD_BLOCKS.filter((b) => b.when(this.ctx)).sort((a, b) => a.order - b.order));
-
-  // lista utenti per la riassegnazione: richiede il permesso RBAC "user" READ; senza, la select
-  // non compare (il backend comunque ignora ownerId arbitrari sotto scope OWN)
-  protected readonly users = toSignal(inject(AdminService).listUsers().pipe(catchError(() => of(null))), {
-    initialValue: null
-  });
 
   constructor() {
     const title = inject(Title);
@@ -94,7 +88,8 @@ export class RecordDetail {
       });
   }
 
-  protected setOwner(userId: string): void {
+  // il backend comunque ignora ownerId arbitrari sotto scope OWN
+  protected setOwner(userId: string | null): void {
     if (!userId) return;
     this.ctx.patch({}, { ownerId: userId }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }

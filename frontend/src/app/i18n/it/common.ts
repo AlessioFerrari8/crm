@@ -4,6 +4,7 @@ export const commonIt = {
   'common.delete': 'Elimina',
   'common.edit': 'Modifica',
   'common.create': 'Crea',
+  'common.more': 'Altro',
   'common.close': 'Chiudi',
   'common.add': 'Aggiungi',
   'common.confirm': 'Conferma',
@@ -100,6 +101,8 @@ export const commonIt = {
   'form.selectEmpty': '—',
   'form.invalidValue': 'Valore non valido',
   'form.submitDefault': 'Salva',
+
+  'money.invalid': 'Scrivi un importo, per esempio {example}',
 
   'relation.removeAria': 'Rimuovi',
   'relation.searchPlaceholder': 'Cerca…',
