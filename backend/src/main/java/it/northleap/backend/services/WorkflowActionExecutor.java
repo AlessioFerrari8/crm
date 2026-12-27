@@ -1,5 +1,6 @@
 package it.northleap.backend.services;
 
+import it.northleap.backend.entities.FieldDef;
 import it.northleap.backend.entities.ObjectType;
 import it.northleap.backend.entities.Record;
 import it.northleap.backend.entities.RecordLink;
@@ -17,6 +18,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -81,13 +83,11 @@ public class WorkflowActionExecutor {
         }
         Map<String, Object> set = (Map<String, Object>) action.getOrDefault("set", Map.of());
         Map<String, Object> data = new LinkedHashMap<>(record.getData() != null ? record.getData() : Map.of());
-        // nota fedeltà: se `set` contiene "status", finisce sia nella colonna status SIA dentro
-        // data (replica esatta del comportamento originale, non corretto qui)
         data.putAll(set);
         record.setData(data);
-        if (set.get("status") != null) {
-            record.setStatus(String.valueOf(set.get("status")));
-        }
+        // un workflow a orario passa un record letto fuori da questa transazione: i campi del suo tipo non si possono più leggere
+        objectTypeRepository.findById(record.getObjectType().getId()).ifPresent(record::setObjectType);
+        writeStatus(record, set);
         recordRepository.save(record);
         return Map.of("updated", record.getId());
     }
@@ -106,10 +106,22 @@ public class WorkflowActionExecutor {
         Record created = new Record();
         created.setObjectType(obj);
         created.setTitle(recordValidator.deriveTitle(obj.getFields(), data));
-        created.setStatus(recordValidator.deriveStatus(obj.getFields(), data));
         created.setData(data);
+        writeStatus(created, data);
         recordRepository.save(created);
         return Map.of("created", created.getId());
+    }
+
+    // "status" nell'azione vale per il campo di stato del tipo, che può avere un'altra chiave (stage, nelle opportunità).
+    // Se il tipo ha anche un campo "status" suo, ognuno resta quello che è
+    private static void writeStatus(Record record, Map<String, Object> written) {
+        List<FieldDef> fields = record.getObjectType().getFields();
+        String key = RecordStatus.field(fields).map(FieldDef::getKey).orElse("status");
+        boolean alias = fields.stream().noneMatch(f -> "status".equals(f.getKey()));
+        Object status = written.get(alias && !written.containsKey(key) ? "status" : key);
+        if (status == null) return;
+        if (alias && !"status".equals(key)) record.getData().remove("status");
+        RecordStatus.write(record, String.valueOf(status));
     }
 
     private Map<String, Object> createLink(Map<String, Object> action, Record record) {
@@ -169,8 +181,8 @@ public class WorkflowActionExecutor {
         Record created = new Record();
         created.setObjectType(obj);
         created.setTitle(title);
-        created.setStatus(status);
         created.setData(data);
+        if (status != null) RecordStatus.write(created, status);
         recordRepository.save(created);
         return Map.of("created", created.getId());
     }

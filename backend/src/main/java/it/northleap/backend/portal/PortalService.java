@@ -85,7 +85,7 @@ public class PortalService {
         r.setObjectType(type);
         r.setData(data);
         r.setTitle(recordValidator.deriveTitle(type.getFields(), data));
-        r.setStatus("open");
+        RecordStatus.write(r, "open");
         recordRepository.save(r);
         auditService.log(actor(p), "portal.ticket", "ticket", r.getId().toString(), null, ip);
         events.publishEvent(new RecordCreatedEvent("ticket", r));
@@ -104,7 +104,7 @@ public class PortalService {
         n.setCustomerVisible(true);
         noteRepository.save(n);
         // il cliente ha risposto: un ticket in attesa o risolto torna aperto
-        if (List.of("pending", "resolved").contains(t.getStatus())) t.setStatus("open");
+        if (List.of("pending", "resolved").contains(t.getStatus())) RecordStatus.write(t, "open");
         return new MessageView(n.getAuthorName(), n.getBody(), n.getCreatedAt(), true);
     }
 

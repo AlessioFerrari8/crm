@@ -108,6 +108,19 @@ class PortalVisibilityTest extends AbstractAuthzTest {
     }
 
     @Test
+    void aReplyReopensTheTicketInTheColumnAndInItsData() throws Exception {
+        ticket.setStatus("resolved");
+        ticket.getData().put("status", "resolved");
+        records.save(ticket);
+
+        mvc.perform(post("/api/portal/tickets/{id}/messages", ticket.getId()).with(asCustomer())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"body\":\"ancora rotto\"}")).andExpect(status().isOk());
+
+        assertEquals("open", reload(ticket).getStatus());
+        assertEquals("open", reload(ticket).getData().get("status"));
+    }
+
+    @Test
     void aTicketOpenedFromThePortalShowsItsText() throws Exception {
         String id = JsonPath.read(mvc.perform(post("/api/portal/tickets").with(asCustomer()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"subject\":\"Nuovo\",\"description\":\"non si accende\"}")).andExpect(status().isOk())

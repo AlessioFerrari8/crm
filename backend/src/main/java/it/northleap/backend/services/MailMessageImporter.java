@@ -228,7 +228,7 @@ public class MailMessageImporter {
         note.setBody(text.length() > 4000 ? text.substring(0, 3990) + "\n[...]" : text );
         notesService.createFromMail(actor, ticket, from, note);
         if ("closed".equals(ticket.getStatus())) {
-            ticket.setStatus("open");
+            RecordStatus.write(ticket, "open");
             recordRepository.save(ticket);
         }
     }

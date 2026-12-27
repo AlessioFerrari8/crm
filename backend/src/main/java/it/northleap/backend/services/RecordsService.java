@@ -170,7 +170,11 @@ public class RecordsService {
         Map<String, Object> before = existing.getData();
         String beforeStatus = existing.getStatus();
         existing.setTitle(dto.getTitle() != null ? dto.getTitle() : recordValidator.deriveTitle(obj.getFields(), data));
-        existing.setStatus(dto.getStatus() != null ? dto.getStatus() : recordValidator.deriveStatus(obj.getFields(), data));
+        // la colonna segue data anche quando lo stato arriva nel body. Resta quella che era solo se il tipo non ha un campo di
+        // stato, o se viene rimandato indietro uno stato che data non conosce
+        String derived = recordValidator.deriveStatus(obj.getFields(), data);
+        boolean columnOnly = RecordStatus.field(obj.getFields()).isEmpty() || Objects.equals(dto.getStatus(), beforeStatus);
+        existing.setStatus(derived == null && columnOnly ? dto.getStatus() : derived);
         existing.setOwnerId(resolveOwnerId(actor, scope, dto.getOwnerId(), existing.getOwnerId()));
         existing.setData(data);
         recordRepository.save(existing);
@@ -371,14 +375,12 @@ public class RecordsService {
     // sola lettura. Prima finiva nella colonna così com'era, anche con un valore che il tipo non prevede
     private static void applyStatus(ObjectType obj, String requested, String current, Map<String, Object> data) {
         if (requested == null) return;
-        obj.getFields().stream().filter(f -> f.getType() == FieldType.STATUS).findFirst()
-                .or(() -> obj.getFields().stream().filter(f -> "status".equals(f.getKey())).findFirst())
-                .ifPresent(f -> {
-                    boolean known = f.getOptions() == null || f.getOptions().isEmpty()
-                            || f.getOptions().stream().anyMatch(o -> requested.equals(String.valueOf(o.get("value"))));
-                    // rimandare indietro lo stato che il record ha già non è un errore, anche se il tipo non lo prevede più
-                    if (known || !requested.equals(current)) data.put(f.getKey(), requested);
-                });
+        RecordStatus.field(obj.getFields()).ifPresent(f -> {
+            boolean known = f.getOptions() == null || f.getOptions().isEmpty()
+                    || f.getOptions().stream().anyMatch(o -> requested.equals(String.valueOf(o.get("value"))));
+            // rimandare indietro lo stato che il record ha già non è un errore, anche se il tipo non lo prevede più
+            if (known || !requested.equals(current)) data.put(f.getKey(), requested);
+        });
     }
 
     private ObjectType objectOrThrow(String key) {

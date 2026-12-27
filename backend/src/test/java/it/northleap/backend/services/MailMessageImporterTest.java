@@ -2,6 +2,8 @@ package it.northleap.backend.services;
 
 import it.northleap.backend.dtos.CreateNoteDto;
 import it.northleap.backend.dtos.UpsertRecordDto;
+import it.northleap.backend.entities.FieldDef;
+import it.northleap.backend.entities.FieldType;
 import it.northleap.backend.entities.MailboxConfig;
 import it.northleap.backend.entities.ObjectType;
 import it.northleap.backend.entities.Record;
@@ -154,5 +156,23 @@ class MailMessageImporterTest {
 
         assertThat(createdData()).containsEntry("subject", "Re: Aiuto");
         verify(notesService, never()).create(any(), any(), any(CreateNoteDto.class));
+    }
+
+    @Test
+    void una_risposta_riapre_il_ticket_chiuso_anche_nella_scheda() throws Exception {
+        FieldDef status = new FieldDef();
+        status.setKey("status");
+        status.setType(FieldType.STATUS);
+        ticketType.getFields().add(status);
+        Record ticket = record(UUID.randomUUID(), Map.of("threadKey", "1a2b3c4d", "status", "closed"));
+        ticket.setObjectType(ticketType);
+        ticket.setStatus("closed");
+        when(recordQueryService.findIdByFieldValue(ticketType.getId(), "threadKey", "1a2b3c4d")).thenReturn(Optional.of(ticket.getId()));
+        when(recordRepository.findById(ticket.getId())).thenReturn(Optional.of(ticket));
+
+        importer.importMessage(box, message("Re: Aiuto [#NL-1a2b3c4d]", "ancora rotto"));
+
+        assertThat(ticket.getStatus()).isEqualTo("open");
+        assertThat(ticket.getData()).containsEntry("status", "open");
     }
 }
