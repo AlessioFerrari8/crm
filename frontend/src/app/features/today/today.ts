@@ -17,6 +17,8 @@ import { TodayItem, TodayResponse } from './today.models';
 import { TodayService } from './today.service';
 
 const HIDDEN_STEPS = 'today.firstStepsHidden';
+// si nascondono uno per uno, e lo ricorda il server
+const SETUP_STEPS = ['setup', 'simplify'];
 
 @Component({
   selector: 'app-today',
@@ -33,7 +35,7 @@ export class Today {
 
   protected readonly data = signal<TodayResponse | null>(null);
   protected readonly failed = signal(false);
-  protected readonly stepsHidden = signal(localStorage.getItem(HIDDEN_STEPS) === 'true');
+  private readonly stepsHidden = signal(localStorage.getItem(HIDDEN_STEPS) === 'true');
   protected readonly money = formatCurrency;
   protected readonly listLink = todayListLink;
 
@@ -43,6 +45,9 @@ export class Today {
   protected readonly creatable = computed(() =>
     ['contact', 'quote', 'task'].filter((key) => this.data()?.canCreate.includes(key))
   );
+
+  protected readonly steps = computed(() => (this.data()?.firstSteps ?? []).filter((s) => !this.stepsHidden() || this.isSetup(s.key)));
+  protected readonly canHideSteps = computed(() => this.steps().some((s) => !this.isSetup(s.key)));
 
   protected readonly greeting = computed(() => {
     const name = this.data()?.greetingName;
@@ -90,6 +95,17 @@ export class Today {
 
   protected stepLabel(key: string): string {
     return this.i18n.t(`today.step.${key}` as TranslationKey);
+  }
+
+  protected isSetup(key: string): boolean {
+    return SETUP_STEPS.includes(key);
+  }
+
+  protected hideStep(key: string): void {
+    this.api
+      .hideStep(key)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.data.update((data) => data && { ...data, firstSteps: (data.firstSteps ?? []).filter((s) => s.key !== key) }));
   }
 
   protected hideSteps(): void {
