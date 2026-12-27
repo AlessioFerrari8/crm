@@ -30,6 +30,9 @@ import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
 @ExtendWith(MockitoExtension.class)
@@ -52,6 +55,7 @@ class MailScannerServiceTest {
         Folder folder = mock(Folder.class, withSettings().extraInterfaces(UIDFolder.class).strictness(org.mockito.quality.Strictness.LENIENT));
         UIDFolder uids = (UIDFolder) folder;
         Store store = mock(Store.class);
+        lenient().when(repository.savePosition(any(), any())).thenReturn(1);
         lenient().when(connector.open(any(), any())).thenReturn(store);
         lenient().when(store.getFolder(anyString())).thenReturn(folder);
         lenient().when(folder.getMessageCount()).thenAnswer(i -> onServer.size());
@@ -201,5 +205,26 @@ class MailScannerServiceTest {
 
         assertThat(imported).containsExactly(11L, 13L);
         assertThat(box.getLastUid()).isEqualTo(13);
+    }
+
+    // riavvio a metà di un arretrato: la posizione scritta solo a fine giro rifaceva un ticket per ogni messaggio
+    @Test
+    void la_posizione_si_salva_a_ogni_messaggio() throws MessagingException {
+        MailboxConfig box = box(10, 7L);
+        arrive(11, 12, 13);
+
+        service.scan(box);
+
+        verify(repository, times(3)).savePosition(same(box), any());
+    }
+
+    @Test
+    void se_la_casella_cambia_utente_durante_il_giro_ci_si_ferma() throws MessagingException {
+        when(repository.savePosition(any(), any())).thenReturn(0);
+        arrive(11, 12);
+
+        service.scan(box(10, 7L));
+
+        assertThat(imported).containsExactly(11L);
     }
 }

@@ -13,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.Set;
 import java.util.UUID;
@@ -59,7 +60,9 @@ public class FileStorageService {
         return store(file, actorId, recordId, false);
     }
 
-    @Transactional
+    // un file rifiutato non tocca il database: chi lo stava aggiungendo a qualcosa (una mail al suo ticket) può proseguire,
+    // mentre con la regola predefinita la sua transazione sarebbe già segnata da annullare
+    @Transactional(noRollbackFor = {BadRequestException.class, UncheckedIOException.class, InvalidPathException.class})
     public FileObject store(MultipartFile file, UUID actorId, UUID recordId, boolean customerVisible) {
         String extension = extensionOf(file.getOriginalFilename());
         if (BLOCKED_EXTENSIONS.contains(extension.toLowerCase())) {
