@@ -17,16 +17,19 @@ public class EmailService {
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
 
     private final List<MailTransport> transports;
+    private final OutboundGate outboundGate;
 
     @Value("${app.mail.provider:}")
     private String provider;
 
-    public EmailService(List<MailTransport> transports) {
+    public EmailService(List<MailTransport> transports, OutboundGate outboundGate) {
         this.transports = transports;
+        this.outboundGate = outboundGate;
     }
 
     private MailTransport transport() {
-        if (provider == null || provider.isBlank()) return null;
+        // con gli invii sospesi vale come posta non configurata: chi chiama sa già cosa fare
+        if (provider == null || provider.isBlank() || !outboundGate.open()) return null;
 
         return transports.stream()
                 .filter(t -> t.name().equalsIgnoreCase(provider))

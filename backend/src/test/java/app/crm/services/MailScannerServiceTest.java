@@ -50,10 +50,13 @@ class MailScannerServiceTest {
     private final List<Long> imported = new ArrayList<>();
     @Mock private StartupGate startupGate;
     private MailScannerService service;
+    private boolean gateOpen = true;
+    // il thread della posta: i lavori partono quando lo dice il test
+    private final List<Runnable> waiting = new ArrayList<>();
 
     @BeforeEach
     void setUp() throws Exception {
-        service = new MailScannerService(repository, importer, connector, startupGate);
+        service = new MailScannerService(repository, importer, connector, startupGate, () -> gateOpen, waiting::add);
         lenient().when(startupGate.isReady()).thenReturn(true);
         Folder folder = mock(Folder.class, withSettings().extraInterfaces(UIDFolder.class).strictness(org.mockito.quality.Strictness.LENIENT));
         UIDFolder uids = (UIDFolder) folder;
@@ -229,5 +232,29 @@ class MailScannerServiceTest {
         service.scan(box(10, 7L));
 
         assertThat(imported).containsExactly(11L);
+    }
+
+    @Test
+    void aMailboxAlreadyWaitingIsNotQueuedAgain() {
+        MailboxConfig box = box(5, 7L);
+        box.setId(java.util.UUID.randomUUID());
+        when(repository.findByActiveTrue()).thenReturn(List.of(box));
+
+        service.scanAll();
+        service.scanAll();
+        assertThat(waiting).hasSize(1);
+        // chi mette in coda non legge niente: un server lento non ferma gli altri lavori
+        verify(repository, org.mockito.Mockito.never()).tryLock(any(), any(), any());
+
+        waiting.removeFirst().run();
+        service.scanAll();
+        assertThat(waiting).hasSize(1);
+    }
+
+    @Test
+    void nothingIsReadWhileOutgoingCommunicationIsPaused() {
+        gateOpen = false;
+        service.scanAll();
+        assertThat(waiting).isEmpty();
     }
 }

@@ -3,6 +3,7 @@ package app.crm.services;
 import app.crm.dtos.MailboxDto;
 import app.crm.dtos.UpsertMailboxDto;
 import app.crm.entities.MailboxConfig;
+import app.crm.exceptions.ApiException;
 import app.crm.exceptions.BadRequestException;
 import app.crm.exceptions.NotFoundException;
 import app.crm.repositories.MailboxConfigRepository;
@@ -10,6 +11,7 @@ import jakarta.mail.Folder;
 import jakarta.mail.Store;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +28,7 @@ public class MailboxService {
     private final MailboxConfigRepository mailboxConfigRepository;
     private final SecretCipher secretCipher;
     private final MailScannerService mailScannerService;
+    private final OutboundGate outboundGate;
     private final ImapConnector imapConnector;
 
     public List<MailboxDto> list() {
@@ -83,6 +86,7 @@ public class MailboxService {
     // che fallisce segnerebbe rollback-only tutta la scansione
     public void scanNow(UUID id) {
         find(id); // 404 se non esiste, prima di confonderlo con "già in corso"
+        if (!outboundGate.open()) throw new ApiException(HttpStatus.BAD_REQUEST, "OUTBOUND_CLOSED");
         MailboxConfig m = mailScannerService.acquire(id).orElseThrow(() ->
                 new BadRequestException("Scansione già in corso su questa casella, riprova fra poco"));
         try {

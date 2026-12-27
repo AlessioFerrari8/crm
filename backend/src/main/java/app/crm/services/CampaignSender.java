@@ -24,6 +24,7 @@ public class CampaignSender {
     private final CampaignRecipientRepository recipientRepository;
     private final CampaignDelivery delivery;
     private final StartupGate startupGate;
+    private final OutboundGate outboundGate;
 
     // il tetto al minuto è la reputazione del dominio: 2000 email in un secondo da un dominio nuovo sono considerate spam
     @Value("${app.campaign.batch-per-minute:60}")
@@ -31,7 +32,8 @@ public class CampaignSender {
 
     @Scheduled(fixedDelayString = "${app.campaign.delay-ms:60000}")
     public void tick() {
-        if (!startupGate.isReady()) return;
+        // con gli invii sospesi la coda aspetta: provarci segnerebbe ogni destinatario come fallito
+        if (!startupGate.isReady() || !outboundGate.open()) return;
         int budget = batch;
         for (Campaign c : campaignRepository.findByStatus(CampaignStatus.SENDING)) {
             if (budget <= 0) return;

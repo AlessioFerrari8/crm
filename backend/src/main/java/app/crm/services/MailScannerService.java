@@ -12,13 +12,17 @@ import jakarta.mail.StoreClosedException;
 import jakarta.mail.UIDFolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.task.TaskExecutor;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @RequiredArgsConstructor
@@ -28,36 +32,55 @@ public class MailScannerService {
     private final MailMessageImporter mailMessageImporter;
     private final ImapConnector imapConnector;
     private final StartupGate startupGate;
+    private final OutboundGate outboundGate;
+    private final TaskExecutor mailTaskExecutor;
+
+    // le caselle in coda o in lettura: con un server lento i giri si accumulerebbero uno dietro l'altro
+    private final Set<UUID> queued = ConcurrentHashMap.newKeySet();
 
     // il lock dura 5 minuti: più del giro più lungo plausibile, ma sempre meno dell'intervallo tra
     // due giri consecutivi bloccati
     private static final Duration LOCK = Duration.ofMinutes(5);
 
-    // fixedDelay conta dalla fine del giro precendente: infatti se una scansione dura tre minuti, la
-    // successiva non parte comunque. Con un cron però partirebbe
+    // qui si mettono solo in coda: le legge mailTaskExecutor
     // @EnableScheduling è già attivo (lo usa WorkflowScheduler)
     @Scheduled(fixedDelayString = "${app.mailscanner.delay-ms:120000}")
     public void scanAll() {
-        if (!startupGate.isReady()) return;
+        if (!startupGate.isReady() || !outboundGate.open()) return;
         for (MailboxConfig listed : mailboxConfigRepository.findByActiveTrue()) {
-            Optional<MailboxConfig> locked = acquire(listed.getId());
-            if (locked.isEmpty()) continue; // qualcun altro sta girando
-            MailboxConfig box = locked.get();
-
+            UUID id = listed.getId();
+            if (!queued.add(id)) continue;
             try {
-                scan(box);
-                box.setLastError(null);
-            } catch (Exception e) {
-                // un errore su una casella non deve fermare le altre
-                log.warn("Mailbox scan failed for {}", box.getLabel(), e);
-                box.setLastError(ImapConnector.describe(e));
-            } finally {
-                release(box);
+                mailTaskExecutor.execute(() -> {
+                    try {
+                        scanOne(id);
+                    } finally {
+                        queued.remove(id);
+                    }
+                });
+            } catch (TaskRejectedException e) {
+                queued.remove(id);
+                log.warn("Mail queue is full, mailbox {} waits for the next round", listed.getLabel());
             }
         }
     }
 
-    // il lock sta sulla riga, non sull'oggetto in memoria: la lista di scanAll è caricata a inizio giro
+    private void scanOne(UUID id) {
+        Optional<MailboxConfig> locked = acquire(id);
+        if (locked.isEmpty()) return; // qualcun altro sta girando
+        MailboxConfig box = locked.get();
+        try {
+            scan(box);
+            box.setLastError(null);
+        } catch (Exception e) {
+            log.warn("Mailbox scan failed for {}", box.getLabel(), e);
+            box.setLastError(ImapConnector.describe(e));
+        } finally {
+            release(box);
+        }
+    }
+
+    // il lock sta sulla riga, non sull'oggetto in memoria: l'elenco di scanAll è caricato a inizio giro
     // e quando si arriva a una casella può essere vecchia di minuti (nel frattempo "Scarica ora" può
     // averla già scansionata). Dopo il lock la casella si rilegge, così lastUid è quello vero e a fine
     // giro non torna indietro: altrimenti la stessa mail diventa due ticket
