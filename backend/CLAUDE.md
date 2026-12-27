@@ -43,7 +43,7 @@ From the `backend/` directory, using the Gradle wrapper:
 ./gradlew bootRun                  # run the app (Windows: gradlew.bat)
 ./gradlew build                    # full build
 ./gradlew test                     # run all tests
-./gradlew test --tests "it.northleap.backend.BackendApplicationTests"   # single test class
+./gradlew test --tests "app.crm.BackendApplicationTests"   # single test class
 ```
 
 Running the app requires a PostgreSQL instance. `application.properties` points at
@@ -95,7 +95,7 @@ sidesteps the version conflict entirely. Keep this in mind for any future `@Jdbc
 
 ## Architecture / package layout
 
-Standard layered structure under `it.northleap.backend`, one folder per concern (not per
+Standard layered structure under `app.crm`, one folder per concern (not per
 feature): `controllers/`, `services/`, `repositories/`, `entities/`, `dtos/`, `security/`,
 `config/`, `exceptions/`. This is a deliberate departure from the original NestJS modules (which
 mix controller+service+DTO per feature file) — keep new code in the matching folder rather than
