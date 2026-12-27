@@ -8,8 +8,8 @@ import { API_BASE_URL } from './api-config';
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
-// le richieste su /api/auth/* non devono mai innescare un retry-via-refresh (evita loop: // un 401/403 su /refresh stesso, o
-// su /login con credenziali sbagliate, non deve tentare un altro refresh)
+// le richieste su /api/auth/* non devono mai innescare un altro refresh: un 401 su /refresh stesso, o su /login con le
+// credenziali sbagliate, girerebbe in tondo
 // portale e pagine pubbliche non hanno la sessione interna: un loro 401 non è un access token scaduto
 const NO_RETRY_PATHS = ['/api/auth/', '/api/portal', '/api/public'];
 
@@ -42,20 +42,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(authReq).pipe(
     catchError((error: unknown) => {
-      // questo backend risponde 403 (non 401) per le richieste non autenticate quando manca un
-      // AuthenticationEntryPoint dedicato (vedi nota in JwtAuthenticationFilter lato backend) -
-      // trattiamo entrambi gli status come "prova un refresh" per le richieste non-auth
-      if (
-        error instanceof HttpErrorResponse &&
-        (error.status === 401 || error.status === 403) &&
-        !isAuthPath
-      ) {
+      // 401: l'accesso è scaduto, si rinnova e si riprova. 403 vuol dire che manca il permesso: la sessione è buona
+      if (error instanceof HttpErrorResponse && error.status === 401 && !isAuthPath) {
         return authService.refresh().pipe(
-          switchMap(() => next(authReq)),
           catchError((refreshError: unknown) => {
-            authService.clearSession();
+            // solo un rinnovo rifiutato chiude la sessione, non la rete che cade o il server che si riavvia
+            if (refreshError instanceof HttpErrorResponse && refreshError.status >= 400 && refreshError.status < 500) authService.clearSession();
             return throwError(() => refreshError);
-          })
+          }),
+          switchMap(() => next(authReq))
         );
       }
       return throwError(() => error);
