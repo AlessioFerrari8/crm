@@ -1,4 +1,4 @@
-import { Component, DestroyRef, WritableSignal, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, WritableSignal, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -51,6 +51,7 @@ import {
 import { Tag } from '../../models/tag';
 import { TagService } from '../../services/tag.service';
 import { labelOf, pluralOf } from '../../core/label';
+import { decodeFilter, encodeFilter } from '../../core/list-link';
 import { currentLocale, I18nService } from '../../services/i18n';
 
 type RecordView = 'table' | 'board' | 'calendar';
@@ -169,11 +170,33 @@ export class RecordList {
     // ?new=1 (dalla command palette "Nuovo <tipo>"): apre il drawer di creazione e pulisce
     // subito il parametro dall'URL, così un refresh non lo riapre
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((q) => {
+      this.readFilter(q.get('f'));
       if (q.get('new') === '1') {
         this.drawerOpen.set(true);
-        this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+        this.writeQuery({ new: null });
       }
     });
+    // il filtro in uso sta nell'indirizzo, così si può ricaricare e mandare il link
+    effect(() => {
+      const f = encodeFilter(this.filterGroup());
+      untracked(() => {
+        if (f !== this.route.snapshot.queryParamMap.get('f')) this.writeQuery({ f });
+      });
+    });
+  }
+
+  private readFilter(f: string | null): void {
+    if (f === encodeFilter(this.filterGroup())) return;
+    const decoded = f === null ? null : decodeFilter(f);
+    this.filterGroup.set(decoded ?? { combinator: 'and', conditions: [] });
+    if (f !== null && !decoded) {
+      this.toasts.error(this.i18n.t('list.brokenLink'));
+      this.writeQuery({ f: null });
+    }
+  }
+
+  private writeQuery(queryParams: Record<string, string | null>): void {
+    this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   // filtri avanzati (AND/OR annidati). Vuoto = nessun filtro

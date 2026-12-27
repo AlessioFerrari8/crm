@@ -48,6 +48,7 @@ export const recordsIt = {
   'list.recordFallback': 'record',
   'list.confirm.deleteForever': 'Eliminare per sempre "{title}"? Spariscono anche righe, allegati, note e ore registrate. Non si può annullare.',
   'list.toast.deletedForever': 'Eliminato definitivamente',
+  'list.brokenLink': 'Il filtro nel link non è leggibile: ecco la lista intera.',
 
   'detail.owner': 'Proprietario',
   'detail.duplicate': 'Duplica',
