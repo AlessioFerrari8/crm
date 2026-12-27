@@ -38,7 +38,7 @@ export const shellEn = {
   'palette.section.actions': 'Actions',
   'palette.action.new': 'New {label}',
 
-  'nav.home': 'Home',
+  'nav.home': 'Today',
   'nav.dashboards': 'Dashboard',
   'nav.calendar': 'Calendar',
   'nav.charts': 'Charts',

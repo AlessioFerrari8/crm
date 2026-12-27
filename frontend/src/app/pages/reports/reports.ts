@@ -21,9 +21,11 @@ const EMPTY_FILTER: FilterGroup = { combinator: 'and', conditions: [] };
 // Lista dei report (raggruppati per cartella) + costruttore con anteprima dal vivo.
 // L'anteprima è quello che rende il wizard usabile: si vede il risultato mentre
 // si compone, senza salvare niente
+import { ReportCharts } from './report-charts';
+
 @Component({
   selector: 'app-reports',
-  imports: [FormsModule, UiButton, UiSpinner, FilterBuilder],
+  imports: [FormsModule, UiButton, UiSpinner, FilterBuilder, ReportCharts],
   templateUrl: './reports.html',
   styles: ``,
 })

@@ -1,0 +1,38 @@
+<ul class="divide-y divide-base-200">
+  @for (item of items(); track item.id) {
+    @let closed = done().has(item.id);
+    <li class="flex min-h-11 items-center gap-2 px-3 py-1 hover:bg-base-200/50">
+      @if (item.canComplete) {
+        <label class="-ml-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+          <input type="checkbox" class="checkbox checkbox-sm rounded-sm" [checked]="closed" [disabled]="closed"
+            [attr.aria-label]="i18n.t('today.complete', { title: item.title })" (change)="complete.emit(item)" />
+        </label>
+      }
+      <div class="min-w-0 flex-1">
+        <a [routerLink]="['/o', item.objectKey, item.id]" class="block truncate text-sm hover:underline"
+          [class.line-through]="closed" [class.text-base-content/50]="closed">{{ item.title }}</a>
+        <div class="flex flex-wrap gap-x-2 text-xs text-base-content/60">
+          <span>{{ typeLabel(item) }}</span>
+          @if (item.subtitle) {
+            <span class="truncate">{{ item.subtitle }}</span>
+          }
+          @if (item.customer; as customer) {
+            <a [routerLink]="['/o', customer.objectKey, customer.id]" class="truncate hover:underline">{{ customer.title }}</a>
+          }
+        </div>
+      </div>
+      @if (closed) {
+        <button type="button" class="btn btn-ghost btn-sm min-h-11 rounded-sm sm:min-h-0" (click)="undo.emit(item)">
+          {{ i18n.t('common.cancel') }}
+        </button>
+      } @else {
+        <div class="shrink-0 text-right text-xs tabular-nums">
+          @if (item.amount !== null) {
+            <div class="text-sm">{{ money(item.amount) }}</div>
+          }
+          <div [class.text-error]="item.overdue" [class.text-base-content/60]="!item.overdue">{{ when(item) }}</div>
+        </div>
+      }
+    </li>
+  }
+</ul>
