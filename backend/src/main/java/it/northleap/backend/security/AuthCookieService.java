@@ -8,9 +8,8 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 
 // Costruisce i cookie httpOnly access_token/refresh_token. Mai esposti in JSON (vedi
-// AuthResponse) - solo qui, come Set-Cookie. secure/sameSite configurabili perche' in sviluppo
-// locale (http://localhost) "Secure" andrebbe a bloccare il cookie del tutto; in produzione va
-// messo a true (richiede HTTPS).
+// AuthResponse) - solo qui, come Set-Cookie. Secure di default: i browser lo accettano in HTTPS e
+// su http://localhost, chi usa un altro indirizzo in http deve spegnerlo (COOKIE_SECURE=false).
 @Component
 @RequiredArgsConstructor
 public class AuthCookieService {
@@ -20,7 +19,7 @@ public class AuthCookieService {
 
     private final JwtService jwtService;
 
-    @Value("${app.security.cookie-secure:false}")
+    @Value("${app.security.cookie-secure:true}")
     private boolean cookieSecure;
 
     @Value("${app.security.cookie-samesite:Lax}")

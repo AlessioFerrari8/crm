@@ -1,5 +1,7 @@
 package it.northleap.backend.config;
 
+import it.northleap.backend.portal.PortalTokenService;
+import it.northleap.backend.security.AuthCookieService;
 import it.northleap.backend.security.CsrfCookieFilter;
 import it.northleap.backend.security.JwtAuthenticationFilter;
 import it.northleap.backend.security.RateLimitFilter;
@@ -30,6 +32,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.util.WebUtils;
 
 import java.util.List;
 import java.util.Set;
@@ -39,6 +42,9 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
+    private static final Set<String> SESSION_COOKIES = Set.of(
+            AuthCookieService.ACCESS_COOKIE_NAME, AuthCookieService.REFRESH_COOKIE_NAME, PortalTokenService.COOKIE);
+
     private final UserDetailsService userDetailsService;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final RateLimitFilter rateLimitFilter;
@@ -46,6 +52,9 @@ public class SecurityConfig {
     // origini ammesse, angular di default. Non metto mai * qui
     @Value("${app.cors.allowed-origins:http://localhost:4200}")
     private List<String> allowedOrigins;
+
+    @Value("${app.security.cookie-secure:true}")
+    private boolean cookieSecure;
 
     // config cors con vari permessi
     @Bean
@@ -81,14 +90,15 @@ public class SecurityConfig {
     }
 
     // gestisce problema csrf -> per richieste safe, non serve crsf
-    // se usa x-api-key, probabilmente è rest o postman, quindi non sono vulnerabili a crsf
+    // se usa solo x-api-key, probabilmente è rest o postman, quindi non sono vulnerabili a crsf. Con un cookie di
+    // sessione invece è un browser: l'header in più non basta a saltare il controllo
     // si escludono pure i webhooks, dato che sono già protetti
     private boolean requiresCsrfProtection(HttpServletRequest request) {
         Set<String> safeMethods = Set.of("GET", "HEAD", "TRACE", "OPTIONS");
         if (safeMethods.contains(request.getMethod())) {
             return false;
         }
-        if (request.getHeader("X-Api-Key") != null) {
+        if (request.getHeader("X-Api-Key") != null && !hasSessionCookie(request)) {
             return false;
         }
         // webhook esterni (generico + Cal.com) e form pubblici: chiamanti senza sessione browser
@@ -100,10 +110,16 @@ public class SecurityConfig {
                 && !uri.startsWith(ctx + "/api/public/");
     }
 
+    private static boolean hasSessionCookie(HttpServletRequest request) {
+        return SESSION_COOKIES.stream().anyMatch(name -> WebUtils.getCookie(request, name) != null);
+    }
+
     // richieste http al login
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         RequestMatcher csrfProtectionMatcher = this::requiresCsrfProtection;
+        CookieCsrfTokenRepository csrfTokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        csrfTokens.setCookieCustomizer(cookie -> cookie.secure(cookieSecure));
 
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -112,7 +128,7 @@ public class SecurityConfig {
                         // ha bisongo di rimanere leggibile da TS; questo meccanismo double-submit: il frontend lo
                         // legge e lo rimanda come header X-XSRF-TOKEN, il server confronta i due.
                         // Angular HttpClient cerca esattamente questi nomi di default.
-                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .csrfTokenRepository(csrfTokens)
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                         .requireCsrfProtectionMatcher(csrfProtectionMatcher)
                         // Di default Spring registra CsrfAuthenticationStrategy come
@@ -140,8 +156,8 @@ public class SecurityConfig {
                         // vuoto che maschera il vero status (400/500/altro) - bug trovato in
                         // smoke test live, non specifico di nessun endpoint in particolare.
                         .requestMatchers("/error").permitAll()
-                        // springdoc / Swagger UI: lo spec e la UI sono pubblici (solo in sviluppo
-                        // tipicamente; in produzione valuta se proteggerli). Senza questo,
+                        // springdoc / Swagger UI: spenti di default (SWAGGER_ENABLED), da accesi lo spec
+                        // e la UI sono pubblici. Senza questo,
                         // anyRequest().authenticated() bloccherebbe il caricamento della UI.
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/status").permitAll()
