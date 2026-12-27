@@ -68,3 +68,18 @@ CREATE TABLE permission (id uuid PRIMARY KEY, role_id uuid NOT NULL, resource va
                          created_at timestamptz NOT NULL);
 INSERT INTO permission
 SELECT gen_random_uuid(), id, 'page', true, true, false, 'ALL', '2026-01-01T10:00:00Z' FROM role WHERE key = 'agent';
+
+-- un'automazione che girava ogni ora: la stessa notifica più volte, e altre che le somigliano soltanto
+CREATE TABLE notification (id uuid PRIMARY KEY, user_id uuid NOT NULL, title varchar(255) NOT NULL, body varchar(255),
+                           link varchar(255), read_at timestamptz, created_at timestamptz NOT NULL);
+INSERT INTO notification
+SELECT ('00000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, ('00000000-0000-0000-0000-' || lpad(u::text, 12, '0'))::uuid,
+       title, body, link, NULL, at::timestamptz
+FROM (VALUES (1, 901, 'Fattura scaduta: 7', NULL, NULL, '2026-03-01T06:00:00Z'),
+             (2, 901, 'Fattura scaduta: 7', NULL, NULL, '2026-03-01T07:00:00Z'),
+             (3, 901, 'Fattura scaduta: 7', NULL, NULL, '2026-03-01T08:00:00Z'),
+             (4, 901, 'Fattura scaduta: 7', NULL, '/records/invoice/7', '2026-03-01T06:00:00Z'),
+             (5, 901, 'Fattura scaduta: 7', 'Sollecita', NULL, '2026-03-01T06:00:00Z'),
+             (6, 902, 'Fattura scaduta: 7', NULL, NULL, '2026-03-01T06:00:00Z'),
+             (7, 902, 'Da rivedere', 'Uguale', '/x', '2026-03-01T06:00:00Z'),
+             (8, 902, 'Da rivedere', 'Uguale', '/x', '2026-03-01T06:00:00Z')) v (n, u, title, body, link, at);
