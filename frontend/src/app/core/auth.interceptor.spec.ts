@@ -60,4 +60,28 @@ describe('session', () => {
     http.expectOne(refresh).flush({}, fail(401));
     expect(auth.isAuthenticated()).toBe(false);
   });
+
+  it('renews the session for /me too, when the program is reopened', () => {
+    auth.load().subscribe();
+    http.expectOne(me).flush({}, fail(401));
+    http.expectOne(refresh).flush({});
+    http.expectOne(me).flush({ userId: 'u2', name: 'Anna', roles: [] });
+    expect(auth.user()?.userId).toBe('u2');
+  });
+
+  it('keeps the session when the renewal is throttled or cannot be reached', () => {
+    for (const status of [429, 503, 0]) {
+      auth.load().subscribe();
+      http.expectOne(me).flush({}, fail(401));
+      if (status) http.expectOne(refresh).flush({}, fail(status));
+      else http.expectOne(refresh).error(new ProgressEvent('error'));
+      expect(auth.isAuthenticated()).toBe(true);
+    }
+  });
+
+  it('does not renew after a refused login', () => {
+    get(`${API_BASE_URL}/api/auth/login`);
+    http.expectOne(`${API_BASE_URL}/api/auth/login`).flush({}, fail(401));
+    http.expectNone(refresh);
+  });
 });
