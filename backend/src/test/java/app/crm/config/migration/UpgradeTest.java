@@ -93,9 +93,19 @@ class UpgradeTest {
 
     @Test
     void customerWorkflowsAreOffUnlessTheUserChangedThem() {
-        assertEquals(List.of("contact-welcome", "contract-expiring", "opportunity-won", "subscription-renewal"),
+        assertEquals(List.of("contact-welcome", "opportunity-won", "subscription-renewal"),
                 jdbc.queryForList("SELECT seed_key FROM workflow WHERE NOT is_active ORDER BY 1", String.class));
         assertTrue(active("quote-accepted"));
+    }
+
+    @Test
+    void theContractRenewalIsOnAgainAndKnowsItsOldReminders() {
+        assertTrue(active("contract-expiring"));
+        // l'aveva spento l'utente
+        assertFalse(active("subscription-renewal"));
+        assertEquals("2027-03-10", text("SELECT data ->> 'sourceDue' FROM record WHERE id = ?::uuid", id(41)));
+        assertEquals(text("SELECT id::text FROM workflow WHERE seed_key = ?", "contract-expiring"),
+                text("SELECT data ->> 'sourceWorkflow' FROM record WHERE id = ?::uuid", id(41)));
     }
 
     @Test

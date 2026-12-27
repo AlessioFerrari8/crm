@@ -161,8 +161,8 @@ class ObjectTypeSeederTest extends AbstractIntegrationTest {
         assertFalse(on.contains("contact-welcome"));
         assertFalse(on.contains("opportunity-won"));
         assertFalse(on.contains("quote-accepted"));
-        assertFalse(on.contains("contract-expiring"));
-        assertFalse(on.contains("subscription-renewal"));
+        assertTrue(on.contains("contract-expiring"));
+        assertTrue(on.contains("subscription-renewal"));
     }
 
     @Test
