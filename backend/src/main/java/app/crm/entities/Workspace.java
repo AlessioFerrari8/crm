@@ -39,6 +39,9 @@ public class Workspace {
     @Column(nullable = false)
     private boolean onboarded = false;
 
+    // quando è finita la configurazione guidata. Null = ancora da fare
+    private Instant setupDoneAt;
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
