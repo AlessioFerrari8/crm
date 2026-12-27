@@ -128,7 +128,7 @@ public class AuthService {
     public record RegisterOutcome(IssuedTokens tokens) { }
 
     // registrazione pubblica: crea un utente "member" nel workspace che esiste già. Non crea un workspace nuovo (il modello
-    // dati ne ha uno solo): chi si registra vde gli stessi dati
+    // dati ne ha uno solo): chi si registra lavora sui propri record, il resto lo apre un amministratore (PermissionSeeder)
     @Transactional
     public RegisterOutcome register(RegisterRequest request, HttpServletRequest httpRequest) {
         if (!registrationEnabled) {

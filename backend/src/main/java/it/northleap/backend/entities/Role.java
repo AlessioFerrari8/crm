@@ -31,6 +31,10 @@ public class Role {
     @Column(nullable = false)
     private boolean isSystem = false;
 
+    // quali permessi di partenza ha già ricevuto questo ruolo (PermissionSeeder). null = nato prima che si contassero
+    @Column(name = "defaults_version")
+    private Integer defaultsVersion;
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
