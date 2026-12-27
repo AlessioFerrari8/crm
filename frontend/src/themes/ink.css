@@ -1,0 +1,205 @@
+/* Inchiostro: il nero-blu del logo su carta fredda. Un solo colore, il petrolio, per dire dove sei e cosa si apre;
+   verde, ocra e rosso soltanto per gli stati. Carattere: Radio Canada (OFL), cifre tutte della stessa larghezza */
+
+@font-face {
+  font-family: 'Radio Canada Variable';
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('@fontsource-variable/radio-canada/files/radio-canada-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+100-130, U+132-151, U+154-17E, U+186-24F, U+1E02-1EF3, U+20A0-20AB, U+20AD-20BF;
+}
+@font-face {
+  font-family: 'Radio Canada Variable';
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('@fontsource-variable/radio-canada/files/radio-canada-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212;
+}
+
+@theme {
+  --font-sans: 'Radio Canada Variable', 'Noto Sans', sans-serif;
+  --font-heading: var(--font-sans);
+
+  /* mai sotto i 13 px: si legge tutto il giorno, e non tutti hanno vent'anni */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.1875rem;
+  --text-xl--line-height: 1.625rem;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 2rem;
+
+  --radius-sm: 0.375rem;
+
+  /* le cose sulla pagina sono piatte; solo menu e finestre, che le stanno sopra, hanno un'ombra */
+  --shadow-sm: 0 0 #0000;
+  --shadow: 0 8px 24px -8px rgb(17 24 39 / 0.22);
+  --shadow-lg: 0 8px 24px -8px rgb(17 24 39 / 0.22);
+  --shadow-xl: 0 20px 48px -16px rgb(17 24 39 / 0.32);
+}
+
+@plugin 'daisyui/theme' {
+  name: 'light';
+  default: true;
+  color-scheme: light;
+
+  --color-base-100: #ffffff;
+  --color-base-200: #eff2f5;
+  --color-base-300: #d6dce3;
+  --color-base-content: #111827;
+  --color-muted: #535e6d;
+  --color-primary: #111827;
+  --color-primary-content: #ffffff;
+  --color-secondary: #535e6d;
+  --color-secondary-content: #ffffff;
+  --color-accent: #0a6377;
+  --color-accent-content: #ffffff;
+  --color-neutral: #111827;
+  --color-neutral-content: #ffffff;
+  --color-info: #2a5788;
+  --color-info-content: #ffffff;
+  --color-success: #1e6a3a;
+  --color-success-content: #ffffff;
+  --color-warning: #855000;
+  --color-warning-content: #ffffff;
+  --color-error: #b0251c;
+  --color-error-content: #ffffff;
+
+  --radius-selector: 0.25rem;
+  --radius-field: 0.375rem;
+  --radius-input: 0.375rem;
+  --radius-box: 0.375rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+
+  --page: #ffffff;
+  --tracking: -0.003em;
+  --cell-y: 0.5rem;
+  --heading-weight: 600;
+  --heading-tracking: -0.01em;
+  --button: #ffffff;
+  --button-line: #b3bcc7;
+  --button-hover: #eff2f5;
+  --button-weight: 550;
+  --field: #ffffff;
+  --field-line: #86909e;
+  --field-line-bottom: #86909e;
+  --selected: #dcebef;
+  --selected-ink: #0a566a;
+  --selected-line: #0a6377;
+  --table-head: #ffffff;
+  --backdrop: rgb(17 24 39 / 0.45);
+
+  --sidebar: #eff2f5;
+  --sidebar-ink: #111827;
+  --sidebar-muted: #535e6d;
+  --sidebar-line: #d6dce3;
+  --sidebar-current: #d8dfe6;
+  --sidebar-current-ink: #111827;
+  --sidebar-current-icon: #0a6377;
+  --topbar: #ffffff;
+  --topbar-ink: #111827;
+  --topbar-muted: #535e6d;
+  --topbar-line: #d6dce3;
+  --topbar-field-line: #b3bcc7;
+
+  --chart-1: #00819c;
+  --chart-2: #c99400;
+  --chart-3: #cf5b98;
+  --chart-4: #22873d;
+  --chart-5: #7b58c9;
+  --chart-6: #cf4444;
+  --chart-7: #3b78cf;
+  --chart-8: #e07b28;
+  --chart-fill: #00819c26;
+  --chart-ink: #535e6d;
+  --chart-grid: #e3e8ed;
+}
+
+@plugin 'daisyui/theme' {
+  name: 'dark';
+  color-scheme: dark;
+
+  --color-base-100: #141a23;
+  --color-base-200: #1e2631;
+  --color-base-300: #313c4a;
+  --color-base-content: #e7ebf0;
+  --color-muted: #a3aebc;
+  --color-primary: #e7ebf0;
+  --color-primary-content: #111827;
+  --color-secondary: #a3aebc;
+  --color-secondary-content: #111827;
+  --color-accent: #74c4d6;
+  --color-accent-content: #0c1d23;
+  --color-neutral: #e7ebf0;
+  --color-neutral-content: #111827;
+  --color-info: #93bce6;
+  --color-info-content: #0e1a28;
+  --color-success: #84cb99;
+  --color-success-content: #0d2014;
+  --color-warning: #e3b566;
+  --color-warning-content: #241902;
+  --color-error: #f59a90;
+  --color-error-content: #2a0d0a;
+
+  --radius-selector: 0.25rem;
+  --radius-field: 0.375rem;
+  --radius-input: 0.375rem;
+  --radius-box: 0.375rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+
+  --page: #141a23;
+  --tracking: -0.003em;
+  --cell-y: 0.5rem;
+  --heading-weight: 600;
+  --heading-tracking: -0.01em;
+  --button: #1e2631;
+  --button-line: #465364;
+  --button-hover: #2a3441;
+  --button-weight: 550;
+  --field: #10151d;
+  --field-line: #6d7a8a;
+  --field-line-bottom: #6d7a8a;
+  --selected: #1c3c46;
+  --selected-ink: #a4dae6;
+  --selected-line: #74c4d6;
+  --table-head: #141a23;
+  --backdrop: rgb(4 7 12 / 0.65);
+
+  --sidebar: #0f141b;
+  --sidebar-ink: #e7ebf0;
+  --sidebar-muted: #a3aebc;
+  --sidebar-line: #28323e;
+  --sidebar-current: #252f3b;
+  --sidebar-current-ink: #ffffff;
+  --sidebar-current-icon: #74c4d6;
+  --topbar: #141a23;
+  --topbar-ink: #e7ebf0;
+  --topbar-muted: #a3aebc;
+  --topbar-line: #28323e;
+  --topbar-field-line: #465364;
+
+  --chart-1: #1b9fbd;
+  --chart-2: #d9762f;
+  --chart-3: #5590dd;
+  --chart-4: #dd6060;
+  --chart-5: #9a7fe0;
+  --chart-6: #c08f1a;
+  --chart-7: #d65f9c;
+  --chart-8: #3a9f55;
+  --chart-fill: #1b9fbd33;
+  --chart-ink: #a3aebc;
+  --chart-grid: #28323e;
+}
