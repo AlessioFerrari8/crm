@@ -1,167 +1,97 @@
 package it.northleap.backend.services;
 
 import it.northleap.backend.dtos.ActivityPoint;
-import it.northleap.backend.dtos.EfficiencyPoint;
 import it.northleap.backend.dtos.PipelinePoint;
 import it.northleap.backend.dtos.RevenuePoint;
-import it.northleap.backend.entities.ObjectType;
-import it.northleap.backend.entities.Record;
-import it.northleap.backend.repositories.ObjectTypeRepository;
-import it.northleap.backend.repositories.RecordRepository;
+import it.northleap.backend.security.Actor;
+import it.northleap.backend.services.today.InvoiceSql;
+import it.northleap.backend.services.today.TodayScope;
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
-import java.time.LocalDate;
+import java.math.BigDecimal;
 import java.time.YearMonth;
-import java.time.ZoneOffset;
-import java.util.LinkedHashMap;
+import java.time.ZonedDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.stream.IntStream;
 
-// Porting di AnalyticsService (analytics.module.ts): nessuna entity propria, legge i Record
-// esistenti e calcola serie temporali per la dashboard. lastMonths()/i metodi pubblici hanno un
-// overload package-private con LocalDate esplicito per essere testabili senza mockare l'orologio
-// di sistema — il pubblico resta invariato (usa LocalDate.now()).
+// Le serie dei grafici, contate dal database sui record che chi chiede può leggere. Senza permesso sul tipo la serie è
+// vuota
 @Service
 @RequiredArgsConstructor
 public class AnalyticsService {
 
-    private static final String[] MONTHS = {"Gen", "Feb", "Mar", "Apr", "Mag", "Giu", "Lug", "Ago", "Set", "Ott", "Nov", "Dic"};
-    private static final Set<String> DONE_STATUSES = Set.of("done", "closed", "completed", "completato", "chiuso");
-    private static final Set<String> ACTIVITY_DONE_STATUSES = Set.of("done", "completed", "completato");
+    private static final int MONTHS = 6;
 
-    private final ObjectTypeRepository objectTypeRepository;
-    private final RecordRepository recordRepository;
+    private final TodayScope scope;
+    private final NamedParameterJdbcTemplate jdbc;
 
-    private record MonthBucket(String label, Instant start, Instant end) {
+    // fatturato per mese di emissione: niente bozze, le note di credito sottraggono
+    public List<RevenuePoint> revenue(Actor actor, ZonedDateTime now) {
+        return scope.read(actor, "invoice").map(invoices -> {
+            List<String> months = lastMonths(now);
+            Map<String, Object> params = new HashMap<>();
+            params.put("invoiceType", invoices.typeId());
+            params.put("invoiceOwner", invoices.owner());
+            params.put("zone", now.getZone().getId());
+            params.put("from", months.getFirst() + "-01");
+            params.put("to", YearMonth.from(now).plusMonths(1) + "-01");
+            Map<String, BigDecimal> totals = new HashMap<>();
+            jdbc.query(InvoiceSql.cte(invoices)
+                            + "SELECT left(i.issued, 7) AS month, sum(i.amount) AS total FROM inv i WHERE "
+                            + InvoiceSql.ISSUED_BETWEEN + " GROUP BY 1",
+                    params, rs -> {
+                        totals.put(rs.getString("month"), rs.getBigDecimal("total"));
+                    });
+            return months.stream().map(m -> new RevenuePoint(m, totals.getOrDefault(m, BigDecimal.ZERO))).toList();
+        }).orElse(List.of());
     }
 
-    // metodo che recupera gli ultimi n mesi
-    List<MonthBucket> lastMonths(int n, LocalDate referenceDate) {
-        List<MonthBucket> out = new java.util.ArrayList<>();
-        YearMonth current = YearMonth.from(referenceDate);
-        for (int i = n - 1; i >= 0; i--) {
-            YearMonth m = current.minusMonths(i);
-            Instant start = m.atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
-            Instant end = m.plusMonths(1).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
-            out.add(new MonthBucket(MONTHS[m.getMonthValue() - 1], start, end));
-        }
-        return out;
+    public List<PipelinePoint> pipeline(Actor actor) {
+        return scope.read(actor, "opportunity").map(type -> jdbc.query(
+                "SELECT coalesce(status, 'n/d') AS name, count(*) AS total FROM record r "
+                        + "WHERE object_type_id = :type AND is_deleted = false AND " + ownedBy(type)
+                        + " GROUP BY 1 ORDER BY 1",
+                params(type), (rs, n) -> new PipelinePoint(rs.getString("name"), rs.getLong("total")))).orElse(List.of());
     }
 
-    private List<Record> records(String objectKey) {
-        return objectTypeRepository.findByKey(objectKey)
-                .map(ObjectType::getId)
-                .map(recordRepository::findByObjectType_IdAndIsDeletedFalse)
-                .orElse(List.of());
+    // attività create in ogni mese e quante di quelle sono chiuse
+    public List<ActivityPoint> activity(Actor actor, ZonedDateTime now) {
+        return scope.read(actor, "task").map(type -> {
+            List<String> months = lastMonths(now);
+            Map<String, Object> params = params(type);
+            params.put("zone", now.getZone().getId());
+            params.put("from", YearMonth.parse(months.getFirst()).atDay(1).atStartOfDay(now.getZone())
+                    .toOffsetDateTime());
+            Map<String, ActivityPoint> found = new HashMap<>();
+            jdbc.query("SELECT to_char(created_at AT TIME ZONE :zone, 'YYYY-MM') AS month, count(*) AS total, "
+                            + "count(*) FILTER (WHERE lower(status) IN ('done', 'completed', 'completato')) AS done "
+                            + "FROM record r WHERE object_type_id = :type AND is_deleted = false AND " + ownedBy(type)
+                            + " AND created_at >= :from GROUP BY 1",
+                    params, rs -> {
+                        String month = rs.getString("month");
+                        found.put(month, new ActivityPoint(month, rs.getLong("total"), rs.getLong("done")));
+                    });
+            return months.stream().map(m -> found.getOrDefault(m, new ActivityPoint(m, 0, 0))).toList();
+        }).orElse(List.of());
     }
 
-    // primo valore non-NaN e non-zero tra le chiavi candidate, altrimenti 0 (stessa semantica
-    // "truthy" dell'originale: anche uno 0 esplicito viene saltato a favore della chiave successiva)
-    private double numField(Map<String, Object> data, List<String> keys) {
-        if (data == null) {
-            return 0;
-        }
-        for (String k : keys) {
-            Object raw = data.get(k);
-            if (raw == null) {
-                continue;
-            }
-            double v;
-            try {
-                v = (raw instanceof Number n) ? n.doubleValue() : Double.parseDouble(String.valueOf(raw));
-            } catch (NumberFormatException e) {
-                continue;
-            }
-            if (v != 0) {
-                return v;
-            }
-        }
-        return 0;
+    private static List<String> lastMonths(ZonedDateTime now) {
+        YearMonth current = YearMonth.from(now);
+        return IntStream.range(0, MONTHS).mapToObj(i -> current.minusMonths(MONTHS - 1 - i).toString()).toList();
     }
 
-    private boolean inRange(Record r, MonthBucket m) {
-        Instant createdAt = r.getCreatedAt();
-        return createdAt != null && !createdAt.isBefore(m.start()) && createdAt.isBefore(m.end());
+    private static String ownedBy(TodayScope.Scoped type) {
+        return type.owner() == null ? "TRUE" : "owner_id = :owner";
     }
 
-    public List<RevenuePoint> revenue() {
-        return revenue(LocalDate.now());
-    }
-
-    List<RevenuePoint> revenue(LocalDate referenceDate) {
-        // legge tutti i record fatture
-        List<Record> invoices = records("invoice");
-        return lastMonths(6, referenceDate).stream()
-                .map(m -> {
-                    double fatturato = invoices.stream()
-                            .filter(r -> inRange(r, m))
-                            .mapToDouble(r -> numField(r.getData(), List.of("amount", "total", "importo", "totale")))
-                            .sum();
-                    return new RevenuePoint(m.label(), Math.round(fatturato), Math.round(fatturato * 0.55));
-                })
-                .toList();
-    }
-
-    public List<EfficiencyPoint> efficiency() {
-        return efficiency(LocalDate.now());
-    }
-
-    List<EfficiencyPoint> efficiency(LocalDate referenceDate) {
-        // analizza sia task che ticket
-        List<Record> all = new java.util.ArrayList<>(records("task"));
-        all.addAll(records("ticket"));
-        return lastMonths(6, referenceDate).stream()
-                .map(m -> {
-                    List<Record> inMonth = all.stream().filter(r -> inRange(r, m)).toList();
-                    long done = inMonth.stream()
-                            .filter(r -> DONE_STATUSES.contains(statusOf(r)))
-                            .count();
-                    int efficienza = inMonth.isEmpty() ? 0 : (int) Math.round((done * 100.0) / inMonth.size());
-                    return new EfficiencyPoint(m.label(), efficienza);
-                })
-                .toList();
-    }
-
-    public List<PipelinePoint> pipeline() {
-        // opportyunity attive
-        List<Record> opps = records("opportunity");
-        Map<String, Long> byStatus = new LinkedHashMap<>();
-        for (Record r : opps) {
-            String status = r.getStatus() != null ? r.getStatus() : "n/d";
-            byStatus.merge(status, 1L, Long::sum);
-        }
-        return byStatus.entrySet().stream().map(e -> new PipelinePoint(e.getKey(), e.getValue())).toList();
-    }
-
-    /**
-     * metodo che ritorna i task presenti negli ultimi 6 mesi
-     * con i vari status (completato, in corso)
-     * @return
-     */
-    public List<ActivityPoint> activity() {
-        return activity(LocalDate.now());
-    }
-
-    // metodo helper
-    List<ActivityPoint> activity(LocalDate referenceDate) {
-        // record di task
-        List<Record> tasks = records("task");
-        // statistiche degli ultimi 6 mesi
-        return lastMonths(6, referenceDate).stream()
-                .map(m -> {
-                    List<Record> inMonth = tasks.stream().filter(r -> inRange(r, m)).toList();
-                    long completate = inMonth.stream()
-                            .filter(r -> ACTIVITY_DONE_STATUSES.contains(statusOf(r)))
-                            .count();
-                    return new ActivityPoint(m.label(), inMonth.size(), completate);
-                })
-                .toList();
-    }
-
-    private String statusOf(Record r) {
-        return r.getStatus() != null ? r.getStatus().toLowerCase() : "";
+    private static Map<String, Object> params(TodayScope.Scoped type) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("type", type.typeId());
+        params.put("owner", type.owner());
+        return params;
     }
 }

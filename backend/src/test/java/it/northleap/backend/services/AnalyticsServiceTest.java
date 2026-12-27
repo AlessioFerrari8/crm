@@ -3,121 +3,80 @@ package it.northleap.backend.services;
 import it.northleap.backend.dtos.ActivityPoint;
 import it.northleap.backend.dtos.PipelinePoint;
 import it.northleap.backend.dtos.RevenuePoint;
-import it.northleap.backend.entities.ObjectType;
+import it.northleap.backend.entities.PermScope;
 import it.northleap.backend.entities.Record;
-import it.northleap.backend.repositories.ObjectTypeRepository;
-import it.northleap.backend.repositories.RecordRepository;
-import org.junit.jupiter.api.BeforeEach;
+import it.northleap.backend.entities.User;
+import it.northleap.backend.today.WebTestBase;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
 
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.math.BigDecimal;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@ExtendWith(MockitoExtension.class)
-class AnalyticsServiceTest {
+// Utenti con scope OWN: ognuno conta solo i record creati qui
+class AnalyticsServiceTest extends WebTestBase {
 
-    @Mock
-    private ObjectTypeRepository objectTypeRepository;
-    @Mock
-    private RecordRepository recordRepository;
+    @Autowired private AnalyticsService analytics;
 
-    private AnalyticsService analyticsService;
-    private final LocalDate referenceDate = LocalDate.of(2026, 6, 15);
+    private final ZonedDateTime now = ZonedDateTime.now(ZoneId.of("Europe/Rome"));
 
-    @BeforeEach
-    void setUp() {
-        analyticsService = new AnalyticsService(objectTypeRepository, recordRepository);
-        lenient().when(objectTypeRepository.findByKey(any())).thenReturn(Optional.empty());
-    }
-
-    private ObjectType objectType(String key) {
-        ObjectType obj = new ObjectType();
-        obj.setId(UUID.randomUUID());
-        obj.setKey(key);
-        return obj;
-    }
-
-    private Record record(String status, Map<String, Object> data, Instant createdAt) {
-        Record r = new Record();
-        r.setStatus(status);
-        r.setData(data);
-        r.setCreatedAt(createdAt);
-        return r;
-    }
-
-    private void stub(String key, List<Record> records) {
-        ObjectType obj = objectType(key);
-        when(objectTypeRepository.findByKey(key)).thenReturn(Optional.of(obj));
-        when(recordRepository.findByObjectType_IdAndIsDeletedFalse(obj.getId())).thenReturn(records);
+    private String month(int back) {
+        return java.time.YearMonth.from(now).minusMonths(back).toString();
     }
 
     @Test
-    void revenueSumsAmountsInTheCorrectMonthBucket() {
-        Instant currentMonth = java.time.YearMonth.from(referenceDate).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
-        Instant lastMonth = referenceDate.minusMonths(1).withDayOfMonth(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+    void revenueByIssueMonthWithoutDraftsNetOfCreditNotes() {
+        User me = user("Conti", role(ro("invoice", PermScope.OWN)));
+        record("invoice", me, "status", "sent", "issueDate", month(0) + "-01", "total", 100.10);
+        record("invoice", me, "status", "paid", "issueDate", month(1) + "-15", "total", 50);
+        record("invoice", me, "status", "draft", "issueDate", month(0) + "-02", "total", 999);
+        record("invoice", me, "status", "sent", "documentType", "TD04", "issueDate", month(0) + "-03", "total", 30);
+        record("invoice", me, "status", "sent", "issueDate", month(9) + "-01", "total", 5);
+        record("invoice", user("Altro"), "status", "sent", "issueDate", month(0) + "-01", "total", 7000);
 
-        stub("invoice", List.of(
-                record(null, Map.of("amount", 1000), currentMonth),
-                record(null, Map.of("amount", 500), currentMonth),
-                record(null, Map.of("amount", 2000), lastMonth)
-        ));
-
-        List<RevenuePoint> points = analyticsService.revenue(referenceDate);
+        List<RevenuePoint> points = analytics.revenue(actor(me), now);
 
         assertEquals(6, points.size());
-        RevenuePoint current = points.get(points.size() - 1);
-        assertEquals(1500, current.fatturato());
-        assertEquals(Math.round(1500 * 0.55), current.costi());
-
-        RevenuePoint previous = points.get(points.size() - 2);
-        assertEquals(2000, previous.fatturato());
+        assertEquals(month(0), points.get(5).month());
+        assertEquals(0, new BigDecimal("70.10").compareTo(points.get(5).fatturato()));
+        assertEquals(0, new BigDecimal("50").compareTo(points.get(4).fatturato()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(points.get(0).fatturato()));
     }
 
     @Test
-    void pipelineGroupsOpportunitiesByStatus() {
-        stub("opportunity", List.of(
-                record("won", Map.of(), Instant.now()),
-                record("won", Map.of(), Instant.now()),
-                record("lost", Map.of(), Instant.now()),
-                record(null, Map.of(), Instant.now())
-        ));
+    void pipelineAndActivityCountTheDatabaseRows() {
+        User me = user("Vendite", role(ro("opportunity", PermScope.OWN), ro("task", PermScope.OWN)));
+        record("opportunity", me, "name", "A", "stage", "prospect");
+        record("opportunity", me, "name", "B", "stage", "prospect");
+        record("opportunity", me, "name", "C");
+        Record gone = record("opportunity", me, "name", "D", "stage", "prospect");
+        gone.setDeleted(true);
+        records.save(gone);
+        record("task", me, "title", "Fatta", "status", "done");
+        record("task", me, "title", "Da fare", "status", "todo");
 
-        List<PipelinePoint> points = analyticsService.pipeline();
-
-        Map<String, Long> byName = points.stream()
-                .collect(java.util.stream.Collectors.toMap(PipelinePoint::name, PipelinePoint::value));
-        assertEquals(2L, byName.get("won"));
-        assertEquals(1L, byName.get("lost"));
-        assertEquals(1L, byName.get("n/d"));
+        assertEquals(List.of(new PipelinePoint("n/d", 1), new PipelinePoint("prospect", 2)),
+                analytics.pipeline(actor(me)));
+        List<ActivityPoint> activity = analytics.activity(actor(me), now);
+        assertEquals(new ActivityPoint(month(0), 2, 1), activity.get(5));
     }
 
     @Test
-    void activityCountsTotalAndDoneInCurrentMonth() {
-        Instant currentMonth = java.time.YearMonth.from(referenceDate).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+    void withoutReadPermissionThereAreNoSeries() throws Exception {
+        User me = user("Nessuno");
 
-        stub("task", List.of(
-                record("done", Map.of(), currentMonth),
-                record("todo", Map.of(), currentMonth),
-                record("doing", Map.of(), currentMonth)
-        ));
-
-        List<ActivityPoint> points = analyticsService.activity(referenceDate);
-
-        ActivityPoint current = points.get(points.size() - 1);
-        assertEquals(3, current.attivita());
-        assertEquals(1, current.completate());
+        for (String metric : List.of("revenue", "pipeline", "activity", "efficiency")) {
+            mvc.perform(get("/api/analytics/" + metric).with(as(me)))
+                    .andExpect(status().isOk())
+                    .andExpect(content().json("[]"));
+        }
+        mvc.perform(get("/api/analytics/revenue")).andExpect(status().isUnauthorized());
     }
 }
