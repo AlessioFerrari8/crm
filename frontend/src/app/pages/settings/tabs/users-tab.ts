@@ -7,11 +7,11 @@ import { UiButton } from '../../../components/ui/button';
 import { UiDialog } from '../../../components/ui/dialog';
 import { UiPasswordRules, passwordValid } from '../../../components/ui/password-rules';
 import { UiSpinner } from '../../../components/ui/spinner';
-import { ROLE_KEYS } from '../../../core/roles';
 import { UserSummary } from '../../../models/admin';
 import { AdminService } from '../../../services/admin.service';
 import { ConfirmService } from '../../../services/confirm.service';
 import { I18nService } from '../../../services/i18n';
+import { injectRoleChoices } from './role-choices';
 
 @Component({
   selector: 'app-users-tab',
@@ -26,7 +26,7 @@ export class UsersTab {
   private readonly confirmService = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly roleKeys = ROLE_KEYS;
+  protected readonly roles = injectRoleChoices();
   protected readonly loading = signal(true);
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);

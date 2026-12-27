@@ -6,11 +6,11 @@ import { Subject, catchError, of, startWith, switchMap, tap } from 'rxjs';
 
 import { UiButton } from '../../../components/ui/button';
 import { UiSpinner } from '../../../components/ui/spinner';
-import { ROLE_KEYS } from '../../../core/roles';
 import { ApiKeySummary } from '../../../models/admin';
 import { AdminService } from '../../../services/admin.service';
 import { ConfirmService } from '../../../services/confirm.service';
 import { I18nService } from '../../../services/i18n';
+import { injectRoleChoices } from './role-choices';
 
 @Component({
   selector: 'app-apikeys-tab',
@@ -25,7 +25,7 @@ export class ApiKeysTab {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly i18n = inject(I18nService);
 
-  protected readonly roleKeys = ROLE_KEYS;
+  protected readonly roles = injectRoleChoices();
   protected readonly loading: WritableSignal<boolean> = signal(true);
   protected readonly submitting: WritableSignal<boolean> = signal(false);
   // chiave in chiaro mostrata UNA sola volta dopo la creazione
