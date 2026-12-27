@@ -5,6 +5,7 @@ import app.crm.security.AuthCookieService;
 import app.crm.security.CsrfCookieFilter;
 import app.crm.security.JwtAuthenticationFilter;
 import app.crm.security.RateLimitFilter;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -160,6 +161,9 @@ public class SecurityConfig {
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // la chiusura di una risposta già autorizzata (le notifiche in tempo reale): qui non c'è più
+                        // l'utente, e senza questa riga ogni scheda chiusa scriveva due errori nel registro
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                         // /error: il forward interno di Tomcat/Spring Boot per QUALSIASI
                         // risposta generata via HttpServletResponse.sendError() (compreso il
                         // default handling di Spring per MethodArgumentNotValidException sui

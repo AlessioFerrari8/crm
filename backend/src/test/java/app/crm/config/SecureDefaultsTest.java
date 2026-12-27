@@ -2,6 +2,7 @@ package app.crm.config;
 
 import app.crm.AbstractWebTest;
 import app.crm.security.AuthCookieService;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -53,5 +54,15 @@ class SecureDefaultsTest extends AbstractWebTest {
     void un_programma_con_la_sola_chiave_non_ha_bisogno_del_token() throws Exception {
         mvc.perform(post("/api/objects").header("X-Api-Key", "inesistente")
                 .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
+    }
+
+    // quando una scheda si chiude, Tomcat ripassa dal filtro senza più l'utente: non è un accesso da negare
+    @Test
+    void la_fine_di_una_risposta_asincrona_non_chiede_l_accesso() throws Exception {
+        mvc.perform(get("/api/inesistente")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/inesistente").with(request -> {
+            request.setDispatcherType(DispatcherType.ASYNC);
+            return request;
+        })).andExpect(status().isNotFound());
     }
 }
