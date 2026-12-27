@@ -98,9 +98,11 @@ export class Onboarding {
     return proposal ? withEdits(proposal, this.draft().edits) : new Set<string>();
   });
 
-  // si chiede solo a chi fa le fatture da qui e non ne ha ancora fatta nessuna
+  // si chiede solo a chi fa le fatture da qui e non ne ha ancora fatta nessuna. Anche se l'elenco non è arrivato:
+  // chi non vede la domanda ripartirebbe dal numero 1
   protected readonly asksLastInvoice = computed(
-    () => this.draft().invoicing === 'yes' && this.on().has('invoices') && this.status()?.invoiceNumbering.lastUsed === null
+    () =>
+      this.draft().invoicing === 'yes' && (!this.proposal() || this.on().has('invoices')) && this.status()?.invoiceNumbering.lastUsed === null
   );
   protected readonly nextInvoice = computed(() => {
     const last = parseLastInvoice(this.draft().lastInvoice);
@@ -116,6 +118,9 @@ export class Onboarding {
     },
     { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) }
   );
+  private readonly answered = signal<ReturnType<typeof this.question>>(null);
+  // l'elenco che si vede è ancora quello delle risposte di prima: per andare avanti si aspetta quello nuovo
+  protected readonly updating = computed(() => this.step() === 4 && this.question() !== this.answered());
 
   constructor() {
     const user = this.auth.user();
@@ -133,12 +138,13 @@ export class Onboarding {
     toObservable(this.question)
       .pipe(
         switchMap((q) => this.retry$.pipe(startWith(undefined), map(() => q))),
-        switchMap((q) => (q ? this.setup.propose(this.answers()).pipe(catchError(() => of(null)), map((p) => p ?? 'failed' as const)) : EMPTY)),
+        switchMap((q) => (q ? this.setup.propose(this.answers()).pipe(catchError(() => of(null)), map((proposal) => ({ q, proposal }))) : EMPTY)),
         takeUntilDestroyed()
       )
-      .subscribe((result) => {
-        this.proposalFailed.set(result === 'failed');
-        if (result !== 'failed') this.proposal.set(result);
+      .subscribe(({ q, proposal }) => {
+        this.answered.set(q);
+        this.proposalFailed.set(!proposal);
+        this.proposal.set(proposal);
       });
     this.focusQuestion();
   }
@@ -184,7 +190,7 @@ export class Onboarding {
 
   protected next(event: Event): void {
     event.preventDefault();
-    if (this.busy()) return;
+    if (this.busy() || this.updating()) return;
     if (Object.keys(this.problems()).length > 0) {
       this.tried.set(true);
       afterNextRender(() => this.host.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid] input')?.focus(), { injector: this.injector });

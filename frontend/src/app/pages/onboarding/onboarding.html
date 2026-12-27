@@ -139,7 +139,7 @@
             @if (step() > 1) {
               <ui-button variant="ghost" [disabled]="busy()" (click)="back()">{{ i18n.t('common.back') }}</ui-button>
             }
-            <ui-button type="submit" class="ml-auto" [loading]="busy()">{{ i18n.t(step() === 5 ? 'setup.finish' : 'common.continue') }}</ui-button>
+            <ui-button type="submit" class="ml-auto" [loading]="busy() || updating()">{{ i18n.t(step() === 5 ? 'setup.finish' : 'common.continue') }}</ui-button>
           </div>
         </form>
       }

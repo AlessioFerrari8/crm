@@ -107,6 +107,26 @@ describe('guided start', () => {
     expect(localStorage.getItem('setup-draft')).toBeNull();
   });
 
+  it('never leaves out the last invoice, however slow the list of modules is', async () => {
+    user.set(owner);
+    writeDraft({ ...readDraft(), email: 'anna@example.com', step: 4, trade: 'workshop' });
+    await open();
+    await answer('GET', '/api/setup', status);
+    await answer('POST', '/api/setup/proposal', { ...proposal, on: ['quotes'] });
+    await pick('invoicing', 'yes');
+    await next();
+    expect(el('input[name=invoicing]')).not.toBeNull();
+
+    http.expectOne(`${API_BASE_URL}/api/setup/proposal`).flush(null, { status: 502, statusText: 'Bad Gateway' });
+    await page.whenStable();
+    type('#setup-last', '41');
+    await next();
+    await pick('start', 'empty');
+    await next();
+    await answer('POST', '/api/setup/proposal', proposal);
+    expect(await answer('POST', '/api/setup', status)).toEqual({ trade: 'workshop', invoicing: 'yes', modules: ['quotes', 'invoices'], lastInvoice: 41 });
+  });
+
   it('goes on from where the owner stopped, and forgets the answers of somebody else', async () => {
     user.set(owner);
     writeDraft({ ...readDraft(), email: 'anna@example.com', step: 3, trade: 'workshop' });
