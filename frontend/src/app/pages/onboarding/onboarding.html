@@ -48,6 +48,17 @@
             }
           </div>
 
+          @if (tokenRequired()) {
+            <div>
+              <label class="block text-sm font-medium mb-1" for="setup-token">{{ i18n.t('onboarding.setupToken') }} <span class="text-error">*</span></label>
+              <input id="setup-token" formControlName="setupToken" class="input rounded-sm w-full" autocomplete="off" spellcheck="false" aria-describedby="setup-token-help" />
+              <p id="setup-token-help" class="text-xs text-base-content/70 mt-1">{{ i18n.t('onboarding.setupTokenHelp') }}</p>
+              @if (form.controls.setupToken.touched && form.controls.setupToken.invalid) {
+                <p class="text-error text-xs mt-1">{{ i18n.t('onboarding.setupTokenMissing') }}</p>
+              }
+            </div>
+          }
+
           @if (error()) {
             <div class="alert alert-error rounded-sm py-2 text-sm">{{ error() }}</div>
           }

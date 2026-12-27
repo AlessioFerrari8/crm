@@ -83,4 +83,8 @@ export const authIt = {
   'auth.recoveryCode': 'Codice di recupero',
   'auth.authCode': 'Codice dell\'app di autenticazione',
   'auth.tooMany': 'Troppe richieste: riprova fra poco.',
+
+  'onboarding.setupToken': 'Codice di configurazione',
+  'onboarding.setupTokenHelp': 'Lo trova chi ha installato il server, nella variabile APP_SETUP_TOKEN.',
+  'onboarding.setupTokenMissing': 'Scrivi il codice di configurazione',
 };
