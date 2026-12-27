@@ -19,6 +19,7 @@ import { todayRoutes } from './features/today/today.routes';
 // lane: attivita
 
 // lane: moduli-avvio
+import { moduleOffRoutes } from './features/modules/modules.routes';
 
 // lane: documenti
 
@@ -116,6 +117,9 @@ export const routes: Routes = [
     path: '',
     canActivate: [authGuard],
     children: [
+      // davanti a tutte: prendono il posto di una pagina solo se il suo modulo è spento
+      ...moduleOffRoutes,
+
       ...reportsRoutes,
       ...settingsRoutes,
       ...calendarRoutes,

@@ -62,6 +62,7 @@
               <span class="text-xs text-base-content/40">{{ i18n.t('objects.fieldsCount', { n: obj.fields.length, key: obj.key }) }}</span>
               @if (obj.system) { <span class="badge badge-ghost badge-xs rounded-sm">{{ i18n.t('common.system') }}</span> }
               @if (!obj.enabled) { <span class="badge badge-ghost badge-xs rounded-sm">{{ i18n.t('common.disabled') }}</span> }
+              @if (obj.moduleKey && !permissions.moduleOn(obj.moduleKey)) { <span class="badge badge-ghost badge-xs rounded-sm">{{ i18n.t('objects.moduleOff') }}</span> }
             </button>
             <div class="flex items-center gap-1">
               <button class="btn btn-ghost btn-xs rounded-sm px-1" [title]="i18n.t('objects.moveUp')" (click)="moveObject(obj, -1)">↑</button>

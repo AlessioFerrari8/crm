@@ -2,7 +2,7 @@ import { afterRenderEffect, Component, DestroyRef, inject, signal, WritableSigna
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
-import { Subject, catchError, forkJoin, of, startWith, switchMap, tap } from 'rxjs';
+import { Subject, catchError, forkJoin, map, of, startWith, switchMap, tap } from 'rxjs';
 
 import { ICON_KEYS, resolveObjectIcon } from '../../../core/object-icons';
 import { UiButton } from '../../../components/ui/button';
@@ -17,6 +17,8 @@ import {
 import { FieldUpsert, ObjectTypeService } from '../../../services/object-type.service';
 import { ConfirmService } from '../../../services/confirm.service';
 import { labelOf, pluralOf } from '../../../core/label';
+import { PermissionService } from '../../../core/permissions';
+import { AuthService } from '../../../services/auth.service';
 import { I18nService, TranslationKey } from '../../../services/i18n';
 
 @Component({
@@ -31,6 +33,8 @@ export class ObjectsTab {
   private readonly confirmService = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly i18n = inject(I18nService);
+  protected readonly permissions = inject(PermissionService);
+  private readonly auth = inject(AuthService);
   protected readonly labelOf = labelOf;
   protected readonly pluralOf = pluralOf;
 
@@ -58,7 +62,9 @@ export class ObjectsTab {
         this.error.set(null);
       }),
       switchMap(() =>
-        this.objectTypeService.load().pipe(
+        // l'elenco qui ha anche i tipi spenti, il menu solo quelli accesi
+        forkJoin([this.objectTypeService.loadAll(), this.objectTypeService.load(), this.auth.load()]).pipe(
+          map(([all]) => all),
           catchError((err) => {
             this.error.set(err?.error?.message ?? this.i18n.t('objects.loadFailed'));
             return of<ObjectType[]>([]);
