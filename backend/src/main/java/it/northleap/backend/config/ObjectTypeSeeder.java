@@ -13,6 +13,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +50,14 @@ public class ObjectTypeSeeder implements ApplicationRunner {
         return Map.of("value", value, "label", label);
     }
 
+    // da quale record, automazione e scadenza nasce un promemoria o un'attività: serve a non crearne due volte lo stesso.
+    // Vanno dichiarati, o il validatore li butta via
+    private static final List<FieldSpec> SOURCE = List.of(
+            f("sourceId", "Record di origine", FieldType.TEXT).asHidden(),
+            f("sourceObject", "Tipo di origine", FieldType.TEXT).asHidden(),
+            f("sourceWorkflow", "Automazione di origine", FieldType.TEXT).asHidden(),
+            f("sourceDue", "Scadenza di origine", FieldType.TEXT).asHidden());
+
     private static final List<ObjectSpec> OBJECTS = List.of(
             new ObjectSpec("company", "Azienda", "Aziende", "building", "#0A84FF", List.of(
                     fReq("name", "Nome", FieldType.TEXT),
@@ -69,11 +78,12 @@ public class ObjectTypeSeeder implements ApplicationRunner {
                     f("sdiCode", "Codice destinatario SDI", FieldType.TEXT),
                     f("pec", "PEC", FieldType.EMAIL),
                     f("iban", "IBAN", FieldType.TEXT),
-                    fRelation("paymentMethod", "Modalità di pagamento", "payment_method")
+                    fRelation("paymentMethod", "Modalità di pagamento", "payment_method"),
+                    f("notes", "Note", FieldType.LONGTEXT)
             ))
                     .menu("customers", "contacts")
                     .list("name", "vat", "city", "phone", "email", "industry")
-                    .section("Dati principali", "name", "vat", "website", "email", "phone", "industry")
+                    .section("Dati principali", "name", "vat", "website", "email", "phone", "industry", "notes")
                     .section("Indirizzo", "address", "street", "zipCode", "city", "province", "country")
                     .section("Fatturazione", "taxCode", "sdiCode", "pec", "iban", "paymentMethod"),
             new ObjectSpec("contact", "Contatto", "Contatti", "user", "#2DD4FF", List.of(
@@ -83,7 +93,7 @@ public class ObjectTypeSeeder implements ApplicationRunner {
                     f("phone", "Telefono", FieldType.PHONE),
                     f("role", "Ruolo", FieldType.TEXT),
                     fOpts("type", "Tipo", FieldType.SELECT, true,
-                            List.of(opt("company", "Aziendale"), opt("private", "Privato"))),
+                            List.of(opt("company", "Aziendale"), opt("private", "Privato"))).startingAt("private"),
                     fRelation("company", "Azienda", "company"),
                     // fattura elettronica: non required, le anagrafiche esistenti devono chiaramente continuare a
                     // salvarsi. Cos amanca per fatturare lo dice il generatore, record x record
@@ -100,11 +110,13 @@ public class ObjectTypeSeeder implements ApplicationRunner {
                     f("consentSource", "Provenienza del consenso", FieldType.TEXT),
                     f("marketingOptOut", "Disiscritto dal marketing", FieldType.BOOLEAN),
                     f("marketingOptOutAt", "Disiscritto il", FieldType.DATETIME),
-                    f("mobile", "Cellulare", FieldType.PHONE)
+                    f("mobile", "Cellulare", FieldType.PHONE),
+                    f("notes", "Note", FieldType.LONGTEXT)
             ))
                     .menu("customers", "contacts")
                     .list("firstName", "lastName", "company", "role", "email", "phone", "mobile")
-                    .section("Dati principali", "firstName", "lastName", "email", "phone", "mobile", "role", "type", "company")
+                    .section("Dati principali", "firstName", "lastName", "email", "phone", "mobile", "role", "type", "company",
+                            "notes")
                     .section("Indirizzo", "street", "zipCode", "city", "province", "country")
                     .section("Fatturazione", "taxCode", "sdiCode", "pec")
                     .section("Marketing", "consentAt", "consentSource", "marketingOptOut", "marketingOptOutAt"),
@@ -230,6 +242,7 @@ public class ObjectTypeSeeder implements ApplicationRunner {
                     f("position", "Posizione", FieldType.DECIMAL).asHidden(),
                     f("completedAt", "Completata il", FieldType.DATETIME).asReadonly()
             ))
+                    .with(SOURCE)
                     .menu("work", "tasks").can("party", "task")
                     .list("title", "status", "priority", "dueDate", "assignee", "company", "project"),
             new ObjectSpec("ticket", "Ticket", "Ticket", "life-buoy", "#EF4444", List.of(
@@ -297,7 +310,8 @@ public class ObjectTypeSeeder implements ApplicationRunner {
                     // da quale calendario collegato viene: allo scollegamento si rimuovono tutti insieme
                     f("calendarAccount", "Calendario di origine", FieldType.TEXT),
                     fRelation("company", "Azienda", "company"),
-                    fRelation("contact", "Contatto", "contact")
+                    fRelation("contact", "Contatto", "contact"),
+                    f("assignee", "Assegnatario", FieldType.USER)
             ))
                     .menu("work", "tasks").can("party")
                     .list("title", "start", "end", "location", "company", "contact")
@@ -365,6 +379,7 @@ public class ObjectTypeSeeder implements ApplicationRunner {
                     fRelation("company", "Azienda", "company"),
                     fRelation("contact", "Contatto", "contact")
             ))
+                    .with(SOURCE)
                     .menu("work", "tasks").offMenu().can("party")
                     .list("title", "dueAt", "done", "company", "contact"),
             new ObjectSpec("supplier", "Fornitore", "Fornitori", "truck", "#78716C", List.of(
@@ -668,6 +683,26 @@ public class ObjectTypeSeeder implements ApplicationRunner {
             if (isNew) {
                 pageGeneratorService.generate(obj.getId(), true);
             }
+        }
+        contributions.orderedStream().forEach(c -> c.options().forEach(this::addOptions));
+    }
+
+    private void addOptions(String target, List<Map<String, Object>> options) {
+        String[] path = target.split("\\.");
+        FieldDef field = path.length != 2 ? null : objectTypeRepository.findByKey(path[0])
+                .flatMap(t -> fieldDefRepository.findByObjectType_IdAndKey(t.getId(), path[1])).orElse(null);
+        // l'ha tolto l'utente, oppure non ha un elenco chiuso e accetta già tutto
+        if (field == null || field.getOptions() == null || field.getOptions().isEmpty()) return;
+        for (Map<String, Object> option : options) {
+            Object value = option.get("value");
+            ledger.once(SeedLedger.option(path[0], path[1], String.valueOf(value)), () -> {
+                if (field.getOptions().stream().anyMatch(o -> value.equals(o.get("value")))) return;
+                List<Map<String, Object>> all = new ArrayList<>(field.getOptions());
+                all.add(option);
+                field.setOptions(all);
+                fieldDefRepository.save(field);
+                log.info("seed: added option {} to {}", value, target);
+            });
         }
     }
 

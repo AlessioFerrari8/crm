@@ -112,8 +112,9 @@ public class PermissionSeeder implements ApplicationRunner {
                 permission.setCanWrite(true);
                 // le ore: un agente vede e scrive solo le sue, il manager invece quelle di tutti
                 if ("time".equals(resource)) permission.setScope(PermScope.OWN);
-                // una campagna manda migliaia di email che non si annullano: all'agente solo lettura
-                if ("campaign".equals(resource)) permission.setCanWrite(false);
+                // una campagna manda migliaia di email che non si annullano, e modelli di stampa e pagine sono di tutti:
+                // all'agente solo lettura
+                if (Set.of("campaign", "page").contains(resource)) permission.setCanWrite(false);
             }
             case "viewer" -> permission.setCanRead(true);
             case "member" -> {

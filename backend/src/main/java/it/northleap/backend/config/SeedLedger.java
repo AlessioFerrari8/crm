@@ -20,6 +20,10 @@ public class SeedLedger {
         return "field:" + objectKey + "." + fieldKey;
     }
 
+    public static String option(String objectKey, String fieldKey, String value) {
+        return "option:" + objectKey + "." + fieldKey + ":" + value;
+    }
+
     public static String workflow(String seedKey) {
         return "workflow:" + seedKey;
     }

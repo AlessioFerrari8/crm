@@ -14,5 +14,12 @@ public interface DataMigration {
 
     int order();
 
-    void run(JdbcTemplate jdbc);
+    // si scrive uno dei due: quello con state serve solo a chi tratta diversamente un'installazione già in uso
+    default void run(JdbcTemplate jdbc, InstallationState state) {
+        run(jdbc);
+    }
+
+    default void run(JdbcTemplate jdbc) {
+        throw new UnsupportedOperationException("Data migration without a run method: " + key());
+    }
 }

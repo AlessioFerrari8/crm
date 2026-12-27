@@ -55,3 +55,16 @@ UPDATE record SET title = 'Ordinaria', data = data || '{"name": "Ordinaria"}' WH
 
 -- un controllo messo a mano da chi gestisce il database: non è un elenco generato e deve restare
 ALTER TABLE record ADD CONSTRAINT record_title_check CHECK (length(title) < 1000);
+
+-- chi ha solo rinominato un campo non deve perdere il valore di partenza
+UPDATE field_def SET label = 'Tipologia' WHERE object_type_id = pg_temp.type_id('contact') AND key = 'type';
+
+-- due tabelle che la fotografia non ha: il workspace configurato e i permessi di partenza
+CREATE TABLE workspace (id uuid PRIMARY KEY, name varchar(255) NOT NULL, brand_color varchar(255) NOT NULL,
+                        onboarded boolean NOT NULL, created_at timestamptz NOT NULL);
+INSERT INTO workspace VALUES (gen_random_uuid(), 'Officina Rossi', '#0A84FF', true, '2026-01-01T10:00:00Z');
+CREATE TABLE permission (id uuid PRIMARY KEY, role_id uuid NOT NULL, resource varchar(255) NOT NULL, can_read boolean NOT NULL,
+                         can_write boolean NOT NULL, can_execute boolean NOT NULL, scope varchar(255) NOT NULL,
+                         created_at timestamptz NOT NULL);
+INSERT INTO permission
+SELECT gen_random_uuid(), id, 'page', true, true, false, 'ALL', '2026-01-01T10:00:00Z' FROM role WHERE key = 'agent';
