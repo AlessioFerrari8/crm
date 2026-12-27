@@ -47,6 +47,8 @@ public class UserPreferenceService {
         pref.setCurrencyDecimals(dto.currencyDecimals());
         pref.setTruncateTrailingZeros(dto.truncateTrailingZeros());
         pref.setDateFormat(dto.dateFormat());
+        if (dto.locale() != null) pref.setLocale(dto.locale());
+        if (dto.theme() != null) pref.setTheme(dto.theme());
         if (dto.groupSeparator().equals(dto.decimalSeparator())) {
             throw new BadRequestException("Group and decimal separators must differ");
         }
