@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
 import java.util.Map;
@@ -59,6 +60,15 @@ public class GlobalExceptionAdvice {
                 "timestamp", Instant.now().toString(),
                 "status", ex.getStatusCode().value(),
                 "message", ex.getReason() == null ? "" : ex.getReason()));
+    }
+
+    // un indirizzo che non esiste (anche Swagger spento) non è un errore del server
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleNoResource(NoResourceFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "status", 404,
+                "message", "Indirizzo inesistente"));
     }
 
     @ExceptionHandler(Exception.class)
