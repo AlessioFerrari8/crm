@@ -186,4 +186,15 @@ class WorkflowEngineTest {
 
         assertTrue((Boolean) result.get("queued"));
     }
+
+    @Test
+    void fieldChangedIgnoresTheSameAmountWrittenDifferently() {
+        Workflow wf = workflow(Map.of("type", "field.changed", "objectKey", "deal", "field", "amount"), null);
+        when(workflowRepository.findByIsActiveTrue()).thenReturn(List.of(wf));
+
+        Record after = record("new", Map.of("amount", new java.math.BigDecimal("500.00")));
+        engine.onUpdated(new RecordUpdatedEvent("deal", after, Map.of("amount", 500.0), "new"));
+
+        verify(workflowRepository, never()).findById(any());
+    }
 }

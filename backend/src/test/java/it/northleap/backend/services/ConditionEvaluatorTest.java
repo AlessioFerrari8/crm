@@ -139,4 +139,15 @@ class ConditionEvaluatorTest {
         Record r = record(null, Map.of());
         assertEquals("Value: ", evaluator.interpolate("Value: {{record.missing}}", r));
     }
+
+    // un importo è BigDecimal appena salvato e Double quando si rilegge
+    @Test
+    void numbersAreComparedByValue() {
+        Record r = record(null, Map.of("amount", new java.math.BigDecimal("500.00")));
+        assertTrue(evaluator.evaluate(Map.of("field", "amount", "op", "eq", "value", 500.0), r));
+        assertTrue(evaluator.evaluate(Map.of("field", "amount", "op", "eq", "value", 500), r));
+        assertFalse(evaluator.evaluate(Map.of("field", "amount", "op", "neq", "value", 500), r));
+        assertTrue(evaluator.evaluate(Map.of("field", "amount", "op", "neq", "value", 500.01), r));
+        assertFalse(evaluator.evaluate(Map.of("field", "amount", "op", "eq", "value", "500"), r));
+    }
 }
