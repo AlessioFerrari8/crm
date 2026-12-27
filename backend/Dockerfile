@@ -28,4 +28,6 @@ USER app
 COPY --from=build /app/build/libs/*.jar app.jar
 
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# senza un limite la JVM prende un quarto della memoria del contenitore e lascia il resto inutilizzato; SerialGC perché su
+# un server piccolo gli altri raccoglitori costano più memoria di quella che liberano
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=65", "-XX:+UseSerialGC", "-jar", "app.jar"]
