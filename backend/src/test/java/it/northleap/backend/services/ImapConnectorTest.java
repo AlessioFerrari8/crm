@@ -24,7 +24,7 @@ class ImapConnectorTest {
 
     private static final String PASSWORD = "password-della-casella";
 
-    private final SecretCipher cipher = new SecretCipher("I/9Dwk79ZmEW8GfkJDE0w0EwqKHbH/hgMVpLv+VGEkw=");
+    private final SecretCipher cipher = new SecretCipher("I/9Dwk79ZmEW8GfkJDE0w0EwqKHbH/hgMVpLv+VGEkw=", "");
     private final List<String> received = new CopyOnWriteArrayList<>();
     private ServerSocket server;
     private String greeting = "* OK IMAP4rev1 pronto";

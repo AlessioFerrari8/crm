@@ -31,7 +31,7 @@ class MailboxServiceTest {
     @Mock private MailScannerService scanner;
     @Mock private ImapConnector connector;
 
-    private final SecretCipher cipher = new SecretCipher("I/9Dwk79ZmEW8GfkJDE0w0EwqKHbH/hgMVpLv+VGEkw=");
+    private final SecretCipher cipher = new SecretCipher("I/9Dwk79ZmEW8GfkJDE0w0EwqKHbH/hgMVpLv+VGEkw=", "");
     private MailboxService service;
     private MailboxConfig saved;
 
