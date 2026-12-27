@@ -3,6 +3,7 @@ package app.crm.portal;
 
 import app.crm.entities.ObjectType;
 import app.crm.exceptions.NotFoundException;
+import app.crm.modules.ModuleService;
 import app.crm.repositories.ObjectTypeRepository;
 import app.crm.repositories.RecordRepository;
 import app.crm.entities.Record;
@@ -26,10 +27,11 @@ public class PortalAccessService {
 
     private final RecordRepository recordRepository;
     private final ObjectTypeRepository objectTypeRepository;
+    private final ModuleService moduleService;
 
     public List<Record> owned(PortalPrincipal p, Set<String> keys) {
         List<UUID> types = objectTypeRepository.findAll().stream()
-                .filter(t -> keys.contains(t.getKey())).map(ObjectType::getId).toList();
+                .filter(t -> keys.contains(t.getKey()) && moduleService.isTypeEnabled(t.getKey())).map(ObjectType::getId).toList();
         if (types.isEmpty()) return List.of();
         UUID company = companyOf(p);
         return recordRepository.findForPortal(types, p.contactId().toString(), company == null ? null : company.toString());
@@ -38,7 +40,8 @@ public class PortalAccessService {
     // ogni get per id passa di qui. 404 e 403: un 403 confermerebbe che il record esiste
     public Record assertOwned(PortalPrincipal p, UUID recordId, Set<String> keys) {
         Record r = recordRepository.findByIdAndIsDeletedFalse(recordId)
-                .filter(x -> keys.contains(x.getObjectType().getKey()))
+                .filter(x -> keys.contains(x.getObjectType().getKey())
+                        && moduleService.isTypeEnabled(x.getObjectType().getKey()))
                 .orElseThrow(() -> new NotFoundException("Non trovato"));
         UUID company = companyOf(p);
         if (links(r, "contact", p.contactId()) || (company != null && links(r, "company", company))) return r;
