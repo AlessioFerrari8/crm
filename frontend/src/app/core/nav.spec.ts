@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Route, Router } from '@angular/router';
+import { Route } from '@angular/router';
 
 import { routes } from '../app.routes';
 import { IMeResponse } from '../models/IMeResponse';
@@ -24,7 +24,6 @@ describe('menu', () => {
     objects.set([type('contact'), type('invoice'), type('goal', false)]);
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: '**', children: [] }]),
         { provide: AuthService, useValue: { user } },
         { provide: ObjectTypeService, useValue: { objects } }
       ]
@@ -35,7 +34,7 @@ describe('menu', () => {
   it('has unique ids and only pages that exist', () => {
     const ids = NAV_ITEMS.map((i) => i.id);
     expect(new Set(ids).size).toBe(ids.length);
-    const paths = routes.find((r) => r.canActivate)!.children!.map((r: Route) => `/${r.path}`);
+    const paths = routes.find((r) => r.path === '')!.children!.map((r: Route) => `/${r.path}`);
     expect(NAV_ITEMS.filter((i) => !paths.includes(i.route)).map((i) => i.route)).toEqual([]);
   });
 
@@ -73,17 +72,15 @@ describe('menu', () => {
       expect(ids()['sales']).toBeUndefined();
     });
 
-    it('keeps the types never used in "other" where there is data already', async () => {
+    it('keeps the types without records in "other" where there is data already', () => {
       objects.set([type('contact', true, { hasRecords: true }), type('invoice', true, { hasRecords: false })]);
       expect(ids()['other']).toContain('invoice');
-      await TestBed.inject(Router).navigateByUrl('/o/invoice');
+      objects.set([type('contact', true, { hasRecords: true }), type('invoice', true, { hasRecords: true })]);
       expect(ids()['money']).toContain('invoice');
     });
 
     it('leaves every type in its group on a new installation, also after the first record', () => {
-      objects.set([type('contact', true, { hasRecords: false }), type('invoice', true, { hasRecords: false })]);
-      TestBed.tick();
-      expect(ids()['money']).toContain('invoice');
+      user.set({ installation: { fresh: true, setupDone: false, trade: null } });
       objects.set([type('contact', true, { hasRecords: true }), type('invoice', true, { hasRecords: false })]);
       expect(ids()['money']).toContain('invoice');
     });

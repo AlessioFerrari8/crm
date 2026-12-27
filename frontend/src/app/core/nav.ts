@@ -1,6 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { computed, effect, inject, Service, signal } from '@angular/core';
-import { NavigationEnd, Router } from '@angular/router';
+import { computed, inject, Service, } from '@angular/core';
 import { LucideIconData } from 'lucide-angular';
 import { Observable, switchMap } from 'rxjs';
 
@@ -127,10 +126,6 @@ const GROUP_OF: Record<string, NavGroup> = {
   invoice: 'money', payment: 'money', delivery_note: 'stock'
 };
 
-// tipi aperti almeno una volta da questo browser, e se l'installazione è nata vuota sotto i suoi occhi
-const USED_KEY = 'nav-used';
-const FRESH_KEY = 'nav-fresh';
-
 // il listino serve solo a chi scrive documenti o tiene il magazzino
 const PRODUCT_USERS = ['quotes', 'invoices', 'stock'];
 
@@ -150,24 +145,6 @@ export class NavService {
   private readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly http = inject(HttpClient);
-
-  private readonly used = signal<string[]>((localStorage.getItem(USED_KEY) ?? '').split(',').filter(Boolean));
-
-  constructor() {
-    const open = (url: string) => {
-      const key = /^\/o\/([^/?#]+)/.exec(url)?.[1];
-      if (!key || this.used().includes(key)) return;
-      this.used.update((keys) => [...keys, key]);
-      localStorage.setItem(USED_KEY, this.used().join(','));
-    };
-    const router = inject(Router);
-    open(router.url);
-    router.events.subscribe((e) => e instanceof NavigationEnd && open(e.urlAfterRedirects));
-    effect(() => {
-      const types = this.objectTypes.objects();
-      if (types?.length && types.every((t) => t.menuVisible === false || t.hasRecords === false)) localStorage.setItem(FRESH_KEY, '1');
-    });
-  }
 
   // le pagine di NAV_ITEMS che questo utente può aprire
   readonly pages = computed<NavPage[]>(() =>
@@ -213,11 +190,11 @@ export class NavService {
   }
 
   // Il menu diviso in gruppi. In un'installazione che ha già dei dati i tipi mai usati partono in "Altro":
-  // aprirne uno, o crearne un record, lo riporta nel suo gruppo
+  // il primo record li riporta nel loro gruppo
   private grouped(): NavSection[] {
     const types = this.readable().filter((o) => o.menuVisible !== false);
-    const existing = types.some((o) => o.hasRecords) && !localStorage.getItem(FRESH_KEY);
-    const place = (o: ObjectType) => (existing && o.hasRecords === false && !this.used().includes(o.key) ? 'other' : groupOf(o));
+    const existing = !this.auth.user()?.installation?.fresh && types.some((o) => o.hasRecords);
+    const place = (o: ObjectType) => (existing && o.hasRecords === false ? 'other' : groupOf(o));
     const pages = this.pages().filter((p) => p.id !== 'settings');
     return SECTIONS.map(({ id, labelKey }) => {
       const own = pages.filter((p) => p.group === id);
