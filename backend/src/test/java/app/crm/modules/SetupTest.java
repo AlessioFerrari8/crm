@@ -28,6 +28,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -309,5 +312,22 @@ class SetupTest extends AbstractAuthzTest {
         assertNull(ItalianVat.normalize("00743110158"));
         assertNull(ItalianVat.normalize("0074311015"));
         assertNull(ItalianVat.normalize("00000000000"));
+    }
+
+    @Test
+    void twoSwitchesAtTheSameTimeBothAnswer() throws Exception {
+        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            for (int i = 0; i < 5; i++) {
+                rows.deleteAll();
+                modules.refresh();
+                List<Future<Integer>> answers = new ArrayList<>();
+                for (int n = 0; n < 2; n++) {
+                    answers.add(pool.submit(() -> send(put("/api/modules/documents"),
+                            Map.of("enabled", false)).andReturn().getResponse().getStatus()));
+                }
+                for (Future<Integer> answer : answers) assertEquals(200, answer.get());
+                assertFalse(modules.isEnabled("documents"));
+            }
+        }
     }
 }

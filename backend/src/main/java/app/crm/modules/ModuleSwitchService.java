@@ -2,6 +2,7 @@ package app.crm.modules;
 
 import app.crm.exceptions.ApiException;
 import app.crm.repositories.ObjectTypeRepository;
+import app.crm.repositories.WorkspaceRepository;
 import app.crm.security.Actor;
 import app.crm.services.AuditService;
 import app.crm.services.PermissionDefaultsService;
@@ -49,6 +50,7 @@ public class ModuleSwitchService {
     private final AppModuleRepository modules;
     private final ObjectTypeRepository objectTypes;
     private final ModuleService moduleService;
+    private final WorkspaceRepository workspaces;
     private final PermissionDefaultsService permissionDefaults;
     private final AuditService auditService;
     private final ObjectProvider<ModuleReady> ready;
@@ -80,6 +82,7 @@ public class ModuleSwitchService {
     // rifiuta con i loro nomi, a meno di spegnere anche quelli
     @Transactional
     public ModuleChange set(Actor actor, Map<String, Boolean> wanted, boolean cascade, String ip) {
+        oneAtATime();
         Set<String> ready = readyKeys();
         wanted.forEach((key, enabled) -> {
             BuiltinModule module = BuiltinModules.find(key);
@@ -120,11 +123,18 @@ public class ModuleSwitchService {
 
     @Transactional
     public ModuleChange undo(Actor actor, String token, String ip) {
+        oneAtATime();
         Undo last = undo;
         if (last == null || !last.token().equals(token) || Instant.now().isAfter(last.expiresAt())) {
             throw new ApiException(HttpStatus.GONE, "MODULE_UNDO_EXPIRED");
         }
         return write(actor, last.before(), ip, false);
+    }
+
+    // due modifiche insieme lascerebbero acceso un modulo senza quello che gli serve
+    private void oneAtATime() {
+        workspaces.findForUpdate();
+        moduleService.refresh();
     }
 
     private void switchOnRequired(BuiltinModule module, Map<String, Boolean> wanted, Map<String, Boolean> target) {
