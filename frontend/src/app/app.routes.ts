@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 
 import { authGuard } from './core/auth.guard';
+// lane: oggi
+import { todayRoutes } from './features/today/today.routes';
 
 // Routing piatto: la shell (sidebar/topbar) vive nel root app.html in base allo stato di auth,
 // quindi qui non c'è un componente layout: le rotte protette sono figlie di un parent pathless
@@ -62,11 +64,8 @@ export const routes: Routes = [
     path: '',
     canActivate: [authGuard],
     children: [
-      {
-        path: '',
-        title: 'route.dashboard',
-        loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.Dashboard)
-      },
+      // lane: oggi
+      ...todayRoutes,
       {
         path: 'o/:objectKey',
         loadComponent: () => import('./pages/record-list/record-list').then((m) => m.RecordList)

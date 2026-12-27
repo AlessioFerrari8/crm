@@ -1,0 +1,123 @@
+@if (data(); as page) {
+  <div class="mx-auto max-w-6xl">
+    <header class="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h1 class="text-2xl font-semibold">{{ greeting() }}</h1>
+        <p class="text-sm text-base-content/60 first-letter:uppercase">{{ date() }}</p>
+      </div>
+      @if (page.canCreate.includes('task')) {
+        <a class="btn btn-primary btn-sm min-h-11 rounded-sm sm:min-h-0" [routerLink]="['/o', 'task']"
+          [queryParams]="{ new: 1 }">+ {{ i18n.t('today.new.task') }}</a>
+      }
+    </header>
+
+    <!-- sul telefono le due colonne si sciolgono e l'ordine lo danno le classi order -->
+    <div class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
+      <div class="contents lg:flex lg:flex-col lg:gap-4">
+        @for (block of main(); track block.key) {
+          <section class="rounded-sm border border-base-300 bg-base-100 lg:order-none"
+            [class.order-2]="block.key !== 'late' && block.key !== 'today' && block.key !== 'appointments'">
+            <h2 class="border-b border-base-300 px-3 py-2 text-sm font-semibold">
+              {{ blockTitle(block.key) }} <span class="font-normal text-base-content/60">{{ block.total }}</span>
+            </h2>
+            <app-today-rows [items]="block.items" [blockKey]="block.key" [done]="completions.done()"
+              (complete)="completions.complete($event)" (undo)="completions.undo($event)" />
+            @if (block.total > block.items.length) {
+              <a class="link flex min-h-11 items-center border-t border-base-200 px-3 text-sm sm:min-h-9"
+                [routerLink]="listLink(block.key)">{{ i18n.t('today.showAll', { n: block.total }) }}</a>
+            }
+          </section>
+        } @empty {
+          <section class="rounded-sm border border-base-300 bg-base-100 px-3 py-6">
+            <p class="text-sm">{{ i18n.t('today.empty') }}</p>
+            @if (creatable().length) {
+              <div class="mt-3 flex flex-wrap gap-2">
+                @for (key of creatable(); track key) {
+                  <a class="btn btn-sm min-h-11 rounded-sm sm:min-h-0" [routerLink]="['/o', key]"
+                    [queryParams]="{ new: 1 }">{{ newLabel(key) }}</a>
+                }
+              </div>
+            }
+          </section>
+        }
+      </div>
+
+      <div class="contents lg:flex lg:flex-col lg:gap-4">
+        @if (page.money; as sums) {
+          <section class="order-1 rounded-sm border border-base-300 bg-base-100 lg:order-none">
+            <h2 class="border-b border-base-300 px-3 py-2 text-sm font-semibold">{{ i18n.t('today.money') }}</h2>
+            <ul class="divide-y divide-base-200 text-sm tabular-nums">
+              <li>
+                <a class="flex min-h-11 items-center justify-between gap-2 px-3 hover:bg-base-200/50 sm:min-h-9" [routerLink]="listLink('toCollect')">
+                  <span>{{ i18n.t('today.toCollect') }}</span><span class="font-semibold">{{ money(sums.toCollect) }}</span>
+                </a>
+              </li>
+              @if (sums.overdue !== 0 || sums.overdueCount > 0) {
+                <li>
+                  <a class="flex min-h-11 items-center justify-between gap-2 px-3 hover:bg-base-200/50 sm:min-h-9" [routerLink]="listLink('overdue')">
+                    <span>
+                      {{ i18n.t('today.overdue') }}
+                      <span class="text-base-content/60">({{ i18n.t(sums.overdueCount === 1 ? 'today.invoice' : 'today.invoices', { n: sums.overdueCount }) }})</span>
+                    </span>
+                    <span class="font-semibold text-error">{{ money(sums.overdue) }}</span>
+                  </a>
+                </li>
+              }
+              <li>
+                <a class="flex min-h-11 items-center justify-between gap-2 px-3 hover:bg-base-200/50 sm:min-h-9" [routerLink]="listLink('invoiced')">
+                  <span>{{ i18n.t('today.invoiced') }}</span><span class="font-semibold">{{ money(sums.invoicedThisMonth) }}</span>
+                </a>
+              </li>
+            </ul>
+          </section>
+        }
+
+        @if (upcoming(); as block) {
+          <section class="order-4 rounded-sm border border-base-300 bg-base-100 lg:order-none">
+            <h2 class="border-b border-base-300 px-3 py-2 text-sm font-semibold">
+              {{ i18n.t('today.block.upcoming') }} <span class="font-normal text-base-content/60">{{ block.total }}</span>
+            </h2>
+            <app-today-rows [items]="block.items" blockKey="upcoming" [done]="completions.done()"
+              (complete)="completions.complete($event)" (undo)="completions.undo($event)" />
+            @if (block.total > block.items.length) {
+              <a class="link flex min-h-11 items-center border-t border-base-200 px-3 text-sm sm:min-h-9"
+                [routerLink]="listLink('upcoming')">{{ i18n.t('today.showAll', { n: block.total }) }}</a>
+            }
+          </section>
+        }
+
+        @if (page.firstSteps && !stepsHidden()) {
+          <section class="order-5 rounded-sm border border-base-300 bg-base-100 lg:order-none">
+            <div class="flex items-center justify-between border-b border-base-300 px-3 py-1">
+              <h2 class="text-sm font-semibold">{{ i18n.t('today.steps') }}</h2>
+              <button type="button" class="btn btn-ghost btn-sm min-h-11 rounded-sm sm:min-h-0" (click)="hideSteps()">
+                {{ i18n.t('today.hide') }}
+              </button>
+            </div>
+            <ul class="divide-y divide-base-200 text-sm">
+              @for (step of page.firstSteps; track step.key) {
+                <li>
+                  @if (step.done) {
+                    <div class="flex min-h-11 items-center justify-between gap-2 px-3 text-base-content/60 sm:min-h-9">
+                      <span class="line-through">{{ stepLabel(step.key) }}</span>
+                      <span class="text-xs">{{ i18n.t('today.stepDone') }}</span>
+                    </div>
+                  } @else {
+                    <a class="link flex min-h-11 items-center px-3 sm:min-h-9" [routerLink]="router.parseUrl(step.route)">
+                      {{ stepLabel(step.key) }}
+                    </a>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    </div>
+  </div>
+} @else if (failed()) {
+  <p class="text-sm">{{ i18n.t('today.loadError') }}</p>
+  <button type="button" class="btn btn-sm mt-2 rounded-sm" (click)="load()">{{ i18n.t('today.retry') }}</button>
+} @else {
+  <div class="flex justify-center py-8"><ui-spinner /></div>
+}

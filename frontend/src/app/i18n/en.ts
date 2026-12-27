@@ -1,4 +1,6 @@
 import { APP_NAME } from '../core/brand';
+// lane: oggi
+import { todayEn } from './en/today';
 
 export const en = {
   // diffused across the whole APP
@@ -1196,4 +1198,7 @@ export const en = {
   'sidebar.navAria': 'Main navigation',
   'sidebar.closeMenu': 'Close menu',
   'topbar.menuAria': 'Open menu',
+
+  // lane: oggi
+  ...todayEn
 }

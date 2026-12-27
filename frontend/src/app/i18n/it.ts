@@ -1,4 +1,6 @@
 import { APP_NAME } from '../core/brand';
+// lane: oggi
+import { todayIt } from './it/today';
 
 export const it = {
   // across the whole CRM
@@ -1168,4 +1170,7 @@ export const it = {
   'sidebar.navAria': 'Navigazione principale',
   'sidebar.closeMenu': 'Chiudi menu',
   'topbar.menuAria': 'Apri menu',
+
+  // lane: oggi
+  ...todayIt
 }

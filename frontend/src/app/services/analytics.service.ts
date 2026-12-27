@@ -4,7 +4,6 @@ import { Observable } from 'rxjs';
 
 import { API_BASE_URL } from '../core/api-config';
 import { IRevenuePoint } from '../models/IRevenuePoint';
-import { IEfficiencyPoint } from '../models/IEfficiencyPoint';
 import { IPipelinePoint } from '../models/IPipelinePoint';
 import { IActivityPoint } from '../models/IActivityPoint';
 
@@ -14,13 +13,9 @@ export class AnalyticsService {
   private readonly http = inject(HttpClient);
   private readonly base = `${API_BASE_URL}/api/analytics`;
 
-  // 4 endpoint per le analitycs
+  // le serie dei grafici
   revenue(): Observable<IRevenuePoint[]> {
     return this.http.get<IRevenuePoint[]>(`${this.base}/revenue`);
-  }
-
-  efficiency(): Observable<IEfficiencyPoint[]> {
-    return this.http.get<IEfficiencyPoint[]>(`${this.base}/efficiency`);
   }
 
   pipeline(): Observable<IPipelinePoint[]> {

@@ -1,0 +1,27 @@
+<div class="mx-auto max-w-3xl">
+  <a class="link inline-flex min-h-11 items-center text-sm sm:min-h-0" routerLink="/">{{ i18n.t('today.title') }}</a>
+  <h1 class="mb-3 text-2xl font-semibold">
+    {{ title() }}
+    @if (block(); as b) {
+      <span class="text-base font-normal text-base-content/60">{{ b.total }}</span>
+    }
+  </h1>
+
+  @if (block(); as b) {
+    <div class="rounded-sm border border-base-300 bg-base-100">
+      @if (b.items.length) {
+        <app-today-rows [items]="b.items" [blockKey]="b.key" [done]="completions.done()"
+          (complete)="completions.complete($event)" (undo)="completions.undo($event)" />
+      } @else {
+        <p class="px-3 py-6 text-sm">{{ i18n.t('today.listEmpty') }}</p>
+      }
+    </div>
+    @if (b.total > b.items.length) {
+      <p class="mt-2 text-sm text-base-content/60">{{ i18n.t('today.shown', { n: b.items.length, total: b.total }) }}</p>
+    }
+  } @else if (failed()) {
+    <p class="text-sm">{{ i18n.t('today.loadError') }}</p>
+  } @else {
+    <div class="flex justify-center py-8"><ui-spinner /></div>
+  }
+</div>
