@@ -86,8 +86,9 @@ public class CampaignController {
 
     @GetMapping("/{id}/recipients")
     @RequirePerm(resource = "campaign", action = PermAction.READ)
-    public List<CampaignRecipient> recipients(@PathVariable UUID id, @RequestParam(required = false)RecipientStatus status) {
-        return campaignService.recipients(id, status);
+    public List<CampaignRecipient> recipients(@CurrentActor Actor actor, @PathVariable UUID id,
+                                              @RequestParam(required = false) RecipientStatus status) {
+        return campaignService.recipients(actor, id, status);
     }
 
 }
