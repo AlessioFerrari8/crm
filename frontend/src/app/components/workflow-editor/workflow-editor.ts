@@ -38,10 +38,10 @@ export class WorkflowEditor {
   protected readonly TrashIcon = Trash2;
 
   protected readonly palette: PaletteItem[] = [
-    { type: 'action', labelKey: 'wf.node.action', icon: Zap, color: '#2563eb' },
-    { type: 'condition', labelKey: 'wf.node.condition', icon: Filter, color: '#f59e0b' },
-    { type: 'loop', labelKey: 'wf.node.loop', icon: Repeat, color: '#8b5cf6' },
-    { type: 'delay', labelKey: 'wf.node.delay', icon: Clock, color: '#10b981' }
+    { type: 'action', labelKey: 'wf.node.action', icon: Zap, color: 'var(--chart-1)' },
+    { type: 'condition', labelKey: 'wf.node.condition', icon: Filter, color: 'var(--color-warning)' },
+    { type: 'loop', labelKey: 'wf.node.loop', icon: Repeat, color: 'var(--chart-5)' },
+    { type: 'delay', labelKey: 'wf.node.delay', icon: Clock, color: 'var(--color-muted)' }
   ];
 
   protected readonly handles: Record<WfNodeType, string[]> = {
@@ -95,7 +95,7 @@ export class WorkflowEditor {
       if (!s || !t) continue;
       const p1 = this.handlePos(s, e.sourceHandle ?? 'out');
       const p2 = { x: t.x + NODE_W / 2, y: t.y };
-      const color = e.sourceHandle === 'false' ? '#ef4444' : e.sourceHandle === 'true' ? '#10b981' : '#9aa1ac';
+      const color = e.sourceHandle === 'false' ? 'var(--color-error)' : e.sourceHandle === 'true' ? 'var(--color-success)' : 'var(--field-line)';
       out.push({ id: e.id, color, d: `M${p1.x},${p1.y} C${p1.x},${p1.y + 50} ${p2.x},${p2.y - 50} ${p2.x},${p2.y}` });
     }
     return out;
@@ -110,7 +110,7 @@ export class WorkflowEditor {
   }
 
   protected nodeColor(n: WfNode): string {
-    return n.type === 'trigger' ? '#64748b' : this.paletteFor(n.type)?.color ?? '#64748b';
+    return n.type === 'trigger' ? 'var(--color-base-content)' : this.paletteFor(n.type)?.color ?? 'var(--color-base-content)';
   }
 
   protected handlePos(n: WfNode, handle: string): { x: number; y: number } {

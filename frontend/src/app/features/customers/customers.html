@@ -6,7 +6,7 @@
   @if (chips().length > 0) {
     <div class="join" role="group">
       @for (c of chips(); track c.id) {
-        <button type="button" class="join-item btn btn-sm max-lg:h-11" [class.btn-active]="kind() === c.id" [class.text-primary]="kind() === c.id" [attr.aria-pressed]="kind() === c.id" (click)="kind.set(c.id)">{{ i18n.t(c.labelKey) }}</button>
+        <button type="button" class="join-item btn btn-sm max-lg:h-11" [class.btn-active]="kind() === c.id" [class.text-accent]="kind() === c.id" [attr.aria-pressed]="kind() === c.id" (click)="kind.set(c.id)">{{ i18n.t(c.labelKey) }}</button>
       }
     </div>
   }

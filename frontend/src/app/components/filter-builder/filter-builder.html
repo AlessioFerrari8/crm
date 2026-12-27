@@ -10,7 +10,7 @@
 
   @for (c of value().conditions; track $index) {
     @if (isGroup(c)) {
-      <div class="ml-3 border-l-2 border-primary/30 pl-2">
+      <div class="ml-3 border-l-2 border-accent/30 pl-2">
         <app-filter-builder [fields]="fields()" [value]="asGroup(c)" (valueChange)="patchGroup($index, $event)" />
         <button type="button" class="btn btn-ghost btn-xs text-error rounded-sm mt-1" (click)="removeAt($index)">{{ i18n.t('filter.removeGroup') }}</button>
       </div>

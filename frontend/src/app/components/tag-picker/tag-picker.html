@@ -1,8 +1,7 @@
 <div class="flex items-center flex-wrap gap-1">
   @for (t of mine(); track t.id) {
     <span class="badge badge-sm rounded-sm gap-1"
-        [style.background-color]="t.color ?? undefined"
-        [style.border-color]="t.color ?? undefined">
+        [class.chip-tint]="t.color" [style.--chip]="t.color || null">
       {{ t.name }}
       @if (!readonly()) {
         <button type="button" class="opacity-60 hover:opacity-100" (click)="detach(t)" [attr.aria-label]="i18n.t('tags.remove')">✕</button>

@@ -9,7 +9,7 @@
       </button>
     }
     @if (connecting()) {
-      <p class="mt-2 text-[10px] text-primary">
+      <p class="mt-2 text-xs text-accent">
         {{ i18n.t('wfEditor.hint') }} <button class="underline" (click)="cancelConnect()">{{ i18n.t('wf.cancelConnect') }}</button>
       </p>
     }
@@ -22,13 +22,13 @@
     <div class="relative" [style.width.px]="CANVAS_W" [style.height.px]="CANVAS_H">
       <svg class="absolute inset-0 pointer-events-none" [attr.width]="CANVAS_W" [attr.height]="CANVAS_H">
         @for (e of edgePaths(); track e.id) {
-          <path [attr.d]="e.d" [attr.stroke]="e.color" stroke-width="2" fill="none" />
+          <path [attr.d]="e.d" [style.stroke]="e.color" stroke-width="2" fill="none" />
         }
       </svg>
 
       @for (n of value().nodes; track n.id) {
         <div class="absolute rounded-sm border-2 bg-base-100 shadow-sm cursor-move"
-             [class.border-primary]="selected() === n.id"
+             [class.border-accent]="selected() === n.id"
              [class.border-base-300]="selected() !== n.id"
              [style.left.px]="n.x" [style.top.px]="n.y" [style.width.px]="NODE_W" [style.min-height.px]="NODE_H"
              (pointerdown)="onPointerDown(n, $event)"
@@ -44,9 +44,9 @@
           </div>
           <div class="flex justify-around border-t border-base-300 px-1 py-0.5">
             @for (h of handles[n.type]; track h) {
-              <button class="rounded-full px-1.5 text-[9px] text-base-content"
-                      [class.bg-primary]="isConnecting(n.id, h)"
-                      [class.text-primary-content]="isConnecting(n.id, h)"
+              <button class="rounded-full px-1.5 text-xs text-base-content"
+                      [class.bg-accent]="isConnecting(n.id, h)"
+                      [class.text-accent-content]="isConnecting(n.id, h)"
                       [class.opacity-50]="!isConnecting(n.id, h)"
                       (click)="$event.stopPropagation(); onHandleClick(n.id, h)">
                 ● {{ i18n.enumLabel('wfHandle', h) }}
@@ -110,7 +110,7 @@
                         [value]="actionConfigJson()"
                         (input)="onActionConfigInput(val($event))"></textarea>
             </div>
-            <p class="text-[10px] text-base-content/40">{{ i18n.t('wfEditor.useBefore') }} <code>{{ recordPlaceholder() }}</code> {{ i18n.t('wfEditor.useAfter') }}</p>
+            <p class="text-xs text-base-content/40">{{ i18n.t('wfEditor.useBefore') }} <code>{{ recordPlaceholder() }}</code> {{ i18n.t('wfEditor.useAfter') }}</p>
           </div>
         }
         @case ('condition') {
@@ -138,7 +138,7 @@
                      [value]="selectedData()['value'] ?? ''"
                      (input)="patchSelected({ value: val($event) })" />
             </div>
-            <p class="text-[10px] text-base-content/40">{{ i18n.t('wf.insp.branches') }}</p>
+            <p class="text-xs text-base-content/40">{{ i18n.t('wf.insp.branches') }}</p>
           </div>
         }
         @case ('loop') {

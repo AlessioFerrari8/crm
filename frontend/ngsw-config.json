@@ -17,7 +17,7 @@
       "installMode": "lazy",
       "updateMode": "prefetch",
       "resources": {
-        "files": ["/assets/**", "/*.(svg|png|webp|woff2)"]
+        "files": ["/assets/**", "/media/**", "/*.(svg|png|webp|woff2)"]
       }
     }
   ]

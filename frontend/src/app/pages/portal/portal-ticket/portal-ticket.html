@@ -7,7 +7,7 @@
     @for (f of d.files; track f.id) { <a class="link text-sm block" [href]="portal.fileUrl(f.id)">{{ f.name }}</a> }
     <ul class="space-y-2">
       @for (m of d.messages; track $index) {
-      <li class="rounded-sm p-3 text-sm {{ m.mine ? 'bg-primary/10' : 'bg-base-200' }}">
+      <li class="rounded-sm p-3 text-sm {{ m.mine ? 'bg-accent/10' : 'bg-base-200' }}">
         <p class="text-xs text-base-content/60">{{ m.author }} · {{ m.at | date: 'dd/MM/yyyy HH:mm' }}</p>
         <p class="whitespace-pre-line">{{ m.body }}</p>
       </li>

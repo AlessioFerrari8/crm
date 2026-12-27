@@ -4,7 +4,7 @@
       <legend class="text-sm mb-1">{{ i18n.t('quick.companyOrPrivate') }}</legend>
       <div class="join">
         @for (k of kinds; track k.id) {
-          <button type="button" class="join-item btn btn-sm max-lg:min-h-11 rounded-sm" [class.btn-active]="kind() === k.id" [class.text-primary]="kind() === k.id" [attr.aria-pressed]="kind() === k.id"
+          <button type="button" class="join-item btn btn-sm max-lg:min-h-11 rounded-sm" [class.btn-active]="kind() === k.id" [class.text-accent]="kind() === k.id" [attr.aria-pressed]="kind() === k.id"
                   (click)="choose(k.id)">{{ i18n.t(k.labelKey) }}</button>
         }
       </div>

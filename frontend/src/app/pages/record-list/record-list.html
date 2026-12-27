@@ -30,7 +30,7 @@
         </ul>
       </div>
       <button class="btn btn-ghost btn-sm rounded-sm" (click)="showFilters.set(!showFilters())">
-        {{ i18n.t('list.filters') }} @if (activeFilterCount() > 0) { <span class="badge badge-primary badge-xs">{{ activeFilterCount() }}</span> }
+        {{ i18n.t('list.filters') }} @if (activeFilterCount() > 0) { <span class="badge badge-accent badge-xs">{{ activeFilterCount() }}</span> }
       </button>
       <button class="btn btn-ghost btn-sm rounded-sm gap-1.5" [disabled]="records().length === 0"
               [title]="i18n.t('list.exportTitle')" (click)="exportCsv()">
@@ -88,7 +88,7 @@
   }
 
   @if (selected().size > 0 && view() === 'table') {
-    <div class="mb-3 flex flex-wrap items-center gap-2 rounded-sm border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
+    <div class="mb-3 flex flex-wrap items-center gap-2 rounded-sm border border-accent/40 bg-accent/10 px-3 py-2 text-sm">
       <span class="font-medium">{{ i18n.t('list.selectedCount', { n: selected().size }) }}</span>
       <span class="text-base-content/40">·</span>
       <span class="text-base-content/60">{{ i18n.t('list.bulkSet') }}</span>
@@ -143,8 +143,8 @@
                   <button class="inline-flex items-center gap-1 hover:text-base-content" (click)="toggleSort(col.key)">
                     {{ labelOf(col) }}
                     @switch (sortDir(col.key)) {
-                      @case ('asc') { <lucide-icon [img]="SortAscIcon" [size]="12" class="text-primary" /> }
-                      @case ('desc') { <lucide-icon [img]="SortDescIcon" [size]="12" class="text-primary" /> }
+                      @case ('asc') { <lucide-icon [img]="SortAscIcon" [size]="12" class="text-accent" /> }
+                      @case ('desc') { <lucide-icon [img]="SortDescIcon" [size]="12" class="text-accent" /> }
                       @default { <lucide-icon [img]="SortIcon" [size]="12" class="opacity-30" /> }
                     }
                   </button>
@@ -167,16 +167,14 @@
                        [checked]="isSelected(rec.id)" (change)="toggleSelect(rec.id)" />
               </td>
               @for (col of columns(); track col.id) {
-                <td>
+                <td [class.whitespace-nowrap]="col.type === 'CURRENCY'">
                   @let c = cell(rec, col);
                   @switch (c.kind) {
                     @case ('chips') {
                       @for (chip of c.chips; track $index) {
                         <span class="badge badge-sm rounded-sm mr-1"
                               [class.badge-ghost]="!chip.color"
-                              [style.background-color]="chip.color || null"
-                              [style.border-color]="chip.color || null"
-                              [style.color]="chip.color ? 'white' : null">{{ chip.label }}</span>
+                              [class.chip-tint]="chip.color" [style.--chip]="chip.color || null">{{ chip.label }}</span>
                       }
                     }
                     @case ('link') {
@@ -195,9 +193,7 @@
               @for (t of tagsByRecord()[rec.id] ?? []; track t.id) {
                 <span class="badge badge-sm rounded-sm mr-1"
                   [class.badge-ghost]="!t.color"
-                  [style.background-color]="t.color || null"
-                  [style.border-color]="t.color || null"
-                  [style.color]="t.color ? 'white' : null">{{ t.name }}</span>
+                  [class.chip-tint]="t.color" [style.--chip]="t.color || null">{{ t.name }}</span>
               }
             </td>
             </tr>
@@ -235,7 +231,7 @@
           </li>
         }
       </ul>
-      <p class="mt-2 text-[11px] text-base-content/40">{{ i18n.t('list.trashHint') }}</p>
+      <p class="mt-2 text-xs text-base-content/40">{{ i18n.t('list.trashHint') }}</p>
     }
   </ui-modal>
 }

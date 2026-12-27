@@ -61,7 +61,7 @@
   }
 
   @if (resetTarget(); as target) {
-    <div class="fixed inset-0 z-[90] bg-black/40 flex items-start justify-center p-4 pt-24" (click)="resetTarget.set(null)">
+    <div class="fixed inset-0 z-[90] bg-[var(--backdrop)] flex items-start justify-center p-4 pt-24" (click)="resetTarget.set(null)">
       <div uiDialog (dismiss)="resetTarget.set(null)" [attr.aria-label]="i18n.t('users.resetPassword')"
            class="w-full max-w-sm bg-base-100 border border-base-300 rounded-sm shadow-xl p-4" (click)="$event.stopPropagation()">
         <h3 class="font-semibold mb-1">{{ i18n.t('users.resetPassword') }}</h3>

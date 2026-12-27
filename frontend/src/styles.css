@@ -1,4 +1,9 @@
-/* You can add global styles to this file, and also import other style files */
-
+/* L'aspetto sta tutto in themes/ink.css: per cambiarlo si importa un altro file con le stesse variabili.
+   themes/base.css dice solo dove vanno a finire quelle variabili */
 @import 'tailwindcss';
-@plugin "daisyui";
+@import './themes/ink.css';
+@import './themes/base.css';
+
+@plugin 'daisyui' {
+  themes: false;
+}

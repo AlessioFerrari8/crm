@@ -27,13 +27,13 @@
         <div class="flex flex-wrap gap-1 max-h-40 overflow-y-auto p-0.5">
           <button type="button" (click)="form.controls.icon.setValue('')" [title]="i18n.t('objects.iconNone')"
                   class="w-8 h-8 flex items-center justify-center rounded-sm border transition text-xs text-base-content/40"
-                  [class.border-primary]="!form.controls.icon.value"
+                  [class.border-accent]="!form.controls.icon.value"
                   [class.border-base-300]="!!form.controls.icon.value">∅</button>
           @for (k of iconKeys; track k) {
             <button type="button" (click)="form.controls.icon.setValue(k)" [title]="k"
                     class="w-8 h-8 flex items-center justify-center rounded-sm border transition"
-                    [class.border-primary]="form.controls.icon.value === k"
-                    [class.text-primary]="form.controls.icon.value === k"
+                    [class.border-accent]="form.controls.icon.value === k"
+                    [class.text-accent]="form.controls.icon.value === k"
                     [class.border-base-300]="form.controls.icon.value !== k">
               <lucide-icon [img]="resolveIcon(k)" [size]="16" />
             </button>
@@ -108,13 +108,13 @@
                     <div class="flex flex-wrap gap-1 max-h-40 overflow-y-auto p-0.5">
                       <button type="button" (click)="editForm.controls.icon.setValue('')" [title]="i18n.t('objects.iconNone')"
                               class="w-8 h-8 flex items-center justify-center rounded-sm border transition text-xs text-base-content/40"
-                              [class.border-primary]="!editForm.controls.icon.value"
+                              [class.border-accent]="!editForm.controls.icon.value"
                               [class.border-base-300]="!!editForm.controls.icon.value">∅</button>
                       @for (k of iconKeys; track k) {
                         <button type="button" (click)="editForm.controls.icon.setValue(k)" [title]="k"
                                 class="w-8 h-8 flex items-center justify-center rounded-sm border transition"
-                                [class.border-primary]="editForm.controls.icon.value === k"
-                                [class.text-primary]="editForm.controls.icon.value === k"
+                                [class.border-accent]="editForm.controls.icon.value === k"
+                                [class.text-accent]="editForm.controls.icon.value === k"
                                 [class.border-base-300]="editForm.controls.icon.value !== k">
                           <lucide-icon [img]="resolveIcon(k)" [size]="16" />
                         </button>
@@ -183,13 +183,13 @@
                       <!-- nessuna icona -->
                       <button type="button" (click)="fieldForm.controls.icon.setValue('')" [title]="i18n.t('objects.iconNone')"
                               class="w-8 h-8 flex items-center justify-center rounded-sm border transition text-xs text-base-content/40"
-                              [class.border-primary]="!fieldForm.controls.icon.value"
+                              [class.border-accent]="!fieldForm.controls.icon.value"
                               [class.border-base-300]="!!fieldForm.controls.icon.value">∅</button>
                       @for (k of iconKeys; track k) {
                         <button type="button" (click)="fieldForm.controls.icon.setValue(k)" [title]="k"
                                 class="w-8 h-8 flex items-center justify-center rounded-sm border transition"
-                                [class.border-primary]="fieldForm.controls.icon.value === k"
-                                [class.text-primary]="fieldForm.controls.icon.value === k"
+                                [class.border-accent]="fieldForm.controls.icon.value === k"
+                                [class.text-accent]="fieldForm.controls.icon.value === k"
                                 [class.border-base-300]="fieldForm.controls.icon.value !== k">
                           <lucide-icon [img]="resolveIcon(k)" [size]="16" />
                         </button>

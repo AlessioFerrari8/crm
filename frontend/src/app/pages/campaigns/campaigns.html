@@ -57,7 +57,7 @@
       @if (step() === 'audience') {
         @if (audience(); as a) {
           <div class="stats stats-vertical sm:stats-horizontal border border-base-300 rounded-sm">
-            <div class="stat"><div class="stat-title">{{ i18n.t('campaigns.willReceive') }}</div><div class="stat-value text-primary">{{ a.sendable | number : undefined : i18n.locale() }}</div></div>
+            <div class="stat"><div class="stat-title">{{ i18n.t('campaigns.willReceive') }}</div><div class="stat-value text-accent">{{ a.sendable | number : undefined : i18n.locale() }}</div></div>
             <div class="stat"><div class="stat-title">{{ i18n.t('campaigns.unsubscribed') }}</div><div class="stat-value text-base">{{ a.optedOut | number : undefined : i18n.locale() }}</div></div>
             <div class="stat"><div class="stat-title">{{ i18n.t('campaigns.noEmail') }}</div><div class="stat-value text-base">{{ a.noEmail | number : undefined : i18n.locale() }}</div></div>
             <div class="stat"><div class="stat-title">{{ i18n.t('campaigns.duplicates') }}</div><div class="stat-value text-base">{{ a.duplicates | number : undefined : i18n.locale() }}</div></div>

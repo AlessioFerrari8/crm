@@ -1,5 +1,5 @@
 @if (open()) {
-  <div class="fixed inset-0 z-[100] bg-black/40 flex items-start justify-center p-4 pt-24" (click)="close()">
+  <div class="fixed inset-0 z-[100] bg-[var(--backdrop)] flex items-start justify-center p-4 pt-24" (click)="close()">
     <div uiDialog (dismiss)="close()" [attr.aria-label]="i18n.t('palette.placeholder')"
          class="w-full max-w-xl bg-base-100 border border-base-300 rounded-sm shadow-xl" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-2 border-b border-base-300 px-3">
@@ -14,7 +14,7 @@
       <ul class="max-h-80 overflow-y-auto p-1">
         @for (it of items(); track $index) {
           @if (it.header) {
-            <li class="px-2 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-base-content/40">
+            <li class="px-2 pt-2 pb-1 text-xs font-semibold text-base-content/40">
               {{ it.section }}
             </li>
           }
@@ -23,7 +23,7 @@
                     [class.bg-base-200]="index() === $index"
                     (mouseenter)="index.set($index)"
                     (click)="run(it)">
-              <lucide-icon [img]="$any(it.icon)" [size]="15" class="shrink-0" [style.color]="it.color || null" />
+              <lucide-icon [img]="$any(it.icon)" [size]="15" class="shrink-0 text-base-content/60" />
               <span class="truncate">{{ it.label }}</span>
               @if (it.sublabel) {
                 <span class="ml-auto shrink-0 badge badge-ghost badge-xs rounded-sm">{{ it.sublabel }}</span>
@@ -35,7 +35,7 @@
         }
       </ul>
 
-      <div class="border-t border-base-300 px-3 py-1.5 text-[10px] text-base-content/40 flex gap-3">
+      <div class="border-t border-base-300 px-3 py-1.5 text-xs text-base-content/40 flex gap-3">
         <span><kbd class="kbd kbd-xs">↑</kbd> <kbd class="kbd kbd-xs">↓</kbd> {{ i18n.t('palette.hintNavigate') }}</span>
         <span><kbd class="kbd kbd-xs">{{ i18n.t('palette.hintEnter') }}</kbd> {{ i18n.t('palette.hintOpen') }}</span>
         <span><kbd class="kbd kbd-xs">Ctrl</kbd>+<kbd class="kbd kbd-xs">K</kbd> {{ i18n.t('palette.hintToggle') }}</span>

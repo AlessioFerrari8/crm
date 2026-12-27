@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ChartConfiguration } from 'chart.js';
 import { catchError, forkJoin, of } from 'rxjs';
 
-import { ChartComponent } from '../../components/chart/chart';
+import { CHART_PALETTE, ChartComponent } from '../../components/chart/chart';
 import { UiCard } from '../../components/ui/card';
 import { AnalyticsService } from '../../services/analytics.service';
 import { I18nService } from '../../services/i18n';
@@ -56,7 +56,7 @@ export class ReportCharts {
           type: 'line',
           data: {
             labels: d.revenue.map((p) => p.month),
-            datasets: [{ label: this.i18n.t('dashboard.series.revenue'), data: d.revenue.map((p) => p.fatturato), borderColor: '#2563eb', backgroundColor: '#2563eb33', fill: true, tension: 0.3 }]
+            datasets: [{ label: this.i18n.t('dashboard.series.revenue'), data: d.revenue.map((p) => p.fatturato), borderColor: 'var(--chart-1)', backgroundColor: 'var(--chart-fill)', fill: true, tension: 0.3 }]
           },
           options: CHART_OPTIONS
         }
@@ -67,7 +67,7 @@ export class ReportCharts {
           type: 'doughnut',
           data: {
             labels: d.pipeline.map((p) => p.name),
-            datasets: [{ data: d.pipeline.map((p) => p.value), backgroundColor: ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'] }]
+            datasets: [{ data: d.pipeline.map((p) => p.value), backgroundColor: CHART_PALETTE }]
           },
           options: CHART_OPTIONS
         }
@@ -79,8 +79,8 @@ export class ReportCharts {
           data: {
             labels: d.activity.map((p) => p.month),
             datasets: [
-              { label: this.i18n.t('dashboard.series.activity'), data: d.activity.map((p) => p['attività']), backgroundColor: '#2563eb' },
-              { label: this.i18n.t('dashboard.series.completed'), data: d.activity.map((p) => p.completate), backgroundColor: '#10b981' }
+              { label: this.i18n.t('dashboard.series.activity'), data: d.activity.map((p) => p['attività']), backgroundColor: 'var(--chart-1)' },
+              { label: this.i18n.t('dashboard.series.completed'), data: d.activity.map((p) => p.completate), backgroundColor: 'var(--chart-2)' }
             ]
           },
           options: CHART_OPTIONS
