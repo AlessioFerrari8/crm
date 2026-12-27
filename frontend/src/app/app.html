@@ -1,10 +1,11 @@
 @if (isAuthenticated()) {
-  <div class="drawer lg:drawer-open min-h-screen">
-    <input id="app-drawer" type="checkbox" class="drawer-toggle" />
+  <div class="min-h-screen" [class]="shell.sidebarHidden() ? 'drawer' : 'drawer lg:drawer-open'">
+    <input id="app-drawer" type="checkbox" class="drawer-toggle" [checked]="shell.drawer()" (change)="shell.drawer.set($any($event.target).checked)" />
 
-    <div class="drawer-content flex flex-col">
+    <div class="drawer-content flex flex-col min-w-0">
       <app-topbar />
-      <main class="flex-1 p-4 lg:p-6">
+      <!-- in fondo lo spazio della barra del telefono -->
+      <main class="flex-1 p-4 pb-24 lg:p-6">
         <router-outlet />
       </main>
     </div>
@@ -12,6 +13,9 @@
     <app-sidebar />
   </div>
   <app-command-palette />
+  <app-bottom-bar />
+  <app-shortcut-help />
+  <app-quick-create />
 } @else {
   <button class="fixed top-3 right-3 z-50 p-2 cursor-pointer" (click)="i18n.toggle()" [attr.aria-label]="i18n.t('topbar.langAria')">
     <lucide-icon [img]="Languages" [size]="18" />

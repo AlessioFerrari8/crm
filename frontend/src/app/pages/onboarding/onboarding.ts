@@ -2,6 +2,7 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { catchError, EMPTY } from 'rxjs';
 
 import { UiButton } from '../../components/ui/button';
 import { UiPasswordRules, passwordValid } from '../../components/ui/password-rules';
@@ -35,11 +36,26 @@ export class Onboarding {
     name: ['', [Validators.required]],
     email: ['', [Validators.required, Validators.email]],
     // stesso minimo del backend (OnboardingRequest @Size(min=8))
-    password: ['', [Validators.required, Validators.minLength(8)]]
+    password: ['', [Validators.required, Validators.minLength(8)]],
+    setupToken: ['']
   });
+
+  protected readonly tokenRequired = signal(false);
 
   // valore live della password per la checklist dei requisiti (PasswordPolicy backend)
   protected readonly pwValue = toSignal(this.form.controls.password.valueChanges, { initialValue: '' });
+
+  constructor() {
+    this.auth
+      .status()
+      .pipe(catchError(() => EMPTY), takeUntilDestroyed(this.destroyRef))
+      .subscribe((s) => {
+        if (!s.setupTokenRequired) return;
+        this.tokenRequired.set(true);
+        this.form.controls.setupToken.addValidators(Validators.required);
+        this.form.controls.setupToken.updateValueAndValidity();
+      });
+  }
 
   protected next(): void {
     if (this.form.controls.workspaceName.invalid) {
@@ -64,9 +80,9 @@ export class Onboarding {
     }
     this.submitting.set(true);
     this.error.set(null);
-    const { workspaceName, name, email, password } = this.form.getRawValue();
+    const { workspaceName, name, email, password, setupToken } = this.form.getRawValue();
     this.auth
-      .onboarding({ workspaceName, name, email, password })
+      .onboarding({ workspaceName, name, email, password, ...(this.tokenRequired() ? { setupToken: setupToken.trim() } : {}) })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {

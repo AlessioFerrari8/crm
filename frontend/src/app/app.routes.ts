@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/auth.guard';
 import { calendarRoutes } from './features/calendar/calendar.routes';
 import { campaignsRoutes } from './features/campaigns/campaigns.routes';
+import { customersRoutes } from './features/customers/customers.routes';
 import { eInvoicesRoutes } from './features/e-invoices/e-invoices.routes';
 import { recordsRoutes } from './features/records/records.routes';
 import { reportsRoutes } from './features/reports/reports.routes';
@@ -125,6 +126,7 @@ export const routes: Routes = [
       // prima di recordsRoutes, così può sostituire anche un indirizzo come o/invoice/new
 
       // lane: guscio
+      ...customersRoutes,
 
       // lane: oggi
       ...todayRoutes,

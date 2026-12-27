@@ -9,7 +9,7 @@ import { UiDialog } from './dialog';
   selector: 'ui-modal',
   imports: [UiDialog],
   template: `
-    <div class="fixed inset-0 z-[90] flex items-start justify-center p-4 pt-20">
+    <div class="fixed inset-0 z-[90] flex items-start justify-center p-4 sm:pt-20">
       <div class="absolute inset-0 bg-black/40" (click)="close.emit()"></div>
       <div uiDialog (dismiss)="close.emit()" [attr.aria-label]="title()"
            class="relative w-full bg-base-100 border border-base-300 rounded-sm shadow-xl"
@@ -18,7 +18,7 @@ import { UiDialog } from './dialog';
           <h2 class="font-semibold">{{ title() }}</h2>
           <button type="button" class="btn btn-ghost btn-xs rounded-sm" (click)="close.emit()" [attr.aria-label]="i18n.t('common.close')">✕</button>
         </div>
-        <div class="p-4 max-h-[70vh] overflow-y-auto">
+        <div class="p-4 max-h-[80vh] sm:max-h-[70vh] overflow-y-auto">
           <ng-content />
         </div>
       </div>

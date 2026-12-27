@@ -1,23 +1,27 @@
 import { ObjectType } from '../models/object-type';
-import { QUICK_CREATE, QuickCreateContext } from './quick-create';
+import { QUICK_CREATE, QUICK_FORMS, QuickCreateContext } from './quick-create';
 
 describe('quick create', () => {
   const context = (keys: string[], opened: string[] = []): QuickCreateContext => ({
     type: (key) => (keys.includes(key) ? ({ key } as ObjectType) : null),
     openForm: (key) => opened.push(key)
   });
-  const all = ['lead', 'company', 'ticket', 'calendar_event', 'contact', 'opportunity', 'project', 'task'];
+  const offered = (keys: string[]) => QUICK_CREATE.filter((e) => e.when(context(keys))).map((e) => e.id);
 
-  it('offers what the button offered before, in the same order', () => {
-    expect(QUICK_CREATE.filter((e) => e.when(context(all))).map((e) => e.id)).toEqual(all);
+  it('offers the things created every day, in order', () => {
+    expect(offered(['company', 'contact', 'quote', 'invoice', 'task', 'calendar_event', 'lead'])).toEqual(['customer', 'contact', 'quote', 'invoice', 'task', 'calendar_event']);
   });
 
-  it('leaves out the types that are off or read only, and opens the form of the chosen one', () => {
+  it('leaves out the types that are off or read only', () => {
+    expect(offered(['task'])).toEqual(['task']);
+    expect(offered(['company'])).toEqual(['customer']);
+    expect(offered([])).toEqual([]);
+  });
+
+  it('opens a form that exists', () => {
     const opened: string[] = [];
-    const ctx = context(['contact'], opened);
-    const offered = QUICK_CREATE.filter((e) => e.when(ctx));
-    expect(offered.map((e) => e.id)).toEqual(['contact']);
-    offered[0].open(ctx);
-    expect(opened).toEqual(['contact']);
+    const ctx = context(['company', 'contact', 'quote', 'invoice', 'task', 'calendar_event'], opened);
+    QUICK_CREATE.forEach((e) => e.open(ctx));
+    expect(opened.filter((id) => id !== 'customer' && !QUICK_FORMS[id])).toEqual([]);
   });
 });

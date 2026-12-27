@@ -15,6 +15,7 @@ import { FileText, LucideAngularModule, Plus, Search } from 'lucide-angular';
 import { UiDialog } from '../ui/dialog';
 import { Shortcuts } from '../../core/shortcuts';
 import { NavService } from '../../core/nav';
+import { Shell } from '../../core/shell';
 import { PermissionService } from '../../core/permissions';
 import { SearchResult } from '../../models/record';
 import { ObjectTypeService } from '../../services/object-type.service';
@@ -54,12 +55,12 @@ export class CommandPalette {
 
   protected readonly SearchIcon = Search;
 
-  protected readonly open: WritableSignal<boolean> = signal(false);
+  protected readonly open: WritableSignal<boolean> = inject(Shell).search;
   protected readonly query = signal('');
   protected readonly index: WritableSignal<number> = signal(0);
 
   constructor() {
-    inject(DestroyRef).onDestroy(inject(Shortcuts).add({ keys: 'mod+k', always: true, run: () => this.toggle() }));
+    inject(DestroyRef).onDestroy(inject(Shortcuts).add({ keys: 'mod+k', labelKey: 'help.search', always: true, run: () => this.toggle() }));
     // all'apertura: stato pulito
     effect(() => {
       if (this.open()) {
@@ -118,7 +119,9 @@ export class CommandPalette {
 
     // lista piatta con l'header calcolato sul cambio di sezione
     let prev = '';
-    return [...records, ...nav, ...actions].map((i) => {
+    // la pagina con tutti i risultati
+    const all = q ? [{ section: this.i18n.t('palette.section.records'), label: this.i18n.t('palette.all', { q: this.query().trim() }), icon: Search, route: ['/search'], queryParams: { q: this.query().trim() } }] : [];
+    return [...records, ...all, ...nav, ...actions].map((i) => {
       const header = i.section !== prev;
       prev = i.section;
       return { ...i, header } as PaletteItem;

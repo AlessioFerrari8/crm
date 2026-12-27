@@ -83,4 +83,8 @@ export const authEn = {
   'auth.recoveryCode': 'Recovery code',
   'auth.authCode': 'Authenticator app code',
   'auth.tooMany': 'Too many requests: try again shortly.',
+
+  'onboarding.setupToken': 'Setup code',
+  'onboarding.setupTokenHelp': 'Whoever installed the server will find it in the APP_SETUP_TOKEN variable.',
+  'onboarding.setupTokenMissing': 'Enter the setup code',
 };

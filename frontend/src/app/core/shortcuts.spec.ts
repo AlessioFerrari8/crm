@@ -27,6 +27,17 @@ describe('shortcuts', () => {
     expect(runs).toBe(1);
   });
 
+  it('runs a pair of keys, and [ typed with AltGr', () => {
+    const runs: string[] = [];
+    const shortcuts = TestBed.inject(Shortcuts);
+    for (const keys of ['g c', 'c', '[']) shortcuts.add({ keys, run: () => runs.push(keys) });
+    press('g');
+    press('c');
+    press('c');
+    press('[', document.body, { ctrlKey: true, altKey: true, modifierAltGraph: true });
+    expect(runs).toEqual(['g c', 'c', '[']);
+  });
+
   it('runs an "always" key from a field too', () => {
     let runs = 0;
     TestBed.inject(Shortcuts).add({ keys: 'mod+k', always: true, run: () => runs++ });

@@ -10,7 +10,8 @@ export interface RecordAction {
   labelKey: TranslationKey;
   icon: IconName;
   shortcut?: string;
-  // primary: il passo successivo, uno solo; secondary: in vista; menu: fra le altre; danger: elimina
+  // primary: il passo successivo, uno solo (dal secondo in poi finiscono fra le altre); secondary: in vista;
+  // menu: dentro "Altro"; danger: in fondo ad "Altro"
   kind: 'primary' | 'secondary' | 'menu' | 'danger';
   // letto dentro un computed: può usare i signal del contesto
   when(ctx: RecordContext): boolean;
@@ -23,20 +24,20 @@ const PRINTABLE = ['quote', 'sales_order', 'delivery_note', 'invoice'];
 // I pulsanti della scheda di un record, nell'ordine in cui si vedono
 export const RECORD_ACTIONS: RecordAction[] = [
   { id: 'duplicate', labelKey: 'detail.duplicate', icon: 'copy', kind: 'menu', when: (ctx) => ctx.canWrite(), run: duplicate },
-  { id: 'edit', labelKey: 'detail.edit', icon: 'pencil', kind: 'secondary', when: (ctx) => ctx.canWrite(), run: (ctx) => ctx.editing.set(true) },
-  { id: 'delete', labelKey: 'detail.delete', icon: 'trash', kind: 'danger', when: (ctx) => ctx.canWrite(), run: remove },
-  { id: 'print', labelKey: 'detail.printPdf', icon: 'printer', kind: 'secondary', when: (ctx) => PRINTABLE.includes(ctx.objectKey()), run: printPdf },
+  { id: 'edit', labelKey: 'detail.edit', icon: 'pencil', kind: 'secondary', when: (ctx) => ctx.editable(), run: (ctx) => ctx.editing.set(true) },
+  { id: 'delete', labelKey: 'detail.delete', icon: 'trash', kind: 'danger', when: (ctx) => ctx.editable(), run: remove },
+  { id: 'print', labelKey: 'detail.printPdf', icon: 'printer', kind: 'menu', when: (ctx) => PRINTABLE.includes(ctx.objectKey()), run: printPdf },
   {
     id: 'accept-link',
     labelKey: 'detail.acceptLink',
     icon: 'link',
-    kind: 'secondary',
-    when: (ctx) => ctx.objectKey() === 'quote' && !ctx.record()?.data['acceptedAt'] && ctx.canWrite(),
+    kind: 'menu',
+    when: (ctx) => ctx.objectKey() === 'quote' && !ctx.record()?.data['acceptedAt'] && ctx.editable(),
     run: copyAcceptLink
   },
-  { id: 'e-invoice', labelKey: 'detail.einvoice', icon: 'file-code', kind: 'secondary', when: (ctx) => ctx.objectKey() === 'invoice' && ctx.canWrite(), run: generateEInvoice },
-  { id: 'revise', labelKey: 'detail.newRevision', icon: 'repeat', kind: 'secondary', when: (ctx) => ctx.objectKey() === 'quote' && ctx.canWrite(), run: revise },
-  { id: 'to-order', labelKey: 'detail.toOrder', icon: 'package-check', kind: 'primary', when: (ctx) => ctx.objectKey() === 'quote' && ctx.canWrite(), run: convertToOrder },
+  { id: 'e-invoice', labelKey: 'detail.einvoice', icon: 'file-code', kind: 'menu', when: (ctx) => ctx.objectKey() === 'invoice' && ctx.canWrite(), run: generateEInvoice },
+  { id: 'revise', labelKey: 'detail.newRevision', icon: 'repeat', kind: 'menu', when: (ctx) => ctx.objectKey() === 'quote' && ctx.editable(), run: revise },
+  { id: 'to-order', labelKey: 'detail.toOrder', icon: 'package-check', kind: 'primary', when: (ctx) => ctx.objectKey() === 'quote' && ctx.editable(), run: convertToOrder },
 
   // lane: guscio
 

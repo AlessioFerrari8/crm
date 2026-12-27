@@ -245,4 +245,9 @@ export const settingsIt = {
   'pdfTpl.confirmDelete': 'Eliminare il template "{name}"?',
   'pdfTpl.deleteFailed': 'Errore nell\'eliminazione',
   'pdfTpl.error': 'Errore nel template',
+
+  'apikeys.mcpWrite': 'Può scrivere da un assistente AI',
+  'apikeys.col.assistant': 'Assistente AI',
+  'apikeys.readWrite': 'legge e scrive',
+  'apikeys.readOnly': 'solo lettura',
 };

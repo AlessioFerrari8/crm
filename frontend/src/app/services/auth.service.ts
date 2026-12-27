@@ -1,7 +1,7 @@
 import { API_BASE_URL } from './../core/api-config';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, Service, WritableSignal, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of, share, switchMap, tap } from 'rxjs';
 
 import { IAuthResponse } from '../models/IAuthResponse';
 import { IMeResponse } from '../models/IMeResponse';
@@ -129,11 +129,17 @@ export class AuthService {
     return this.http.delete<void>(`${API_BASE_URL}/api/auth/mfa`, { body: { password } });
   }
 
-  // usata internamente dall'interceptor su 401/403; nessun refresh token nel body, viaggia
-  // come cookie automaticamente
+  // usata dall'interceptor su 401; il refresh token viaggia da solo nel cookie. Più richieste scadute insieme aspettano
+  // lo stesso rinnovo: il secondo userebbe un token già consumato
   refresh(): Observable<IAuthResponse> {
-    return this.http.post<IAuthResponse>(`${API_BASE_URL}/api/auth/refresh`, {});
+    this.refreshing ??= this.http.post<IAuthResponse>(`${API_BASE_URL}/api/auth/refresh`, {}).pipe(
+      finalize(() => (this.refreshing = null)),
+      share()
+    );
+    return this.refreshing;
   }
+
+  private refreshing: Observable<IAuthResponse> | null = null;
 
   logout(): Observable<void> {
     return this.http.post<void>(`${API_BASE_URL}/api/auth/logout`, {}).pipe(

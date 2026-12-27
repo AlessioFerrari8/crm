@@ -18,6 +18,10 @@ export interface ObjectType {
   // modulo pubblico di lead capture attivo per questo tipo (/f/{key})
   publicForm: boolean;
   sortOrder: number;
+  // posto nel menu. Assenti con un server più vecchio
+  navGroup?: string | null;
+  menuVisible?: boolean;
+  hasRecords?: boolean;
   fields: FieldDef[];
 }
 

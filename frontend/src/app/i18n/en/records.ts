@@ -13,7 +13,6 @@ export const recordsEn = {
   'list.viewTable': 'Table',
   'list.viewBoard': 'Board',
   'list.viewCalendar': 'Calendar',
-  'list.new': '+ New',
   'list.searchPlaceholder': 'Search in {plural}…',
   'list.searchFallback': 'records',
   'list.clearFilters': 'Clear filters',
@@ -25,7 +24,6 @@ export const recordsEn = {
   'list.bulkApply': 'Apply',
   'list.bulkDelete': 'Delete',
   'list.clearSelection': 'Clear selection',
-  'list.empty': 'No records yet. Create one with "+ New".',
   'list.prev': '← Prev',
   'list.page': 'Page {p} of {tot}',
   'list.next': 'Next →',
@@ -137,6 +135,7 @@ export const recordsEn = {
 
   'board.staleTitle': 'Stuck for {n} days',
   'board.stale': 'stuck for {n} days',
+  'board.noStatus': 'No status',
   'board.emptyColumn': 'No records',
 
   'rcal.onField': 'on "{field}"',
@@ -205,4 +204,14 @@ export const recordsEn = {
   'fieldType.LOOKUP': 'Lookup',
   'fieldType.USER': 'User',
   'fieldType.STATUS': 'Status',
+
+  'detail.showEmpty': 'Show empty fields ({n})',
+  'detail.hideEmpty': 'Hide empty fields',
+  'detail.notFoundText': 'It may have been deleted, or you may not have permission to see it.',
+  'detail.fileVisible': 'Visible to the customer',
+  'list.noMatch': 'Nothing matches this search or these filters.',
+  'list.emptyTitle': '{what}: nothing here yet',
+  'list.emptyText': 'What you create will be listed here.',
+  'list.createFirst': 'Create {what}',
+  'list.newOne': '+ {what}',
 };

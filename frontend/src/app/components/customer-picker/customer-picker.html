@@ -1,0 +1,30 @@
+@if (value(); as c) {
+  <div class="flex items-center gap-2 min-h-10 rounded-sm border border-base-300 pl-3 pr-1 text-sm">
+    <span class="flex-1 truncate">{{ c.title || i18n.t('common.untitled') }}</span>
+    <button type="button" class="btn btn-ghost btn-xs rounded-sm" (click)="value.set(null)" [attr.aria-label]="i18n.t('relation.removeAria')">✕</button>
+  </div>
+} @else {
+  <input [id]="inputId()" [formControl]="search" type="text" class="input rounded-sm w-full" autocomplete="off"
+         [placeholder]="i18n.t('customers.pick')" (keydown.escape)="onEscape($event)" />
+  @if (term()) {
+    <ul class="absolute z-20 mt-1 w-full bg-base-100 border border-base-300 rounded-sm shadow max-h-56 overflow-y-auto text-sm">
+      @for (c of results(); track c.id) {
+        <li>
+          <button type="button" class="flex w-full items-baseline gap-2 text-left px-3 py-2 hover:bg-base-200 cursor-pointer" (click)="pick(c)">
+            <span class="truncate">{{ c.title || i18n.t('common.untitled') }}</span>
+            @if (c.city) {
+              <span class="text-xs text-base-content/60">{{ c.city }}</span>
+            }
+          </button>
+        </li>
+      } @empty {
+        <li class="px-3 py-2 text-base-content/60">{{ i18n.t('palette.noResults') }}</li>
+      }
+      @if (canCreate()) {
+        <li class="border-t border-base-300">
+          <button type="button" class="w-full text-left px-3 py-2 font-medium hover:bg-base-200 cursor-pointer" (click)="create()">{{ i18n.t('relation.create', { text: term() }) }}</button>
+        </li>
+      }
+    </ul>
+  }
+}

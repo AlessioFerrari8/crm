@@ -3,4 +3,5 @@ export interface IOnboardingPayload {
   email: string;
   password: string;
   name: string;
+  setupToken?: string;
 }

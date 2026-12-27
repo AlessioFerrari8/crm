@@ -68,6 +68,7 @@ import {
   Phone,
   Pin,
   Plane,
+  Plus,
   Printer,
   Receipt,
   Repeat,
@@ -213,6 +214,7 @@ const ICONS = {
   'layout-dashboard': LayoutDashboard,
   copy: Copy,
   pencil: Pencil,
+  plus: Plus,
   printer: Printer,
   trash: Trash2
 } satisfies Record<string, LucideIconData>;

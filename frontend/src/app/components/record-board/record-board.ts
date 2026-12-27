@@ -10,6 +10,8 @@ import { currentLocale, I18nService } from '../../services/i18n';
 
 // giorni senza aggiornamenti oltre i quali una card e' considerata "ferma" (rotting)
 const STALE_DAYS = 14;
+// colonna di chi non ha uno stato: ci si esce, non ci si entra
+const NO_STATUS = '';
 
 // Vista Kanban: una colonna per ogni opzione del campo STATUS, le card sono i record con quello
 // status. Le card si trascinano tra le colonne (drag & drop nativo HTML5): al drop viene
@@ -52,8 +54,12 @@ export class RecordBoard {
     const options: FieldOption[] = this.statusField().options ?? [];
     const items = this.items();
     const cf = this.currencyField();
-    return options.map((o) => {
-      const records = items.filter((r) => r.status === o.value);
+    // chi non ha uno stato, o ne ha uno che non esiste più, sta in una prima colonna: senza, sparirebbe
+    const known = new Set(options.map((o) => o.value));
+    const lost = items.some((r) => !known.has(r.status ?? ''));
+    const columns: FieldOption[] = lost ? [{ value: NO_STATUS, label: this.i18n.t('board.noStatus') }, ...options] : options;
+    return columns.map((o) => {
+      const records = items.filter((r) => (o.value === NO_STATUS ? !known.has(r.status ?? '') : r.status === o.value));
       let total: number | null = null;
       if (cf) {
         total = records.reduce((sum, r) => {
@@ -99,7 +105,7 @@ export class RecordBoard {
     const rec = this.dragging;
     this.dragging = null;
     this.dragOver.set(null);
-    if (!rec || rec.status === value || this.saving()) return;
+    if (!rec || value === NO_STATUS || rec.status === value || this.saving()) return;
     this.saving.set(true);
     this.recordsService
       .update(this.objectKey(), rec.id, { data: { [this.statusField().key]: value } })

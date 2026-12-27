@@ -1,11 +1,15 @@
 import { Component, computed, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 
+import { BottomBar } from './components/bottom-bar/bottom-bar';
 import { CommandPalette } from './components/command-palette/command-palette';
+import { QuickCreate } from './components/quick-create/quick-create';
+import { ShortcutHelp } from './components/shortcut-help/shortcut-help';
 import { Sidebar } from './components/sidebar/sidebar';
 import { Topbar } from './components/topbar/topbar';
 import { UiConfirmDialog } from './components/ui/confirm-dialog';
 import { UiToasts } from './components/ui/toasts';
+import { Shell } from './core/shell';
 import { AuthService } from './services/auth.service';
 import { PwaUpdateService } from './services/pwa-update.service';
 import { PwaInstallService } from './services/pwa-install.service';
@@ -18,11 +22,12 @@ import { I18nService } from './services/i18n';
 // login/onboarding (non autenticato) rendono solo il router-outlet, senza sidebar
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, Topbar, Sidebar, CommandPalette, UiToasts, UiConfirmDialog, LucideAngularModule],
+  imports: [RouterOutlet, Topbar, Sidebar, BottomBar, CommandPalette, ShortcutHelp, QuickCreate, UiToasts, UiConfirmDialog, LucideAngularModule],
   templateUrl: './app.html'
 })
 export class App {
   protected readonly i18n = inject(I18nService);
+  protected readonly shell = inject(Shell);
   protected readonly Languages = Languages;
   private readonly authenticated = inject(AuthService).isAuthenticated;
   private readonly url = toSignal(

@@ -1,8 +1,9 @@
+<app-report-tabs />
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
   <aside class="lg:col-span-1">
     <div class="flex items-center justify-between mb-3">
-      <h1 class="text-2xl font-semibold">{{ i18n.t('nav.reports') }}</h1>
-      <ui-button variant="primary" (click)="newReport()">{{ i18n.t('list.new') }}</ui-button>
+      <h2 class="font-semibold">{{ i18n.t('reports.savedList') }}</h2>
+      <ui-button variant="primary" (click)="newReport()">{{ i18n.t('reports.new') }}</ui-button>
     </div>
 
     @if (loading()) {

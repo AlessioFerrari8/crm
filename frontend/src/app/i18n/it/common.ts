@@ -86,6 +86,7 @@ export const commonIt = {
   'error.generic': 'Operazione non riuscita',
   'error.passwordTooWeak': 'La password non rispetta tutti i requisiti',
   'error.inviteInvalid': 'Invito non valido o scaduto',
+  'error.quoteSuperseded': 'Questo preventivo è stato sostituito da una revisione più recente: si modifica e si invia quella.',
   'error.emailTaken': 'Questa email è già registrata',
   'error.currentPasswordInvalid': 'La password attuale non è corretta',
 
@@ -106,5 +107,6 @@ export const commonIt = {
 
   'relation.removeAria': 'Rimuovi',
   'relation.searchPlaceholder': 'Cerca…',
+  'relation.create': 'Crea «{text}»',
   'relation.noTarget': 'Nessun target configurato',
 };

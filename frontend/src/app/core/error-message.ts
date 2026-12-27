@@ -12,6 +12,7 @@ const CODE_KEYS: Record<string, TranslationKey> = {
   PASSWORD_TOO_WEAK: 'error.passwordTooWeak',
   INVITE_INVALID: 'error.inviteInvalid',
   EMAIL_TAKEN: 'error.emailTaken',
+  QUOTE_SUPERSEDED: 'error.quoteSuperseded',
   CURRENT_PASSWORD_INVALID: 'error.currentPasswordInvalid',
 };
 

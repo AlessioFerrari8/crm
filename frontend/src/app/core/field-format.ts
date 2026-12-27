@@ -10,6 +10,7 @@ import { FieldDef, FieldOption } from '../models/object-type';
 import { DEFAULT_PREFERENCE, UserPreference } from '../models/user-preference';
 import { currentLocale, tr } from '../services/i18n';
 import { labelOf } from './label';
+import { readStoredFile } from './stored-file';
 
 let currentPref: UserPreference = DEFAULT_PREFERENCE;
 
@@ -54,6 +55,9 @@ export function formatFieldValue(field: FieldDef, raw: unknown): string {
       const max = field.max ?? 5;
       return '★'.repeat(n) + '☆'.repeat(Math.max(0, max - n));
     }
+    case 'FILE':
+    case 'IMAGE':
+      return readStoredFile(raw)?.name ?? String(raw);
     case 'DATE':
       return formatDate(raw, false);
     case 'DATETIME':
@@ -91,6 +95,8 @@ export function fieldCell(field: FieldDef, raw: unknown): FieldCell {
   if (typeof raw === 'string') {
     // COLOR: chip con il colore stesso come sfondo e l'esadecimale come etichetta
     if (field.type === 'COLOR') return { kind: 'chips', text: '', chips: [{ label: raw, color: raw }] };
+    const file = field.type === 'FILE' || field.type === 'IMAGE' ? readStoredFile(raw) : null;
+    if (file) return { kind: 'link', text: file.name, href: file.href };
     if (field.type === 'URL') return { kind: 'link', text: raw, href: raw };
     if (field.type === 'EMAIL') return { kind: 'link', text: raw, href: `mailto:${raw}` };
     if (field.type === 'PHONE') return { kind: 'link', text: raw, href: `tel:${raw}` };
@@ -178,4 +184,8 @@ export function mergeRelationTitles(titles: Record<string, string> | undefined):
 // fallback: le prime otto cifre dell'UUID. Un id accorciato si riconosce come "un id", un id intero sembra un dato
 export function relationTitle(id: string): string {
   return relationTitles.get(id) ?? `${id.slice(0, 8)}...`;
+}
+
+export function knownTitle(id: string): boolean {
+  return relationTitles.has(id);
 }

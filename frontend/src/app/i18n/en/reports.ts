@@ -58,4 +58,8 @@ export const reportsEn = {
   'reports.metrics': 'Metrics',
   'reports.addMetric': '+ metric',
   'reports.metricCount': 'Count',
+
+  'reports.new': '+ New report',
+  'reports.savedList': 'Saved reports',
+  'reports.tabTables': 'Tables',
 };

@@ -14,11 +14,11 @@
   <div class="flex justify-center py-8"><ui-spinner /></div>
   } @else {
   <div class="overflow-x-auto">
-    <table class="table table-sm">
+    <table class="table table-sm min-w-[56rem] [&_:is(td,th)]:px-1.5">
       <thead>
         <tr>
           <th class="w-8"></th>
-          <th class="min-w-64">{{ i18n.t('docLines.colItem') }}</th>
+          <th class="min-w-52">{{ i18n.t('docLines.colItem') }}</th>
           <th class="w-24 text-right">{{ i18n.t('docLines.colQty') }}</th>
           <th class="w-20">U.M.</th>
           <th class="w-28 text-right">{{ i18n.t('docLines.colPrice') }}</th>
@@ -62,17 +62,17 @@
           </td>
 
           <td>
-            <input type="number" step="0.01" class="input input-sm rounded-sm w-full text-right" [ngModel]="l.quantity"
+            <input type="number" step="0.01" class="input input-sm rounded-sm w-full min-w-18 text-right" [ngModel]="l.quantity"
               (ngModelChange)="set($index, 'quantity', +$event)" [disabled]="readonlyMode() || l.kind === 'TEXT'" />
           </td>
 
           <td>
-            <input class="input input-sm rounded-sm w-full" [ngModel]="l.unit"
+            <input class="input input-sm rounded-sm w-full min-w-14" [ngModel]="l.unit"
               (ngModelChange)="set($index, 'unit', $event)" [disabled]="readonlyMode() || l.kind === 'TEXT'" />
           </td>
 
           <td>
-            <input type="number" step="0.01" class="input input-sm rounded-sm w-full text-right" [ngModel]="l.unitPrice"
+            <input type="number" step="0.01" class="input input-sm rounded-sm w-full min-w-24 text-right" [ngModel]="l.unitPrice"
               (ngModelChange)="set($index, 'unitPrice', +$event)" [disabled]="readonlyMode() || l.kind === 'TEXT'" />
           </td>
 
@@ -89,7 +89,7 @@
             </div>
           </td>
           <td>
-            <select class="select select-sm rounded-sm w-full" [ngModel]="l.vatRateId"
+            <select class="select select-sm rounded-sm w-full min-w-24" [ngModel]="l.vatRateId"
               (ngModelChange)="onVatRate($index, $event)" [disabled]="readonlyMode() || l.kind === 'TEXT'">
               <option [ngValue]="null">—</option>
               @for (r of vatRates(); track r.id) {
@@ -98,15 +98,15 @@
             </select>
           </td>
 
-          <td class="text-right tabular-nums">{{ money(totalsOf(l).net) }}</td>
-          <td class="text-right tabular-nums font-medium">{{ money(totalsOf(l).gross) }}</td>
+          <td class="text-right tabular-nums whitespace-nowrap">{{ money(totalsOf(l).net) }}</td>
+          <td class="text-right tabular-nums whitespace-nowrap font-medium">{{ money(totalsOf(l).gross) }}</td>
 
           <td>
             @if (!readonlyMode()) {
             <div class="flex gap-1">
-              <button class="btn btn-ghost btn-xs" (click)="move($index, -1)" [attr.aria-label]="i18n.t('objects.moveUp')">↑</button>
-              <button class="btn btn-ghost btn-xs" (click)="move($index, 1)" [attr.aria-label]="i18n.t('docLines.moveDown')">↓</button>
-              <button class="btn btn-ghost btn-xs text-error" (click)="removeRow($index)"
+              <button class="btn btn-ghost btn-xs px-1.5" (click)="move($index, -1)" [attr.aria-label]="i18n.t('objects.moveUp')">↑</button>
+              <button class="btn btn-ghost btn-xs px-1.5" (click)="move($index, 1)" [attr.aria-label]="i18n.t('docLines.moveDown')">↓</button>
+              <button class="btn btn-ghost btn-xs px-1.5 text-error" (click)="removeRow($index)"
                 [attr.aria-label]="i18n.t('docLines.deleteRow')">✕</button>
             </div>
             }

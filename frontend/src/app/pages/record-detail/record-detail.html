@@ -1,36 +1,62 @@
 @if (ctx.loading()) {
-  <div class="flex justify-center py-12"><ui-spinner /></div>
+  <div class="space-y-3" aria-hidden="true">
+    <div class="skeleton h-8 w-64 rounded-sm"></div>
+    <div class="skeleton h-40 rounded-sm"></div>
+  </div>
 } @else if (ctx.record(); as rec) {
-  <div>
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-      <div>
-        <a [routerLink]="['/o', ctx.objectKey()]" class="text-sm link link-hover text-base-content/50">← {{ pluralOf(ctx.type()) || ctx.objectKey() }}</a>
-        <h1 class="text-2xl font-semibold">{{ rec.title || i18n.t('common.untitled') }}</h1>
-        <app-tag-picker [recordId]="rec.id" />
-        <div class="flex items-center gap-2 mt-1">
-          @if (rec.status) {
-            <span class="badge badge-neutral rounded-sm">{{ rec.status }}</span>
-          }
-          <ui-user-picker [label]="i18n.t('detail.owner')" [value]="rec.ownerId" [disabled]="!ctx.canWrite()" (valueChange)="setOwner($event)" />
-        </div>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        @for (a of actions(); track a.id) {
-          <ui-button [variant]="variantOf[a.kind]" [loading]="running() === a.id" (click)="run(a)">{{ i18n.t(a.labelKey) }}</ui-button>
+  <header class="mb-5">
+    <a [routerLink]="['/o', ctx.objectKey()]" class="inline-flex items-center max-lg:min-h-11 text-sm link link-hover text-base-content/70">← {{ pluralOf(ctx.type()) || ctx.objectKey() }}</a>
+    <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+      <h1 class="min-w-0 flex-1 basis-64 text-2xl font-semibold break-words">{{ rec.title || i18n.t('common.untitled') }}</h1>
+      <div class="flex flex-wrap items-center gap-1">
+        @if (others().length > 0) {
+          <ui-menu [label]="i18n.t('common.more')" [items]="others()" triggerClass="btn btn-ghost btn-sm max-lg:min-h-11 rounded-sm" />
+        }
+        @for (a of shown(); track a.id) {
+          <ui-button [variant]="a.id === primary()?.id ? 'primary' : 'ghost'" [small]="true" [loading]="running() === a.id" (click)="run(a)">{{ i18n.t(a.labelKey) }}</ui-button>
         }
       </div>
     </div>
-
-    @for (b of blocks(); track b.type) {
-      <app-record-block-outlet [block]="b" [ctx]="ctx" />
+    <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+      @if (statusField(); as f) {
+        @if (ctx.editable()) {
+          <ui-menu [label]="statusLabel()" [items]="statusItems()" triggerClass="btn btn-sm max-lg:min-h-11 rounded-sm" />
+        } @else if (rec.status) {
+          <span class="badge rounded-sm">{{ statusLabel() }}</span>
+        }
+      }
+      <ui-user-picker [label]="i18n.t('detail.owner')" [value]="rec.ownerId" [disabled]="!ctx.editable()" (valueChange)="setOwner($event)" />
+      <app-tag-picker [recordId]="rec.id" [readonly]="!ctx.canWrite()" />
+    </div>
+    @if (ctx.superseded()) {
+      <p class="mt-3 rounded-sm border border-base-300 bg-base-200 px-3 py-2 text-sm" role="note">{{ i18n.t('error.quoteSuperseded') }}</p>
     }
+  </header>
+
+  <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-8 lg:items-start">
+    <div class="min-w-0">
+      @for (b of main(); track b.type) {
+        <app-record-block-outlet [block]="b" [ctx]="ctx" />
+      }
+    </div>
+    <!-- i blocchi portano il loro margine in alto: qui il primo comincia a filo -->
+    <div class="min-w-0 lg:-mt-6">
+      @for (b of aside(); track b.type) {
+        <app-record-block-outlet [block]="b" [ctx]="ctx" />
+      }
+    </div>
   </div>
+  @for (b of below(); track b.type) {
+    <app-record-block-outlet [block]="b" [ctx]="ctx" [class.lg:max-w-3xl]="!b.wide" />
+  }
 
   <app-drawer [open]="ctx.editing()" [title]="i18n.t('detail.editOf', { what: labelOf(ctx.type()) || i18n.t('list.recordFallback') })" (close)="ctx.editing.set(false)">
     @if (ctx.editing() && ctx.type(); as type) {
       <app-dynamic-form
         [fields]="type.fields"
-        [initialData]="rec.data"
+        [initialData]="editData()"
+        [objectKey]="type.key"
+        [recordId]="rec.id"
         [submitting]="submitting()"
         (save)="saveEdit($event)"
         (cancel)="ctx.editing.set(false)"
@@ -38,5 +64,5 @@
     }
   </app-drawer>
 } @else {
-  <div class="text-center py-12 text-base-content/50">{{ i18n.t('detail.notFound') }}</div>
+  <ui-empty [title]="i18n.t('detail.notFound')" [sentence]="i18n.t('detail.notFoundText')" />
 }

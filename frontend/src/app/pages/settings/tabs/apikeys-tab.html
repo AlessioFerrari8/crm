@@ -12,6 +12,9 @@
       </select>
     </div>
     <ui-button type="submit" variant="primary" [loading]="submitting()">{{ i18n.t('apikeys.create') }}</ui-button>
+    <label class="flex w-full items-center gap-2 text-sm max-lg:min-h-11">
+      <input type="checkbox" formControlName="mcpWrite" class="checkbox checkbox-sm rounded-sm" /> {{ i18n.t('apikeys.mcpWrite') }}
+    </label>
     <!-- con scope OWN il filtro è ownerId = id della CHIAVE, che nessun record ha -->
     <p class="w-full text-xs text-base-content/60">{{ i18n.t('apikeys.mcpHint') }}</p>
   </form>
@@ -28,18 +31,21 @@
   } @else if (keys().length === 0) {
     <p class="text-center py-8 text-base-content/50">{{ i18n.t('apikeys.empty') }}</p>
   } @else {
-    <table class="table table-sm border border-base-300 rounded-sm">
-      <thead><tr><th>{{ i18n.t('common.name') }}</th><th>{{ i18n.t('apikeys.col.prefix') }}</th><th>{{ i18n.t('apikeys.col.lastUsed') }}</th><th></th></tr></thead>
+    <div class="overflow-x-auto border border-base-300 rounded-sm">
+    <table class="table table-sm">
+      <thead><tr><th>{{ i18n.t('common.name') }}</th><th>{{ i18n.t('apikeys.col.prefix') }}</th><th>{{ i18n.t('apikeys.col.assistant') }}</th><th>{{ i18n.t('apikeys.col.lastUsed') }}</th><th></th></tr></thead>
       <tbody>
         @for (k of keys(); track k.id) {
           <tr>
             <td>{{ k.name }}</td>
             <td><code>{{ k.prefix }}…</code></td>
+            <td>{{ i18n.t(k.mcpWrite ? 'apikeys.readWrite' : 'apikeys.readOnly') }}</td>
             <td>{{ k.lastUsedAt ? (k.lastUsedAt | date:'short' : undefined : i18n.locale() ) : i18n.t('common.never') }}</td>
             <td><button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="revoke(k)">{{ i18n.t('apikeys.revoke') }}</button></td>
           </tr>
         }
       </tbody>
     </table>
+    </div>
   }
 </div>

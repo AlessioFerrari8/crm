@@ -59,6 +59,16 @@ describe('record page', () => {
       expect([ctx.loading(), ctx.record(), ctx.editing(), ctx.recordId()]).toEqual([true, null, false, 'r2']);
     });
 
+    it('a superseded quote is read only, also for who can write', () => {
+      open('quote');
+      expect(ctx.editable()).toBe(true);
+      ctx.reload();
+      const next = answer('Uno');
+      recordCall().flush({ ...next, record: { ...next.record, status: 'superseded' } });
+      expect([ctx.canWrite(), ctx.editable()]).toEqual([true, false]);
+      expect(RECORD_ACTIONS.filter((a) => a.when(ctx)).map((a) => a.id)).not.toContain('edit');
+    });
+
     it('patch sends only the given fields, then reads the record again', () => {
       open('invoice');
       ctx.patch({ number: '7' }, { ownerId: 'u2' }).subscribe();
