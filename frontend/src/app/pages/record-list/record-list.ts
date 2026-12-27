@@ -175,6 +175,10 @@ export class RecordList {
         this.drawerOpen.set(true);
         this.writeQuery({ new: null });
       }
+      if (q.get('import') === '1') {
+        this.importOpen.set(true);
+        this.writeQuery({ import: null });
+      }
     });
     // il filtro in uso sta nell'indirizzo, così si può ricaricare e mandare il link
     effect(() => {

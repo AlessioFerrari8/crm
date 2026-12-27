@@ -19,19 +19,6 @@ export const authIt = {
   'login.noAccount': 'Non hai un account?',
   'login.createAccount': 'Crea account',
 
-  'onboarding.title': 'Benvenuto',
-  'onboarding.step': 'Passo {n} di 2 — {stage}',
-  'onboarding.stepWorkspace': 'workspace',
-  'onboarding.stepOwner': 'account owner',
-  'onboarding.workspaceName': 'Nome workspace',
-  'onboarding.nameRequired': 'Nome richiesto',
-  'onboarding.min8': 'Almeno 8 caratteri',
-  'onboarding.submit': 'Crea workspace',
-  'onboarding.haveAccount': 'Hai già un account?',
-  'onboarding.pwWeak': 'La password non rispetta tutti i requisiti elencati',
-  'onboarding.failed': 'Errore durante la configurazione',
-  'onboarding.companyPh': 'Acme Inc.',
-
   'invite.title': 'Accetta l\'invito',
   'invite.missingToken': 'Link non valido: manca il token dell\'invito. Chiedi all\'amministratore di generarne uno nuovo.',
   'invite.done': 'Account creato! Ora puoi accedere con la tua email e la password scelta.',
@@ -83,8 +70,4 @@ export const authIt = {
   'auth.recoveryCode': 'Codice di recupero',
   'auth.authCode': 'Codice dell\'app di autenticazione',
   'auth.tooMany': 'Troppe richieste: riprova fra poco.',
-
-  'onboarding.setupToken': 'Codice di configurazione',
-  'onboarding.setupTokenHelp': 'Lo trova chi ha installato il server, nella variabile APP_SETUP_TOKEN.',
-  'onboarding.setupTokenMissing': 'Scrivi il codice di configurazione',
 };

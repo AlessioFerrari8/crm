@@ -21,6 +21,8 @@ import { todayRoutes } from './features/today/today.routes';
 // lane: moduli-avvio
 import { moduleOffRoutes } from './features/modules/modules.routes';
 
+import { onboardingGuard } from './pages/onboarding/onboarding.guard';
+
 // lane: documenti
 
 // lane: email
@@ -69,6 +71,7 @@ export const routes: Routes = [
   {
     path: 'onboarding',
     title: 'route.onboarding',
+    canActivate: [onboardingGuard],
     loadComponent: () => import('./pages/onboarding/onboarding').then((m) => m.Onboarding)
   },
   {

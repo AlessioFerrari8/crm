@@ -37,8 +37,8 @@ export class App {
     { initialValue: location.pathname }
   );
 
-  // pagine per chi non è un utente interno: niente shell anche se nello stesso browser c'è una sessione interna
-  private readonly bare = computed(() => /^\/(portal|q\/|nps\/|f\/)/.test(this.url()));
+  // pagine senza shell anche con una sessione aperta: quelle per chi non è un utente interno e la configurazione guidata
+  private readonly bare = computed(() => /^\/(portal|onboarding|q\/|nps\/|f\/)/.test(this.url()));
   protected readonly isAuthenticated = computed(() => this.authenticated() && !this.bare());
 
   // una volta sola, dal componente radice. Finché nessuno li chiama il compilatore non guarda nemmeno i due file,
