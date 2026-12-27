@@ -14,7 +14,7 @@ import { QuickCreate } from './quick-create';
 const field = (key: string, type = 'TEXT', more = {}) => ({ id: key, key, label: key, type, required: false, sortOrder: 0, options: null, config: null, ...more });
 const objects = [
   { id: 'company', key: 'company', label: 'Azienda', enabled: true, fields: [field('name', 'TEXT', { required: true }), field('vat'), field('phone', 'PHONE'), field('email', 'EMAIL'), field('city'), field('iban')] },
-  { id: 'contact', key: 'contact', label: 'Contatto', enabled: true, fields: [field('firstName', 'TEXT', { required: true }), field('lastName'), field('phone', 'PHONE'), field('email', 'EMAIL'), field('city'), field('type', 'SELECT')] },
+  { id: 'contact', key: 'contact', label: 'Contatto', enabled: true, fields: [field('firstName', 'TEXT', { required: true }), field('lastName'), field('phone', 'PHONE'), field('email', 'EMAIL'), field('city'), field('type', 'SELECT', { required: true })] },
   { id: 'task', key: 'task', label: 'Attività', enabled: true, fields: [field('title', 'TEXT', { required: true }), field('dueDate', 'DATETIME'), field('status', 'STATUS', { options: [{ value: 'todo', label: 'Da fare' }] }), field('company', 'RELATION')] }
 ];
 
@@ -58,6 +58,8 @@ describe('quick form', () => {
     expect(el().querySelector('app-dynamic-form')).toBeNull();
     button('Privato').click();
     await settle();
+    // il tipo lo decide la scelta qui sopra: non si chiede due volte, nemmeno se è obbligatorio
+    expect(el().querySelector('app-dynamic-form select')).toBeNull();
     write('firstName', 'Anna');
     const note = el().querySelector<HTMLTextAreaElement>('#quick-note')!;
     note.value = 'chiamare di sera';

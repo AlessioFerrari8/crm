@@ -76,8 +76,9 @@ export class QuickForm implements OnInit {
     const chosen = spec
       ? spec.fields.map((key) => all.find((f) => f.key === key)).filter((f) => f !== undefined)
       : all.filter((f) => f.required || f.showInList).sort((a, b) => Number(b.required) - Number(a.required) || a.sortOrder - b.sortOrder).slice(0, FALLBACK_FIELDS);
-    // un campo obbligatorio aggiunto dall'utente ci vuole comunque
-    const list = [...chosen, ...all.filter((f) => f.required && !chosen.includes(f))];
+    // un campo obbligatorio aggiunto dall'utente ci vuole comunque, se il modulo non ne sa già il valore
+    const preset = spec?.preset ?? {};
+    const list = [...chosen, ...all.filter((f) => f.required && !chosen.includes(f) && !(f.key in preset))];
     return list.map((f, i) => ({ ...f, section: null, sortOrder: i }));
   });
 
