@@ -2,12 +2,13 @@ package app.crm.portal;
 
 import app.crm.entities.*;
 import app.crm.entities.Record;
-import app.crm.events.RecordCreatedEvent;
 import app.crm.exceptions.BadRequestException;
 import app.crm.exceptions.NotFoundException;
 import app.crm.repositories.*;
 import app.crm.security.Actor;
 import app.crm.security.ActorType;
+import app.crm.services.RecordWriter;
+import app.crm.services.WriteOptions;
 import app.crm.services.WriteOrigin;
 import app.crm.services.*;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,8 @@ import javax.swing.filechooser.FileView;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
+import java.util.List;
+import java.util.Set;
 
 // quello che il cliente vede e fa. Ogni metodo parte da PortalPrincipal e passa da PortalAccessService
 @Service
@@ -29,8 +32,7 @@ public class PortalService {
     private final RecordRepository recordRepository;
     private final ObjectTypeRepository objectTypeRepository;
     private final RecordNoteRepository noteRepository;
-    private final RecordValidator recordValidator;
-    private final DocumentNumberService documentNumberService;
+    private final RecordWriter recordWriter;
     private final DocumentLineRepository documentLineRepository;
     private final DocumentTotalService documentTotalService;
     private final FileStorageService fileStorageService;
@@ -64,8 +66,7 @@ public class PortalService {
         return new TicketDetail(ticketView(t), str(t, "description"), messages, files);
     }
 
-    // il ticket nasce come quelli via email: numerazione, validazione, evento per i workflow. Non passa da
-    // RecordsService (che vuole un Actor con ruoli): stessi passi, a mano
+    // non passa da RecordsService, che vuole un Actor con ruoli. Il proprietario è chi segue il contatto
     @Transactional
     public TicketView openTicket(PortalPrincipal p, String subject, String description, String ip) {
         if (subject == null || subject.isBlank()) throw new BadRequestException("Scrivi l'oggetto");
@@ -78,19 +79,9 @@ public class PortalService {
         UUID company = access.companyOf(p);
         if (company != null) raw.put("company", company.toString());
         raw.put("fromEmail", p.email());
-        Map<String, Object> data = recordValidator.validate(type.getFields(), raw);
-        String number = documentNumberService.next(type);
-        if (number != null) data.put("number", number);
-
-        Record r = new Record();
-        r.setObjectType(type);
-        r.setData(data);
-        r.setTitle(recordValidator.deriveTitle(type.getFields(), data));
-        RecordStatus.write(r, "open");
-        recordRepository.save(r);
-        auditService.log(actor(p), "portal.ticket", "ticket", r.getId().toString(), null, ip);
-        events.publishEvent(new RecordCreatedEvent("ticket", r, WriteOrigin.PORTAL, true, 0));
-        return ticketView(r);
+        UUID ownerId = recordRepository.findById(p.contactId()).map(Record::getOwnerId).orElse(null);
+        return ticketView(recordWriter.create(actor(p), type, raw,
+                new WriteOptions(null, null, ownerId, ip, WriteOrigin.PORTAL, true, 0)));
     }
 
     @Transactional
@@ -105,7 +96,9 @@ public class PortalService {
         n.setCustomerVisible(true);
         noteRepository.save(n);
         // il cliente ha risposto: un ticket in attesa o risolto torna aperto
-        if (List.of("pending", "resolved").contains(t.getStatus())) RecordStatus.write(t, "open");
+        if (List.of("pending", "resolved").contains(t.getStatus())) {
+            recordWriter.update(actor(p), t, Map.of(), new WriteOptions(null, "open", null, null, WriteOrigin.PORTAL, true, 0));
+        }
         return new MessageView(n.getAuthorName(), n.getBody(), n.getCreatedAt(), true);
     }
 
@@ -129,7 +122,7 @@ public class PortalService {
     @Transactional
     public void acceptQuote(PortalPrincipal p, UUID id, String note, String ip) {
         Record q = sent(access.assertOwned(p, id, Set.of("quote")));
-        quoteAcceptService.accept(q, note, ip);
+        quoteAcceptService.accept(actor(p), q, note, ip);
     }
 
     // FileController non controlla l'appartenenza: riusarlo qui sarebbe il buco più facile

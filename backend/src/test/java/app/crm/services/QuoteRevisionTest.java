@@ -118,7 +118,7 @@ class QuoteRevisionTest extends AbstractIntegrationTest {
         assertThrows(ApiException.class, () -> acceptance.createLink(owner, parent.getId()));
         assertThrows(NotFoundException.class, () -> acceptance.view(parent.getId(), link[0], link[1]));
         // dal portale il token non serve
-        assertThrows(BadRequestException.class, () -> acceptance.accept(parent, null, "10.0.0.1"));
+        assertThrows(BadRequestException.class, () -> acceptance.accept(Actor.SYSTEM, parent, null, "10.0.0.1"));
         assertFalse(parent.getData().containsKey("acceptedAt"));
     }
 
@@ -183,7 +183,7 @@ class QuoteRevisionTest extends AbstractIntegrationTest {
     void onlyASentQuoteIsAccepted() {
         for (String status : List.of("draft", "rejected", "superseded")) {
             Record q = stored("quote", Map.of("number", "T-8", "status", status));
-            assertThrows(BadRequestException.class, () -> acceptance.accept(q, null, "10.0.0.1"));
+            assertThrows(BadRequestException.class, () -> acceptance.accept(Actor.SYSTEM, q, null, "10.0.0.1"));
             assertEquals(status, q.getStatus());
         }
     }
@@ -192,7 +192,7 @@ class QuoteRevisionTest extends AbstractIntegrationTest {
     void acceptingKeepsWhatIsAlreadyThere() {
         Record q = stored("quote", Map.of("number", "T-9", "status", "sent", "notes", "posa inclusa", "total", 10.0));
 
-        acceptance.accept(q, "ok", "10.0.0.1");
+        acceptance.accept(Actor.SYSTEM, q, "ok", "10.0.0.1");
 
         assertEquals("accepted", q.getData().get("status"));
         assertEquals("posa inclusa", q.getData().get("notes"));
@@ -211,7 +211,7 @@ class QuoteRevisionTest extends AbstractIntegrationTest {
             assertEquals("accepted", q.getStatus());
         }
         Record expired = stored("quote", Map.of("number", "T-11", "status", "sent", "validUntil", "2020-01-31"));
-        assertThrows(BadRequestException.class, () -> acceptance.accept(expired, null, "10.0.0.1"));
+        assertThrows(BadRequestException.class, () -> acceptance.accept(Actor.SYSTEM, expired, null, "10.0.0.1"));
     }
 
     // un rifiuto si supera mandando di nuovo il preventivo: il link nuovo deve funzionare
@@ -247,7 +247,7 @@ class QuoteRevisionTest extends AbstractIntegrationTest {
         Record source = quote(actor("owner"), "T-15");
         Record invoice = stored("invoice", Map.of("number", "F-1", "status", "draft", "amount", 5.0));
 
-        documentLines.copyLines(source.getId(), invoice.getId());
+        documentLines.copyLines(actor("owner"), source.getId(), invoice.getId());
 
         assertEquals(new BigDecimal("122.00"), invoice.getData().get("total"));
         assertEquals(invoice.getData().get("total"), invoice.getData().get("amount"));

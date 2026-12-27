@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.List;
 import java.util.function.Predicate;
 
 // Porting di records.service.ts: CRUD generico su Record, qualunque sia l'ObjectType. L'RBAC qui
@@ -85,8 +86,8 @@ public class RecordsService {
     // per chi scrive da dentro il CRM (posta in arrivo, calendario collegato): può valorizzare anche i campi di sola
     // lettura, che servono proprio a mostrare quello che arriva da lì
     @Transactional
-    public Record createInternal(Actor actor, String key, UpsertRecordDto dto, String ip) {
-        return create(actor, key, dto, ip, WriteOrigin.SYSTEM);
+    public Record createInternal(Actor actor, String key, UpsertRecordDto dto, String ip, WriteOrigin origin) {
+        return create(actor, key, dto, ip, origin);
     }
 
     private Record create(Actor actor, String key, UpsertRecordDto dto, String ip, WriteOrigin origin) {

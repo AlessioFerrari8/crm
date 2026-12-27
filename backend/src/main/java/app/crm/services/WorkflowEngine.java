@@ -45,16 +45,19 @@ public class WorkflowEngine {
 
     @EventListener
     public void onCreated(RecordCreatedEvent e) {
+        if (!e.workflows()) return;
         dispatch("record.created", e.objectKey(), e.record(), null, null);
     }
 
     @EventListener
     public void onUpdated(RecordUpdatedEvent e) {
+        if (!e.workflows()) return;
         dispatch("record.updated", e.objectKey(), e.record(), e.before(), e.beforeStatus());
     }
 
     @EventListener
     public void onDeleted(RecordDeletedEvent e) {
+        if (!e.workflows()) return;
         dispatch("record.deleted", e.objectKey(), e.record(), null, null);
     }
 

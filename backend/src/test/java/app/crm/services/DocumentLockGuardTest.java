@@ -47,8 +47,11 @@ class DocumentLockGuardTest {
 
         assertDoesNotThrow(() -> guard.assertEditable(invoice, Set.of("notes", "ownerId"), WriteOrigin.USER));
         assertDoesNotThrow(() -> guard.assertEditable(invoice, Set.of("status", "dueDate", "notes"), WriteOrigin.SYSTEM));
+        // "Fatture scadute" è un'automazione
+        assertDoesNotThrow(() -> guard.assertEditable(invoice, Set.of("status"), WriteOrigin.WORKFLOW));
+        refused("INVOICE_LOCKED", invoice, Set.of("total"), WriteOrigin.WORKFLOW);
+        refused("INVOICE_LOCKED", invoice, Set.of("status"), WriteOrigin.PORTAL);
         refused("INVOICE_LOCKED", invoice, Set.of("status"), WriteOrigin.USER);
-        refused("INVOICE_LOCKED", invoice, Set.of("status"), WriteOrigin.WORKFLOW);
         refused("INVOICE_LOCKED", invoice, Set.of("notes", "total"), WriteOrigin.USER);
         refused("INVOICE_LOCKED", invoice, Set.of("total"), WriteOrigin.SYSTEM);
         assertThrows(ApiException.class, () -> guard.assertUnlocked(invoice));

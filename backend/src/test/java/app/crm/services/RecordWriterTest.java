@@ -170,7 +170,7 @@ class RecordWriterTest extends AbstractAuthzTest {
         update(me, invoice, Map.of("notes", "chiama lunedì", "number", "L-1", "total", 1220.5, "dueDate", ""), WriteOrigin.USER);
         assertThat(reload(invoice).getData()).containsEntry("notes", "chiama lunedì");
 
-        for (WriteOrigin origin : List.of(WriteOrigin.USER, WriteOrigin.API, WriteOrigin.WORKFLOW)) {
+        for (WriteOrigin origin : List.of(WriteOrigin.USER, WriteOrigin.API)) {
             assertThatThrownBy(() -> update(me, invoice, Map.of("status", "paid"), origin))
                     .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getCode()).isEqualTo("INVOICE_LOCKED"));
         }

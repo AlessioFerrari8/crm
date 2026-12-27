@@ -118,10 +118,8 @@ public class RecordWriter {
 
         Map<String, Object> sent = new LinkedHashMap<>(patch);
         applyStatus(type, options.status(), beforeStatus, sent);
-        Map<String, Object> merged = new LinkedHashMap<>(before);
-        merged.putAll(sent);
-        if (options.origin().fromOutside()) keepReadonly(type, merged, before, Set.of());
-        Map<String, Object> data = recordValidator.validate(type.getFields(), merged, false);
+        boolean fromOutside = options.origin().fromOutside();
+        Map<String, Object> data = fromOutside ? validated(type, before, sent) : patched(type, before, sent);
         InvoiceAmount.align(type, data);
 
         Set<String> aside = new LinkedHashSet<>();
@@ -145,7 +143,7 @@ public class RecordWriter {
         documentLockGuard.assertEditable(batch.locks, record, requested, options.origin());
         batch.hooks.forEach(h -> h.beforeSave(change));
 
-        record.setTitle(options.title() != null ? options.title() : recordValidator.deriveTitle(type.getFields(), data));
+        record.setTitle(options.title() != null ? options.title() : titleAfter(type, before, data, beforeTitle, fromOutside));
         record.setStatus(statusAfter(type, data, beforeStatus, options.status()));
         if (aside.contains("ownerId")) record.setOwnerId(options.ownerId());
         record.setData(data);
@@ -184,6 +182,32 @@ public class RecordWriter {
         }
         records.forEach(r -> events.publishEvent(
                 new RecordDeletedEvent(key, r, options.origin(), options.workflows(), options.depth())));
+    }
+
+    // ogni riferimento a from diventa un riferimento a to, che è la stessa persona o azienda sotto un altro id. Non è una
+    // modifica del contenuto: niente eventi, validazione né blocchi, o una fattura trasmessa impedirebbe di unire due schede del cliente
+    public void replaceReferences(Actor actor, UUID from, UUID to, String ip) {
+        for (Record record : recordRepository.findAllReferencing(from.toString())) {
+            Map<String, Object> before = record.getData();
+            Map<String, Object> data = new LinkedHashMap<>(before);
+            data.replaceAll((key, value) -> {
+                if (from.toString().equals(value)) return to.toString();
+                // una relazione multipla; to poteva già essere nella lista
+                if (value instanceof List<?> list) {
+                    return list.stream().map(v -> from.toString().equals(v) ? to.toString() : v).distinct().toList();
+                }
+                return value;
+            });
+            Set<String> changed = new LinkedHashSet<>(data.keySet());
+            changed.removeIf(key -> Objects.equals(before.get(key), data.get(key)));
+            // l'id compariva dentro un testo, non come riferimento
+            if (changed.isEmpty()) continue;
+            record.setData(data);
+            recordRepository.save(record);
+            auditService.log(actor, "update", record.getObjectType().getKey(), record.getId().toString(), Map.of(
+                    "before", side(changed, Set.of(), before, null, null, null),
+                    "after", side(changed, Set.of(), data, null, null, null)), ip);
+        }
     }
 
     // nessun evento: ripristinare non è creare, le automazioni "record.created" non devono riscattare
@@ -229,6 +253,33 @@ public class RecordWriter {
             }
         }
         change.changedKeys().addAll(aside);
+    }
+
+    // chi scrive da fuori manda la scheda intera e la vede tutta: si controlla tutta
+    private Map<String, Object> validated(ObjectType type, Map<String, Object> before, Map<String, Object> sent) {
+        Map<String, Object> merged = new LinkedHashMap<>(before);
+        merged.putAll(sent);
+        keepReadonly(type, merged, before, Set.of());
+        return recordValidator.validate(type.getFields(), merged, false);
+    }
+
+    // il programma tocca solo i campi che manda: un vecchio valore che oggi non passerebbe più non deve impedire a un cliente
+    // di accettare il preventivo, o a un ticket di riaprirsi
+    private Map<String, Object> patched(ObjectType type, Map<String, Object> before, Map<String, Object> sent) {
+        List<FieldDef> fields = type.getFields().stream().filter(f -> sent.containsKey(f.getKey())).toList();
+        Map<String, Object> data = new LinkedHashMap<>(before);
+        fields.forEach(f -> data.remove(f.getKey()));
+        data.putAll(recordValidator.validate(fields, sent, false));
+        return data;
+    }
+
+    // e non rinomina un record che ha un titolo suo, se quello che ha scritto non c'entra col titolo
+    private String titleAfter(ObjectType type, Map<String, Object> before, Map<String, Object> data, String beforeTitle,
+                              boolean fromOutside) {
+        String derived = recordValidator.deriveTitle(type.getFields(), data);
+        boolean keep = !fromOutside && beforeTitle != null
+                && derived.equals(recordValidator.deriveTitle(type.getFields(), before));
+        return keep ? beforeTitle : derived;
     }
 
     // la colonna segue data anche quando lo stato arriva a parte. Resta quella che era se il tipo non ha un campo di stato, o se

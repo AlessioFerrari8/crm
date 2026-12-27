@@ -5,6 +5,7 @@ import app.crm.dtos.UpsertRecordDto;
 import app.crm.entities.Record;
 import app.crm.entities.User;
 import app.crm.services.RecordsService;
+import app.crm.services.WriteOrigin;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -94,7 +95,7 @@ class ReadonlyFieldTest extends AbstractAuthzTest {
     void theCrmItselfCanStillWriteIt() {
         UpsertRecordDto dto = new UpsertRecordDto();
         dto.setData(new HashMap<>(Map.of("name", "Importato", "code", "EXT-1")));
-        Record r = recordsService.createInternal(actor(owner), type, dto, null);
+        Record r = recordsService.createInternal(actor(owner), type, dto, null, WriteOrigin.SYSTEM);
         assertEquals("EXT-1", reload(r).getData().get("code"));
 
         dto.setData(new HashMap<>(Map.of("code", "EXT-2")));

@@ -13,11 +13,11 @@ import java.util.UUID;
 public interface DocumentLockRule {
 
     // code: il motivo, in messages/. freeForAll: campi che può ancora scrivere chi può modificare il record. freeForSystem:
-    // campi che può scrivere solo il programma
+    // campi che può scrivere solo il programma, automazioni comprese: "scaduta" su una fattura trasmessa la mette una di quelle
     record Lock(String code, Set<String> freeForAll, Set<String> freeForSystem) {
 
         boolean allows(String key, WriteOrigin origin) {
-            return freeForAll.contains(key) || (origin == WriteOrigin.SYSTEM && freeForSystem.contains(key));
+            return freeForAll.contains(key) || ((origin == WriteOrigin.SYSTEM || origin == WriteOrigin.WORKFLOW) && freeForSystem.contains(key));
         }
     }
 

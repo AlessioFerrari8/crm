@@ -12,6 +12,7 @@ import app.crm.security.Actor;
 import app.crm.security.ActorType;
 import app.crm.services.HashUtil;
 import app.crm.services.RecordsService;
+import app.crm.services.WriteOrigin;
 import app.crm.services.SecretCipher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +28,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -197,7 +199,7 @@ public class CalendarSyncService {
             recordsService.updateInternal(actor, "calendar_event", existing.get().getRecordId(), dto, null);
             existing.get().setEtag(etag);
         } else {
-            Record r = recordsService.createInternal(actor, "calendar_event", dto, null);
+            Record r = recordsService.createInternal(actor, "calendar_event", dto, null, WriteOrigin.SYSTEM);
             EventMapping m = new EventMapping();
             m.setAccountId(a.getId());
             m.setExternalEventId(id);

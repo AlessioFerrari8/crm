@@ -47,6 +47,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -63,6 +64,7 @@ class MailMessageImporterTest {
     private static final Session SESSION = Session.getInstance(new Properties());
 
     @Mock private RecordsService recordsService;
+    @Mock private RecordWriter recordWriter;
     @Mock private RecordRepository recordRepository;
     @Mock private RecordQueryService recordQueryService;
     @Mock private ObjectTypeRepository objectTypeRepository;
@@ -85,7 +87,7 @@ class MailMessageImporterTest {
         RecordNote note = new RecordNote();
         note.setCustomerVisible(true);
         when(notesService.createFromMail(any(), any(), any(), any())).thenReturn(note);
-        when(recordsService.createInternal(any(), eq("ticket"), any(), any())).thenReturn(record(UUID.randomUUID(), Map.of()));
+        when(recordsService.createInternal(any(), eq("ticket"), any(), any(), any())).thenReturn(record(UUID.randomUUID(), Map.of()));
     }
 
     // il cliente risponde all'assistenza: niente codice nell'oggetto, ma la conversazione cita il suo primo messaggio
@@ -99,7 +101,7 @@ class MailMessageImporterTest {
 
         importer.importMessage(box, reply);
 
-        verify(recordsService, never()).createInternal(any(), any(), any(), any());
+        verify(recordsService, never()).createInternal(any(), any(), any(), any(), any());
         verify(fileStorageService).store(any(), eq(box.getDefaultOwnerId()), eq(ticket.getId()), eq(true));
     }
 
@@ -118,7 +120,7 @@ class MailMessageImporterTest {
 
         assertThatThrownBy(() -> importer.importMessage(box, message)).isInstanceOf(FolderClosedException.class);
 
-        verify(recordsService, never()).createInternal(any(), any(), any(), any());
+        verify(recordsService, never()).createInternal(any(), any(), any(), any(), any());
     }
 
     private static Record record(UUID id, Map<String, Object> data) {
@@ -152,7 +154,7 @@ class MailMessageImporterTest {
 
     private Map<String, Object> createdData() {
         ArgumentCaptor<UpsertRecordDto> dto = ArgumentCaptor.forClass(UpsertRecordDto.class);
-        verify(recordsService).createInternal(any(), eq("ticket"), dto.capture(), any());
+        verify(recordsService).createInternal(any(), eq("ticket"), dto.capture(), any(), any());
         return dto.getValue().getData();
     }
 
@@ -189,7 +191,7 @@ class MailMessageImporterTest {
         importer.importMessage(box, message("Re: Aiuto [#NL-1a2b3c4d]", "grazie"));
 
         assertThat(mockingDetails(notesService).getInvocations()).hasSize(1);
-        verify(recordsService, never()).createInternal(any(), any(), any(), any());
+        verify(recordsService, never()).createInternal(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -217,7 +219,7 @@ class MailMessageImporterTest {
 
         importer.importMessage(box, message("Re: Aiuto [#NL-1a2b3c4d]", "ancora rotto"));
 
-        assertThat(ticket.getStatus()).isEqualTo("open");
-        assertThat(ticket.getData()).containsEntry("status", "open");
+        verify(recordWriter).update(any(), eq(ticket), eq(Map.of()),
+                argThat(o -> "open".equals(o.status()) && o.origin() == WriteOrigin.MAIL && o.workflows()));
     }
 }

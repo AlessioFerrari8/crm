@@ -12,20 +12,25 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -69,8 +74,34 @@ class WorkflowActionExecutorTest {
     private WorkflowActionExecutor executorWith(SafeHttpClient http) {
         return new WorkflowActionExecutor(
                 objectTypeRepository, recordRepository, recordLinkRepository,
-                new RecordValidator(), new ConditionEvaluator(), http, JsonMapper.builder().build(),
+                writer(), new ConditionEvaluator(), http, JsonMapper.builder().build(),
                 emailService, notificationService, npsService);
+    }
+
+    // quello vero, con attorno il minimo: le azioni devono passare dalla validazione
+    @SuppressWarnings("unchecked")
+    private RecordWriter writer() {
+        ObjectProvider<RecordHook> hooks = mock(ObjectProvider.class);
+        lenient().when(hooks.orderedStream()).thenAnswer(inv -> Stream.empty());
+        return new RecordWriter(recordRepository, recordLinkRepository, new RecordValidator(), mock(RecordQueryService.class),
+                mock(AuditService.class), mock(ApplicationEventPublisher.class), mock(DocumentNumberService.class),
+                new DocumentLockGuard(List.of()), mock(RecordAccessService.class), hooks);
+    }
+
+    private ObjectType seeded(String key) {
+        return switch (key) {
+            case "reminder" -> objectType(key, field("title", FieldType.TEXT), field("dueAt", FieldType.DATETIME),
+                    field("done", FieldType.BOOLEAN), field("sourceId", FieldType.TEXT));
+            case "task" -> objectType(key, field("title", FieldType.TEXT), field("status", FieldType.STATUS),
+                    field("dueDate", FieldType.DATETIME));
+            default -> objectType(key, field("title", FieldType.TEXT), field("start", FieldType.DATETIME),
+                    field("end", FieldType.DATETIME));
+        };
+    }
+
+    private Record stored(Record r) {
+        when(recordRepository.findById(r.getId())).thenReturn(Optional.of(r));
+        return r;
     }
 
     private ObjectType objectType(String key, FieldDef... fields) {
@@ -106,7 +137,7 @@ class WorkflowActionExecutorTest {
         Record r = record(new java.util.LinkedHashMap<>(Map.of("stage", "prospect")));
         r.setObjectType(objectType("deal", field("stage", FieldType.TEXT), field("status", FieldType.STATUS)));
         Map<String, Object> action = Map.of("type", "update_record", "set", Map.of("status", "won"));
-        executor.execute(action, r);
+        executor.execute(action, stored(r));
         verify(recordRepository).save(r);
         assertEquals("won", r.getStatus());
         assertEquals("won", r.getData().get("status"));
@@ -136,7 +167,7 @@ class WorkflowActionExecutorTest {
         executor.execute(Map.of("type", "create_record", "objectKey", "invoice", "map", Map.of("amount", "{{record.amount}}")),
                 record(Map.of("amount", 5000)));
 
-        verify(recordRepository).save(org.mockito.ArgumentMatchers.<Record>argThat(r -> "5000".equals(r.getData().get("total"))));
+        verify(recordRepository).save(org.mockito.ArgumentMatchers.<Record>argThat(r -> new BigDecimal("5000.00").equals(r.getData().get("total"))));
     }
 
     @Test
@@ -165,7 +196,7 @@ class WorkflowActionExecutorTest {
 
     @Test
     void createReminderUsesDueFieldWithOffsetDays() {
-        ObjectType reminderType = objectType("reminder");
+        ObjectType reminderType = seeded("reminder");
         when(objectTypeRepository.findByKey("reminder")).thenReturn(Optional.of(reminderType));
         Instant deadline = Instant.now().plus(10, ChronoUnit.DAYS);
         Record source = record(Map.of("deadline", deadline.toString()));
@@ -184,7 +215,7 @@ class WorkflowActionExecutorTest {
 
     @Test
     void createTaskFallsBackToDelayHoursWhenNoDueField() {
-        ObjectType taskType = objectType("task");
+        ObjectType taskType = seeded("task");
         when(objectTypeRepository.findByKey("task")).thenReturn(Optional.of(taskType));
         Record source = record(Map.of());
 
@@ -200,7 +231,7 @@ class WorkflowActionExecutorTest {
 
     @Test
     void createCalendarEventComputesStartAndEnd() {
-        ObjectType calType = objectType("calendar_event");
+        ObjectType calType = seeded("calendar_event");
         when(objectTypeRepository.findByKey("calendar_event")).thenReturn(Optional.of(calType));
         Instant due = Instant.now().plus(2, ChronoUnit.DAYS);
         Record source = record(Map.of("dueDate", due.toString()));
@@ -221,7 +252,7 @@ class WorkflowActionExecutorTest {
     // il salvataggio del record che aveva fatto partire il workflow
     @Test
     void createReminderAcceptsADateOnlyField() {
-        when(objectTypeRepository.findByKey("reminder")).thenReturn(Optional.of(objectType("reminder")));
+        when(objectTypeRepository.findByKey("reminder")).thenReturn(Optional.of(seeded("reminder")));
         Map<String, Object> action = Map.of("type", "create_reminder", "title", "Rinnovo", "dueField", "endDate", "offsetDays", 7);
 
         executor.execute(action, record(Map.of("endDate", "2027-03-10")));
@@ -231,7 +262,7 @@ class WorkflowActionExecutorTest {
 
     @Test
     void createCalendarEventAcceptsADateOnlyField() {
-        when(objectTypeRepository.findByKey("calendar_event")).thenReturn(Optional.of(objectType("calendar_event")));
+        when(objectTypeRepository.findByKey("calendar_event")).thenReturn(Optional.of(seeded("calendar_event")));
         Map<String, Object> action = Map.of("type", "create_calendar_event", "title", "Evento", "startField", "dueDate");
 
         executor.execute(action, record(Map.of("dueDate", "2027-03-10")));
@@ -241,7 +272,7 @@ class WorkflowActionExecutorTest {
 
     @Test
     void unreadableDateSkipsTheActionInsteadOfFailing() {
-        lenient().when(objectTypeRepository.findByKey(anyString())).thenAnswer(inv -> Optional.of(objectType(inv.getArgument(0))));
+        lenient().when(objectTypeRepository.findByKey(anyString())).thenAnswer(inv -> Optional.of(seeded(inv.getArgument(0))));
         Record source = record(Map.of("dueDate", "domani"));
 
         Map<String, Object> reminder = executor.execute(Map.of("type", "create_reminder", "dueField", "dueDate"), source);
@@ -376,7 +407,7 @@ class WorkflowActionExecutorTest {
             r.setStatus("prospect");
             r.setObjectType(objectType("opportunity", field("stage", FieldType.STATUS)));
 
-            executor.execute(Map.of("type", "update_record", "set", Map.of(key, "won")), r);
+            executor.execute(Map.of("type", "update_record", "set", Map.of(key, "won")), stored(r));
 
             assertEquals("won", r.getStatus());
             assertEquals(Map.of("stage", "won"), r.getData());
@@ -389,7 +420,7 @@ class WorkflowActionExecutorTest {
         r.setStatus("prospect");
         r.setObjectType(objectType("opportunity", field("stage", FieldType.STATUS), field("name", FieldType.TEXT)));
 
-        executor.execute(Map.of("type", "update_record", "set", Map.of("name", "Tetto")), r);
+        executor.execute(Map.of("type", "update_record", "set", Map.of("name", "Tetto")), stored(r));
 
         assertEquals("prospect", r.getStatus());
         assertEquals(Map.of("stage", "prospect", "name", "Tetto"), r.getData());
