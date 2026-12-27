@@ -8,10 +8,16 @@ import { API_BASE_URL } from './api-config';
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
-// le richieste su /api/auth/* non devono mai innescare un altro refresh: un 401 su /refresh stesso, o su /login con le
-// credenziali sbagliate, girerebbe in tondo
+// questi non devono mai innescare un refresh: non hanno ancora una sessione, o la stanno chiudendo (un 401 su /refresh
+// girerebbe in tondo). Gli altri di /api/auth, /me compreso, si rinnovano come tutto il resto
 // portale e pagine pubbliche non hanno la sessione interna: un loro 401 non è un access token scaduto
-const NO_RETRY_PATHS = ['/api/auth/', '/api/portal', '/api/public'];
+const NO_RETRY_PATHS = [
+  ...['login', 'refresh', 'logout', 'register', 'onboarding', 'status', 'verify-email', 'resend-verification', 'mfa/verify'].map(
+    (path) => `/api/auth/${path}`
+  ),
+  '/api/portal',
+  '/api/public'
+];
 
 function readCookie(name: string): string | null {
   const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
@@ -46,8 +52,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       if (error instanceof HttpErrorResponse && error.status === 401 && !isAuthPath) {
         return authService.refresh().pipe(
           catchError((refreshError: unknown) => {
-            // solo un rinnovo rifiutato chiude la sessione, non la rete che cade o il server che si riavvia
-            if (refreshError instanceof HttpErrorResponse && refreshError.status >= 400 && refreshError.status < 500) authService.clearSession();
+            // solo un rinnovo rifiutato chiude la sessione: non un limite di richieste, la rete che cade o il server che si riavvia
+            if (refreshError instanceof HttpErrorResponse && refreshError.status === 401) authService.clearSession();
             return throwError(() => refreshError);
           }),
           switchMap(() => next(authReq))

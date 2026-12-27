@@ -2,9 +2,9 @@
 
 # CRM
 
-[About](#about) · [How it works](#how-it-works) · [How to use it](#how-to-use-it) · [Live demo](https://crm.alessio.hackclub.app) · [Installation](#installation) · [Tech Stack](#tech-stack)
+[About](#about) · [How it works](#how-it-works) · [Installation](#installation) · [Tech Stack](#tech-stack)
 
-![NorthLeap CRM dashboard](docs/screenshots/dashboard.png)
+![Bandolo dashboard](docs/screenshots/dashboard.png)
 
 </div>
 
@@ -28,16 +28,6 @@ Data isn't stored in fixed tables: every record is JSON, object types and fields
 - *Automation*: workflows with conditions and scheduled actions (inspired by n8n), webhooks, reports, charts (you can create them based on your needs), dashboard (customizable too), Google Calendar sync, also via Cal.com
 - *Integrations*: built-in MCP server, API keys, Swagger docs and a customer portal
 - *Security*: MFA, roles and permissions, httpOnly cookie login with CSRF protection, rate limiting
-
-## How to use it
-
-If you want to try it, without having to install it locally, here are the credentials of a shared workspace (remember, 1 workspace per installation) at crm.alessio.hackclub.app:
-
-| Credential | Role | Access level |
-|--- | --- | --- |
-|`viewer@northleap.it` | `viewer` | Read-only access to records, quotes, invoices and tickets |
-|`demo@northleap.it` | `owner` | Full write and admin access | 
-| Password | `HackClub-Demo-2026!` | Applies to both test accounts |
 
 ## Tech stack
 - Frontend: Angular 22

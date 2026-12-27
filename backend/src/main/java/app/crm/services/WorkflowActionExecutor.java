@@ -9,6 +9,7 @@ import app.crm.repositories.RecordLinkRepository;
 import app.crm.repositories.RecordRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
@@ -51,6 +52,9 @@ public class WorkflowActionExecutor {
     private final EmailService emailService;
     private final NotificationService notificationService;
     private final NpsService npsService;
+
+    @Value("${app.name}")
+    private String appName;
 
     @Transactional
     public Map<String, Object> execute(Map<String, Object> action, Record record) {
@@ -232,7 +236,7 @@ public class WorkflowActionExecutor {
         if (to.isBlank() || !emailService.isConfigured()) {
             return Map.of("skipped", "no key/to");
         }
-        String subject = conditionEvaluator.interpolate(String.valueOf(action.getOrDefault("subject", "NorthLeap CRM")), record)
+        String subject = conditionEvaluator.interpolate(String.valueOf(action.getOrDefault("subject", appName)), record)
                 .replaceAll("[\\r\\n]+", " ");
         String html = action.get("html") != null
                 ? conditionEvaluator.interpolateHtml(String.valueOf(action.get("html")), record)

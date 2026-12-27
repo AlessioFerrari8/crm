@@ -46,6 +46,8 @@ services:
     image: crm-backend
     container_name: crm-backend
     restart: unless-stopped
+    # la JVM prende il 65 per cento di quello che vede: senza un limite vedrebbe la memoria di tutto il server
+    mem_limit: ${BACKEND_MEMORY:-1g}
     depends_on:
       postgres-db:
         condition: service_healthy

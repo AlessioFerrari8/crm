@@ -286,7 +286,7 @@ class WorkflowActionExecutorTest {
     @Test
     void sendWebhookBlockedBySsrfGuard() {
         Map<String, Object> action = Map.of("type", "send_webhook", "url", "http://169.254.169.254/latest/meta-data");
-        Map<String, Object> result = executorWith(new SafeHttpClient()).execute(action, record(Map.of()));
+        Map<String, Object> result = executorWith(new SafeHttpClient("Test CRM")).execute(action, record(Map.of()));
         assertEquals("url non consentito (SSRF)", result.get("skipped"));
     }
 

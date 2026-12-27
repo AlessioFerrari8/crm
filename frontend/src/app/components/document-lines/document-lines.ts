@@ -4,6 +4,7 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   output,
@@ -20,12 +21,13 @@ import { formatCurrency } from '../../core/field-format';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { UiButton } from '../ui/button';
+import { DecimalInput } from '../ui/decimal';
 import { UiSpinner } from '../ui/spinner';
 import { I18nService } from '../../services/i18n';
 
 @Component({
   selector: 'app-document-lines',
-  imports: [FormsModule, UiButton, UiSpinner],
+  imports: [DecimalInput, FormsModule, UiButton, UiSpinner],
   templateUrl: './document-lines.html',
 })
 export class DocumentLines {
@@ -34,6 +36,7 @@ export class DocumentLines {
   private readonly recordsService = inject(RecordsService);
   private readonly toasts = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   readonly documentId = input.required<string>();
   // sconto e trasporto stanno sulla testata (Record.data), non sulle righe. Qui entrano solo per mostrare il totale finale giusto
@@ -158,6 +161,11 @@ export class DocumentLines {
   }
 
   // articolo
+  // si esce dalla casella: l'elenco si chiude, a meno che non si stia andando su una sua voce
+  protected closeSearch(event: FocusEvent): void {
+    if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) this.searchOpenFor.set(null);
+  }
+
   protected onProductSearch(index: number, term: string): void {
     this.searchOpenFor.set(index);
     this.productSearch$.next(term);
@@ -210,6 +218,9 @@ export class DocumentLines {
 
   protected save(): void {
     if (this.saving()) return;
+    // un numero illeggibile qui vale zero: meglio fermarsi sulla casella che salvare un prezzo sbagliato
+    const wrong = this.host.querySelector<HTMLElement>('input[aria-invalid]');
+    if (wrong) return wrong.focus();
     this.saving.set(true);
     const payload: DocumentLineDto[] = this.lines()
       // le righe completamente vuote non si salvano: sono la riga in fondo

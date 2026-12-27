@@ -12,6 +12,8 @@ import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.io.SocketConfig;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.apache.hc.core5.util.Timeout;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -33,12 +35,13 @@ public class SafeHttpClient {
 
     private final CloseableHttpClient http;
 
-    public SafeHttpClient() {
-        this(InetAddress::getAllByName, PublicAddresses::isPublic, Duration.ofSeconds(5), Duration.ofSeconds(10));
+    @Autowired
+    public SafeHttpClient(@Value("${app.name}") String appName) {
+        this(appName, InetAddress::getAllByName, PublicAddresses::isPublic, Duration.ofSeconds(5), Duration.ofSeconds(10));
     }
 
     // seam di testabilità: DNS finto e server su loopback
-    SafeHttpClient(SafeUrlValidator.DnsResolver dns, Predicate<InetAddress> allowed, Duration connect, Duration response) {
+    SafeHttpClient(String appName, SafeUrlValidator.DnsResolver dns, Predicate<InetAddress> allowed, Duration connect, Duration response) {
         Timeout connectTimeout = Timeout.of(connect);
         Timeout responseTimeout = Timeout.of(response);
         var connections = PoolingHttpClientConnectionManagerBuilder.create()
@@ -59,7 +62,8 @@ public class SafeHttpClient {
                 .disableAutomaticRetries()
                 .disableCookieManagement()
                 .disableAuthCaching()
-                .setUserAgent("NorthLeap-CRM")
+                // in un'intestazione stanno solo caratteri semplici
+                .setUserAgent(appName.replaceAll("[^A-Za-z0-9._-]+", "-"))
                 .build();
     }
 

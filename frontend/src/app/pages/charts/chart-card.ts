@@ -23,6 +23,7 @@ export class ChartCard {
   private readonly chartService = inject(ChartService);
 
   readonly chart = input.required<Chart>();
+  readonly readonly = input(false);
   readonly remove = output<Chart>();
 
   // per gestire caricamento

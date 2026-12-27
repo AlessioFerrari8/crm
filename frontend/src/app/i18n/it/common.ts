@@ -83,6 +83,7 @@ export const commonIt = {
   'error.forbidden': 'Non hai i permessi per questa operazione',
   'error.tooManyRequests': 'Troppe richieste, riprova tra poco',
   'error.serverUnreachable': 'Server non raggiungibile',
+  'app.startingUp': 'Il programma si sta avviando',
   'error.generic': 'Operazione non riuscita',
   'error.passwordTooWeak': 'La password non rispetta tutti i requisiti',
   'error.inviteInvalid': 'Invito non valido o scaduto',

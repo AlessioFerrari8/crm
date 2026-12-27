@@ -1,7 +1,7 @@
 <div>
   <app-report-tabs />
   <div class="flex justify-end mb-4">
-    <ui-button variant="primary" (click)="creating.set(!creating())">{{ creating() ? i18n.t('common.close') : i18n.t('charts.new') }}</ui-button>
+    @if (canWrite) { <ui-button variant="primary" (click)="creating.set(!creating())">{{ creating() ? i18n.t('common.close') : i18n.t('charts.new') }}</ui-button> }
   </div>
 
   @if (creating()) {
@@ -56,7 +56,7 @@
   } @else {
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       @for (c of charts(); track c.id) {
-        <app-chart-card [chart]="c" (remove)="remove($event)" />
+        <app-chart-card [chart]="c" [readonly]="!canWrite" (remove)="remove($event)" />
       }
     </div>
   }

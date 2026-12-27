@@ -24,16 +24,16 @@ class CampaignRendererTest {
 
     @Test
     void linksAreRewrittenAndSignedAndHeadersAreSet() {
-        Campaign c = campaign("<p>Ciao <span th:text=\"${r.firstName}\">x</span></p><a href=\"https://northleap.it/offerta?a=1&b=2\">Vai</a>");
+        Campaign c = campaign("<p>Ciao <span th:text=\"${r.firstName}\">x</span></p><a href=\"https://example.test/offerta?a=1&b=2\">Vai</a>");
 
         CampaignRenderer.Rendered out = renderer.render(c, record(Map.of("firstName", "Mario")), "tok");
 
         assertThat(out.html()).contains("Ciao <span>Mario</span>").contains("/api/public/c/tok/o.gif")
-                .doesNotContain("href=\"https://northleap.it");
+                .doesNotContain("href=\"https://example.test");
         Matcher m = Pattern.compile("/l\\?u=([^&\"]+)&amp;s=([0-9a-f]+)").matcher(out.html());
         assertThat(m.find()).isTrue();
         String url = URLDecoder.decode(m.group(1), StandardCharsets.UTF_8);
-        assertThat(url).isEqualTo("https://northleap.it/offerta?a=1&b=2");
+        assertThat(url).isEqualTo("https://example.test/offerta?a=1&b=2");
         assertThat(m.group(2)).isEqualTo(CampaignRenderer.sign(c, url));
         // un url diverso con la stessa firma non passa: e' il controllo che ferma l'open redirect
         assertThat(CampaignRenderer.sign(c, "https://evil.example")).isNotEqualTo(m.group(2));

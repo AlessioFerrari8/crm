@@ -12,6 +12,7 @@ import { ObjectTypeService } from '../../services/object-type.service';
 import { ChartCard } from './chart-card';
 import { ConfirmService } from '../../services/confirm.service';
 import { pluralOf } from '../../core/label';
+import { PermissionService } from '../../core/permissions';
 import { I18nService } from '../../services/i18n';
 import { ReportTabs } from '../reports/report-tabs';
 
@@ -23,6 +24,7 @@ import { ReportTabs } from '../reports/report-tabs';
 })
 export class Charts {
   protected readonly i18n = inject(I18nService);
+  protected readonly canWrite = inject(PermissionService).can('chart', 'write');
   protected readonly pluralOf = pluralOf;
   // injection di servizi
   private readonly fb = inject(FormBuilder);

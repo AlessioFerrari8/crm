@@ -12,6 +12,7 @@ import app.crm.exceptions.NotFoundException;
 import app.crm.repositories.UserRepository;
 import app.crm.security.AttemptGuard;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,7 +34,9 @@ public class MfaService {
 
     private static final int RECOVERY_CODES = 10;
     private static final SecureRandom RANDOM = new SecureRandom();
-    private static final String ISSUER = "NorthLeap";
+
+    @Value("${app.name}")
+    private String appName;
 
     // passo 1: genera e salva il segreto, ma mfaEnabled resta false. Attivare qui
     // chiuderebbe fuori chi ha inquadrato male il QR
@@ -135,9 +138,11 @@ public class MfaService {
     // issuer, e senza uno dei due l'utente si trova una voce chiamata "mario@rossi.it" senza sapere
     // di quale servizio sia
     private String otpauthUri(User user, String base32) {
-        String label = URLEncoder.encode(ISSUER + ":" + user.getEmail(), StandardCharsets.UTF_8);
+        // le app di autenticazione non leggono "+" come uno spazio
+        String issuer = URLEncoder.encode(appName, StandardCharsets.UTF_8).replace("+", "%20");
+        String label = issuer + "%3A" + URLEncoder.encode(user.getEmail(), StandardCharsets.UTF_8);
 
-        return "otpauth://totp/" + label + "?secret=" + base32 + "&issuer=" + ISSUER + "&digits=6&period=30";
+        return "otpauth://totp/" + label + "?secret=" + base32 + "&issuer=" + issuer + "&digits=6&period=30";
     }
 
     private String qrDataUri(String uri) {

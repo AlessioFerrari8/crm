@@ -152,7 +152,7 @@ export const settingsIt = {
   'actorType.APIKEY': 'API key',
   'actorType.SYSTEM': 'Sistema',
 
-  'mailbox.intro': 'Ogni mail in arrivo diventa un ticket. Le risposte con [#NL-...] nell\'oggetto finiscono sul ticket originale.',
+  'mailbox.intro': 'Ogni mail in arrivo diventa un ticket. Le risposte alle mail di un ticket tornano su quel ticket.',
   'mailbox.new': 'Nuova casella',
   'mailbox.lastScan': 'Ultima scansione: {when}',
   'mailbox.test': 'Prova connessione',

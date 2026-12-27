@@ -88,25 +88,19 @@ public class WorkflowEngine {
         }
     }
 
-    /** Trigger schedulati (chiamato dallo scheduler orario). */
-    public void runScheduled() {
-        for (Workflow wf : workflowRepository.findByIsActiveTrue()) {
-            Map<String, Object> trigger = wf.getTrigger();
-            if (!"schedule".equals(String.valueOf(trigger.get("type")))) {
-                continue;
-            }
-            Object objectKey = trigger.get("objectKey");
-            List<Record> records;
-            if (objectKey != null) {
-                ObjectType obj = objectTypeRepository.findByKey(String.valueOf(objectKey)).orElse(null);
-                records = obj != null ? recordRepository.findByObjectType_IdAndIsDeletedFalse(obj.getId()) : List.of();
-            } else {
-                records = new ArrayList<>();
-                records.add(null);
-            }
-            for (Record record : records) {
-                runAsync(wf.getId(), record, false);
-            }
+    /** Un giro di un workflow a orario, su tutti i record del suo tipo. Quando tocca a lui lo decide WorkflowScheduler. */
+    public void runScheduled(Workflow wf) {
+        Object objectKey = wf.getTrigger().get("objectKey");
+        List<Record> records;
+        if (objectKey != null) {
+            ObjectType obj = objectTypeRepository.findByKey(String.valueOf(objectKey)).orElse(null);
+            records = obj != null ? recordRepository.findByObjectType_IdAndIsDeletedFalse(obj.getId()) : List.of();
+        } else {
+            records = new ArrayList<>();
+            records.add(null);
+        }
+        for (Record record : records) {
+            runAsync(wf.getId(), record, false);
         }
     }
 

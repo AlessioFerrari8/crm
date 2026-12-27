@@ -4,6 +4,7 @@ import { UiButton } from '../../components/ui/button';
 import { CampaignService } from '../../services/campaign.service';
 import { NpsStats, NpsSurvey } from '../../models/campaign';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { PermissionService } from '../../core/permissions';
 import { I18nService } from '../../services/i18n';
 
 
@@ -16,6 +17,7 @@ import { I18nService } from '../../services/i18n';
 })
 export class Nps {
   protected readonly i18n = inject(I18nService);
+  protected readonly canWrite = inject(PermissionService).can('campaign', 'write');
   private readonly service = inject(CampaignService);
   private readonly destroyRef = inject(DestroyRef);
 

@@ -53,7 +53,9 @@ export class NotificationService {
     if (this.stream != null) return;
     this.closedByUs = false;
 
-    const es = new EventSource(`${this.base}/stream`, { withCredentials: true });
+    // ngsw-bypass: attraverso il service worker la connessione di una scheda chiusa resterebbe aperta fino al battito
+    // successivo, e dopo sei ricaricamenti il browser non ne apre altre: pagina bianca per venti secondi
+    const es = new EventSource(`${this.base}/stream?ngsw-bypass=true`, { withCredentials: true });
     this.stream = es;
 
     es.addEventListener('open', () => {

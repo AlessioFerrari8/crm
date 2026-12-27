@@ -124,6 +124,13 @@ class UpgradeTest {
     }
 
     @Test
+    void repeatedNotificationsKeepOnlyTheNewest() {
+        // per la prima serie resta la 3, l'ultima arrivata; le altre si distinguono per link, testo o utente
+        assertEquals(List.of(id(3), id(4), id(5), id(6), id(8)),
+                jdbc.queryForList("SELECT id::text FROM notification ORDER BY id", String.class));
+    }
+
+    @Test
     void aConfiguredWorkspaceMeansAnExistingInstallation() {
         assertTrue(new InstallationState(jdbc).existing());
     }

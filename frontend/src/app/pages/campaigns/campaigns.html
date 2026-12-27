@@ -3,7 +3,7 @@
     <h1 class="text-xl font-semibold">{{ i18n.t('campaigns.title') }}</h1>
     <div class="flex gap-2">
       <a routerLink="/surveys" class="btn btn-ghost btn-sm rounded-sm">{{ i18n.t('campaigns.nps') }}</a>
-      <ui-button variant="primary" (click)="open(null)">{{ i18n.t('campaigns.new') }}</ui-button>
+      @if (canWrite) { <ui-button variant="primary" (click)="open(null)">{{ i18n.t('campaigns.new') }}</ui-button> }
     </div>
   </div>
 

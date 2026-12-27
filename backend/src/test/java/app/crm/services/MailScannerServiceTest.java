@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.config.StartupGate;
 import app.crm.entities.MailboxConfig;
 import app.crm.repositories.MailboxConfigRepository;
 import jakarta.mail.Folder;
@@ -47,11 +48,13 @@ class MailScannerServiceTest {
     private long uidValidity = 7;
 
     private final List<Long> imported = new ArrayList<>();
+    @Mock private StartupGate startupGate;
     private MailScannerService service;
 
     @BeforeEach
     void setUp() throws Exception {
-        service = new MailScannerService(repository, importer, connector);
+        service = new MailScannerService(repository, importer, connector, startupGate);
+        lenient().when(startupGate.isReady()).thenReturn(true);
         Folder folder = mock(Folder.class, withSettings().extraInterfaces(UIDFolder.class).strictness(org.mockito.quality.Strictness.LENIENT));
         UIDFolder uids = (UIDFolder) folder;
         Store store = mock(Store.class);

@@ -54,7 +54,7 @@
   } @else {
     <div class="border border-base-300 rounded-sm divide-y divide-base-300">
       @for (obj of objects(); track obj.id) {
-        <div>
+        <div class="scroll-mt-16" [id]="'object-' + obj.key">
           <div class="flex items-center justify-between p-3">
             <button class="flex items-center gap-2 text-left" [class.opacity-40]="!obj.enabled" (click)="toggle(obj.key)">
               <span class="w-2 h-2 rounded-full" [style.backgroundColor]="obj.color"></span>

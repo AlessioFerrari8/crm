@@ -3,7 +3,7 @@
     <h3 class="font-medium text-sm">{{ chart().label }}</h3>
     <div class="flex items-center gap-2">
       <span class="badge badge-ghost badge-xs rounded-sm">{{ i18n.enumLabel('chartType', chart().type) }}</span>
-      <button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="remove.emit(chart())">{{ i18n.t('common.delete') }}</button>
+      @if (!readonly()) { <button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="remove.emit(chart())">{{ i18n.t('common.delete') }}</button> }
     </div>
   </div>
 

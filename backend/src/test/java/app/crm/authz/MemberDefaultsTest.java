@@ -12,8 +12,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.util.List;
+
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -73,6 +76,21 @@ class MemberDefaultsTest extends AbstractAuthzTest {
         assertFalse(on("vat_rate").isCanWrite());
     }
 
+    // articoli e listini sono di tutta l'azienda: con OWN chi vende vedrebbe un catalogo vuoto
+    private void assertTheCatalogueIsShared() {
+        for (String resource : List.of("product", "price_book", "price_book_item")) {
+            assertEquals(PermScope.ALL, on(resource).getScope(), resource);
+            assertTrue(on(resource).isCanRead() && on(resource).isCanWrite(), resource);
+        }
+    }
+
+    @Test
+    void theCatalogueIsSharedOnANewDatabase() {
+        jdbc.update("delete from permission where role_id = ?", member.getId());
+        seeder.run(null);
+        assertTheCatalogueIsShared();
+    }
+
     @Test
     void anUntouchedDatabaseIsCorrectedOnce() {
         databaseBornBefore();
@@ -80,6 +98,7 @@ class MemberDefaultsTest extends AbstractAuthzTest {
         assertEquals(PermScope.OWN, on("contact").getScope());
         assertEquals(PermScope.OWN, on("invoice").getScope());
         assertFalse(on("payment_method").isCanWrite());
+        assertTheCatalogueIsShared();
 
         // dopo, decide l'amministratore: anche rimettere tutto com'era
         databaseBornBefore();

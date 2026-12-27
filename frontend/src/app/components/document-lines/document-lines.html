@@ -41,13 +41,14 @@
             </select>
 
             @if (l.kind === 'PRODUCT') {
-            <div class="relative">
+            <div (focusout)="closeSearch($event)" (keydown.escape)="searchOpenFor.set(null)">
               <input class="input input-sm rounded-sm w-full" [placeholder]="i18n.t('docLines.searchCatalog')"
                 [value]="l.productLabel ?? ''" (input)="onProductSearch($index, $any($event.target).value)"
                 [disabled]="readonlyMode()" />
 
               @if(searchOpenFor() === $index && productResults().length > 0) {
-              <ul class="menu absolute z-30 bg-base-100 border border-base-300 rounded-sm w-full mt-1 shadow">
+              <!-- dentro la riga e non sopra: la tabella scorre di lato e taglierebbe un elenco sovrapposto -->
+              <ul class="menu bg-base-100 border border-base-300 rounded-sm w-full mt-1" (mousedown)="$event.preventDefault()">
                 @for (p of productResults(); track p.id) {
                 <li><button type="button" (click)="pickProduct($index, p)">{{ p.title }}</button></li>
                 }
@@ -62,7 +63,7 @@
           </td>
 
           <td>
-            <input type="number" step="0.01" class="input input-sm rounded-sm w-full min-w-18 text-right" [ngModel]="l.quantity"
+            <input appDecimal class="input input-sm rounded-sm w-full min-w-18 text-right" [ngModel]="l.quantity"
               (ngModelChange)="set($index, 'quantity', +$event)" [disabled]="readonlyMode() || l.kind === 'TEXT'" />
           </td>
 
@@ -72,13 +73,13 @@
           </td>
 
           <td>
-            <input type="number" step="0.01" class="input input-sm rounded-sm w-full min-w-24 text-right" [ngModel]="l.unitPrice"
+            <input appDecimal class="input input-sm rounded-sm w-full min-w-24 text-right" [ngModel]="l.unitPrice"
               (ngModelChange)="set($index, 'unitPrice', +$event)" [disabled]="readonlyMode() || l.kind === 'TEXT'" />
           </td>
 
           <td>
             <div class="flex gap-1">
-              <input type="number" step="0.01" class="input input-sm rounded-sm w-16 text-right"
+              <input appDecimal class="input input-sm rounded-sm w-16 text-right"
                 [ngModel]="l.discountValue" (ngModelChange)="set($index, 'discountValue', +$event)"
                 [disabled]="readonlyMode() || l.kind === 'TEXT'" />
               <select class="select select-xs rounded-sm w-14" [ngModel]="l.discountType"

@@ -42,6 +42,11 @@ public class StartupGate extends OncePerRequestFilter {
         ready = true;
     }
 
+    // la guardano anche i lavori a orario: Spring li fa partire prima che migrazioni e seeder abbiano finito
+    public boolean isReady() {
+        return ready;
+    }
+
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         return ready || !request.getRequestURI().startsWith(request.getContextPath() + "/api/");

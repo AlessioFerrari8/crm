@@ -18,7 +18,7 @@ import java.util.UUID;
 
 // Note sui record. RBAC dinamico come RelationsService: la risorsa è l'objectType.key del record,
 // quindi niente @RequirePerm — leggere le note richiede READ sul tipo, scriverne WRITE.
-// L'eliminazione è riservata all'autore (una nota è una voce personale della timeline).
+// L'eliminazione è riservata all'autore (una nota è una voce personale della timeline), finché può scrivere sul record.
 @Service
 @RequiredArgsConstructor
 public class NotesService {
@@ -65,6 +65,7 @@ public class NotesService {
         if (!actor.id().equals(note.getAuthorId())) {
             throw new RbacDeniedException("Puoi eliminare solo le tue note");
         }
+        recordAccess.assertWritable(actor, note.getRecordId());
         recordNoteRepository.delete(note);
     }
 

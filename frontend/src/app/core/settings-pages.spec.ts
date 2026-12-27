@@ -45,6 +45,12 @@ describe('settings pages', () => {
     expect(visible()).toEqual([['me', 'preferences']]);
   });
 
+  it('show who can only read no page made to change things', () => {
+    const readOnly = { read: true, write: false, execute: false };
+    user.set({ roles: ['viewer'], permissions: { user: readOnly, page: readOnly, workflow: readOnly, apikey: readOnly } as unknown as IMeResponse['permissions'] });
+    expect(visible()).toEqual([['company', 'audit'], ['me', 'preferences']]);
+  });
+
   it('send back to the list who opens the address of a closed page', () => {
     user.set({ roles: ['viewer'], permissions: {} });
     const route = settingsRoutes[0].children!.find((r) => r.path === 'users')!;

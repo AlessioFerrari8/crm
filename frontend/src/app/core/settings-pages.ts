@@ -12,8 +12,10 @@ export interface SettingsPage {
   // anche titolo della scheda del browser
   labelKey: TranslationKey;
   group: SettingsGroup;
-  // chi può leggere questa risorsa vede la pagina; null: la vedono tutti
+  // chi può scrivere questa risorsa vede la pagina; null: la vedono tutti
   resource: string | null;
+  // pagina solo da leggere: basta il permesso di lettura
+  readOnly?: boolean;
   // in più, solo per chi ha uno di questi ruoli
   roles?: string[];
   load(): Promise<Type<unknown>>;
@@ -41,6 +43,7 @@ export const SETTINGS_PAGES: SettingsPage[] = [
     labelKey: 'settings.tab.audit',
     group: 'company',
     resource: 'user',
+    readOnly: true,
     load: () => import('../pages/settings/tabs/audit-tab').then((m) => m.AuditTab)
   },
   {
@@ -166,7 +169,7 @@ export class SettingsPagesService {
   );
 
   canOpen(page: SettingsPage): boolean {
-    if (page.resource && !this.permissions.can(page.resource, 'read')) return false;
+    if (page.resource && !this.permissions.can(page.resource, page.readOnly ? 'read' : 'write')) return false;
     return !page.roles || (this.user()?.roles ?? []).some((r) => page.roles!.includes(r));
   }
 }

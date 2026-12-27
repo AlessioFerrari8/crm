@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Spring Boot 4.1 / Java 21 backend for NorthLeap CRM. It is an **in-progress migration** of an
+Spring Boot 4.1 / Java 21 backend for Bandolo. It is an **in-progress migration** of an
 existing NestJS + Prisma backend (`crm_geck`, not in this repo) to Spring Boot. The migration
 plan and module-by-module design notes live in `../md/` (Italian):
 

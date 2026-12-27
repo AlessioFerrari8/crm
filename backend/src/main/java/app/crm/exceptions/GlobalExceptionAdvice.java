@@ -8,8 +8,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.util.DisconnectedClientHelper;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
@@ -72,6 +74,15 @@ public class GlobalExceptionAdvice {
                 "message", "Indirizzo inesistente"));
     }
 
+    // l'indirizzo c'è, ma non per questo verbo
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<Map<String, Object>> handleMethod(HttpRequestMethodNotSupportedException ex) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "status", 405,
+                "message", "Operazione non prevista per questo indirizzo"));
+    }
+
     // il corpo non si legge. Se a rifiutarlo è un nostro controllo dentro un dto, Jackson ne avvolge il messaggio
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, Object>> handleUnreadable(HttpMessageNotReadableException ex) {
@@ -83,6 +94,8 @@ public class GlobalExceptionAdvice {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleUnexpected(Exception ex) {
+        // la scheda si è chiusa mentre arrivava la risposta: non c'è un errore, e nemmeno qualcuno a cui dirlo
+        if (DisconnectedClientHelper.isClientDisconnectedException(ex)) return null;
         log.error("Eccezione non gestita da nessuna advice più specifica", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
                 Map.of(

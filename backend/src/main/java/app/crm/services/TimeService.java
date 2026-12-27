@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.config.StartupGate;
 import app.crm.dtos.TimeEntryDto;
 import app.crm.entities.PermScope;
 import app.crm.entities.TimeEntry;
@@ -37,6 +38,7 @@ public class TimeService {
     private final UserRepository userRepository;
     private final RbacService rbacService;
     private final RecordAccessService recordAccess;
+    private final StartupGate startupGate;
 
     // oltre questi giorni una registrazione la tocca solo chi ha scope ALL: il consuntivo di un progetto
     // chiuso non deve cambiare da solo
@@ -131,6 +133,7 @@ public class TimeService {
     @Scheduled(cron = "${app.time.auto-close-cron: 0 0 3 * * *}")
     @Transactional
     public void autoClose() {
+        if (!startupGate.isReady()) return;
         Instant limit = Instant.now().minus(autoCloseHours, ChronoUnit.HOURS);
         for (TimeEntry t : timeEntryRepository.findByEndedAtIsNullAndStartedAtBefore(limit)) {
             // si chiude a startedAt + N ore, non adesso: "adesso" varrebbe 63 ore

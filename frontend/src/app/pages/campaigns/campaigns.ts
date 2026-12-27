@@ -11,6 +11,7 @@ import { Campaign, CampaignAudience, CampaignInput, CampaignStats } from '../../
 import { FieldDef } from '../../models/object-type';
 import { FilterGroup } from '../../models/filter';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { PermissionService } from '../../core/permissions';
 import { I18nService } from '../../services/i18n';
 
 type Step = 'content' | 'audience' | 'send';
@@ -25,6 +26,7 @@ type Step = 'content' | 'audience' | 'send';
 })
 export class Campaigns {
   protected readonly i18n = inject(I18nService);
+  protected readonly canWrite = inject(PermissionService).can('campaign', 'write');
 
   private readonly service = inject(CampaignService);
   private readonly objects = inject(ObjectTypeService);

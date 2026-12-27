@@ -75,6 +75,9 @@ public class AuthService {
     private final UserPreferenceRepository userPreferenceRepository;
 
     // origin del frontend: finisce nel link della mail (stessa proprietà di UserService)
+    @Value("${app.name}")
+    private String appName;
+
     @Value("${app.frontend.base-url:http://localhost:4200}")
     private String frontendBaseUrl;
 
@@ -232,11 +235,11 @@ public class AuthService {
         // il nome lo ha scelto chi si registra: in una mail HTML va escapato
         String html = """
                 <p>Ciao %s,</p>
-                <p>conferma il tuo indirizzo email per entrare in NorthLeap CRM:</p>
+                <p>conferma il tuo indirizzo email per entrare in %s:</p>
                 <p><a href="%s">Conferma l'email</a></p>
                 <p>Il link scade tra %d ore. Se non sei stato tu a registrarti, ignora questa email.</p>
-                """.formatted(HtmlUtils.htmlEscape(user.getName()), link, VERIFICATION_HOURS);
-        return emailService.send(user.getEmail(), "Conferma il tuo indirizzo email · NorthLeap CRM", html);
+                """.formatted(HtmlUtils.htmlEscape(user.getName()), HtmlUtils.htmlEscape(appName), link, VERIFICATION_HOURS);
+        return emailService.send(user.getEmail(), "Conferma il tuo indirizzo email · " + appName, html);
     }
 
 

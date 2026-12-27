@@ -14,6 +14,7 @@ import { ToastService } from '../../services/toast.service';
 import { FilterGroup } from '../../models/filter';
 import { FilterBuilder } from '../../components/filter-builder/filter-builder';
 import { pluralOf } from '../../core/label';
+import { PermissionService } from '../../core/permissions';
 import { I18nService } from '../../services/i18n';
 
 const EMPTY_FILTER: FilterGroup = { combinator: 'and', conditions: [] };
@@ -32,6 +33,7 @@ import { ReportTabs } from './report-tabs';
 })
 export class Reports {
   protected readonly i18n = inject(I18nService);
+  protected readonly canWrite = inject(PermissionService).can('chart', 'write');
   protected readonly pluralOf = pluralOf;
   // services
   private readonly reports = inject(ReportService);

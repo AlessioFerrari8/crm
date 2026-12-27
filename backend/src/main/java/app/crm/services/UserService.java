@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.web.util.HtmlUtils;
 import app.crm.exceptions.ErrorCodes;
 import app.crm.security.AttemptGuard;
 
@@ -58,6 +59,9 @@ public class UserService {
     private final EmailService emailService;
     private final AttemptGuard attemptGuard;
     private final RoleGuard roleGuard;
+
+    @Value("${app.name}")
+    private String appName;
 
     @Value("${app.frontend.base-url:http://localhost:4200}")
     private String frontendBaseUrl;
@@ -100,11 +104,11 @@ public class UserService {
         if (emailService.isConfigured()) {
             String link = frontendBaseUrl + "/invite?token=" + token;
             String html = """
-                    <p>Sei stato invitato su NorthLeap CRM</p>
+                    <p>Sei stato invitato su %s</p>
                     <p><a href="%s">Attiva il tuo account</a></p>
                     <p>Il link scade tra 7 giorni</p>
-                    """.formatted(link);
-            emailService.send(email, "Invito a Northleap CRM", html);
+                    """.formatted(HtmlUtils.htmlEscape(appName), link);
+            emailService.send(email, "Invito a " + appName, html);
         }
 
         auditService.log(actor, "invite", "user", email, null, null);
