@@ -17,6 +17,16 @@ export class PermissionService {
     return permissions[resource]?.[action] ?? false;
   }
 
+  // eliminare, ripristinare e svuotare dal cestino: con "Solo i propri" solo il proprietario, anche se il record è
+  // assegnato a chi lo guarda (RecordAccessService.removalFilter)
+  canRemove(resource: string, ownerId: string | null | undefined): boolean {
+    if (!this.can(resource, 'write')) return false;
+    const user = this.user();
+    const permission = user?.permissions?.[resource];
+    if (!permission || permission.scope !== 'OWN') return true;
+    return ownerId != null && ownerId === user?.userId;
+  }
+
   // modulo spento nelle impostazioni dell'installazione
   moduleOn(key: string): boolean {
     return !this.user()?.disabledModules?.includes(key);

@@ -24,7 +24,8 @@ import { UiEmpty } from '../../components/ui/empty';
 import { UiButton } from '../../components/ui/button';
 import { UiModal } from '../../components/ui/modal';
 import { UiSpinner } from '../../components/ui/spinner';
-import { FilterGroup } from '../../models/filter';
+import { FilterGroup, NATIVE_FILTER_FIELDS } from '../../models/filter';
+import { errorKey } from '../../core/error-message';
 import { pageTitle } from '../../core/brand';
 import { FieldCell, fieldCell, formatFieldValue } from '../../core/field-format';
 import { FieldDef, pointsToOff } from '../../models/object-type';
@@ -134,8 +135,16 @@ export class RecordList {
 
   // vista salvata applicata
   protected readonly activeView = signal<string | null>(null);
+  protected readonly droppedFields = signal<string[]>([]);
+  protected readonly queryError = signal<string | null>(null);
 
   protected readonly canWrite = computed(() => this.permissions.can(this.objectKey(), 'write'));
+  protected readonly canDeleteSelected = computed(() => {
+    const ids = this.selected();
+    if (ids.size === 0 || !this.canWrite()) return false;
+    const selected = this.records().filter((r) => ids.has(r.id));
+    return selected.length === ids.size && selected.every((r) => this.permissions.canRemove(this.objectKey(), r.ownerId));
+  });
 
   // status field -> abilita la board (le colonne). null se l'object type non ne ha uno
   protected readonly statusField = computed<FieldDef | null>(
@@ -228,6 +237,8 @@ export class RecordList {
     this.bulkField.set('');
     this.bulkValue.set('');
     this.activeView.set(null);
+    this.droppedFields.set([]);
+    this.queryError.set(null);
   }
 
   // la chiave di rotta esposta come signal (serve a openRecord/createRecord)
@@ -247,7 +258,10 @@ export class RecordList {
     ]).pipe(
       map(([key]) => key),
       filter((key): key is string => key.length > 0),
-      tap(() => this.loading.set(true)),
+      tap(() => {
+        this.loading.set(true);
+        this.queryError.set(null);
+      }),
       switchMap((key) =>
         this.recordsService
           .queryAdvanced(key, {
@@ -257,12 +271,24 @@ export class RecordList {
             q: this.search().trim() || undefined,
             sort: this.sort().length ? this.sort() : undefined
           })
-          .pipe(catchError(() => of(null)))
+          .pipe(
+            catchError((err: unknown) => {
+              this.queryError.set(this.errorText(err));
+              return of(null);
+            })
+          )
       ),
       tap(() => this.loading.set(false))
     ),
     { initialValue: null }
   );
+
+  private errorText(err: unknown): string {
+    const key = errorKey(err);
+    if (key) return this.i18n.t(key);
+    const message = (err as { error?: { message?: unknown } } | null)?.error?.message;
+    return typeof message === 'string' && message.length > 0 ? message : this.i18n.t('error.generic');
+  }
 
   protected readonly pageCount = computed(() =>
     Math.max(1, Math.ceil(this.total() / RecordList.PAGE_SIZE))
@@ -455,6 +481,10 @@ export class RecordList {
       });
   }
 
+  protected canRemoveRecord(rec: RecordItem): boolean {
+    return this.permissions.canRemove(this.objectKey(), rec.ownerId);
+  }
+
   protected restoreRecord(rec: RecordItem): void {
     this.recordsService
       .restore(this.objectKey(), rec.id)
@@ -508,7 +538,19 @@ export class RecordList {
     else if (c.mode === 'calendar' && this.dateField()) this.view.set('calendar');
     else this.view.set('table');
     this.showFilters.set((c.filter?.conditions?.length ?? 0) > 0);
+    this.droppedFields.set(v.removedFields ?? []);
     this.activeView.set(v.id);
+  }
+
+  protected droppedFieldNames(): string {
+    return this.droppedFields()
+      .map((key) => {
+        const native = NATIVE_FILTER_FIELDS.find((f) => f.key === key);
+        if (native) return this.i18n.t(native.labelKey);
+        const field = this.formFields().find((f) => f.key === key);
+        return field ? labelOf(field) : key;
+      })
+      .join(', ');
   }
 
   protected saveCurrentView(): void {
@@ -565,6 +607,7 @@ export class RecordList {
 
   protected resetFilter(): void {
     this.filterGroup.set({ combinator: 'and', conditions: [] });
+    this.droppedFields.set([]);
   }
 
   // ricarica richiesta da un figlio (es. la board dopo un drag & drop di stato)

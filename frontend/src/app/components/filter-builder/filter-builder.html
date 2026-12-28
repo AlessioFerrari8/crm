@@ -15,24 +15,42 @@
         <button type="button" class="btn btn-ghost btn-xs text-error rounded-sm mt-1" (click)="removeAt($index)">{{ i18n.t('filter.removeGroup') }}</button>
       </div>
     } @else {
+      @let cond = asCondition(c);
+      @let info = fieldInfo(cond.field);
       <div class="flex flex-wrap items-center gap-1.5">
-        <select class="select select-xs rounded-sm w-40" [value]="asCondition(c).field"
-                (change)="patchCondition($index, { field: $any($event.target).value })">
+        <select class="select select-xs rounded-sm w-40" [value]="cond.field"
+                (change)="changeField($index, $any($event.target).value)">
           @for (col of columns(); track col.key) { <option [value]="col.key">{{ col.label }}</option> }
         </select>
-        <select class="select select-xs rounded-sm w-32" [value]="asCondition(c).op"
-                (change)="patchCondition($index, { op: $any($event.target).value })">
-          @for (o of ops; track o.value) { <option [value]="o.value">{{ o.labelKey ? i18n.t(o.labelKey) : o.symbol }}</option> }
+        <select class="select select-xs rounded-sm w-32" [value]="cond.op"
+                (change)="changeOp($index, $any($event.target).value)">
+          @for (o of opsFor(cond); track o.value) { <option [value]="o.value">{{ o.labelKey ? i18n.t(o.labelKey) : o.symbol }}</option> }
         </select>
-        @if (!noValueOps.includes(asCondition(c).op)) {
-          <input class="input input-xs rounded-sm flex-1 min-w-24" [placeholder]="i18n.t('filter.valuePlaceholder')"
-                 [value]="asCondition(c).value ?? ''"
-                 (input)="patchCondition($index, { value: $any($event.target).value })" />
+        @if (!noValueOps.includes(cond.op)) {
+          @if (info.kind === 'boolean') {
+            <select class="select select-xs rounded-sm flex-1 min-w-24" [value]="booleanValue(cond.value)"
+                    (change)="setValue($index, 'value', $any($event.target).value)">
+              <option value=""></option>
+              <option value="true">{{ i18n.t('common.yes') }}</option>
+              <option value="false">{{ i18n.t('common.no') }}</option>
+            </select>
+          } @else {
+            <input class="input input-xs rounded-sm flex-1 min-w-24"
+                   [type]="inputType(cond)"
+                   [placeholder]="cond.op === 'in' || cond.op === 'nin' ? i18n.t('filter.listPlaceholder') : i18n.t('filter.valuePlaceholder')"
+                   [value]="displayValue(cond.value)"
+                   (input)="setValue($index, 'value', $any($event.target).value)" />
+          }
+          @if (info.me) {
+            <button type="button" class="btn btn-xs rounded-sm" [class.btn-primary]="isMe(cond.value)"
+                    (click)="setMe($index)">{{ i18n.t('filter.me') }}</button>
+          }
         }
-        @if (asCondition(c).op === 'between') {
-          <input class="input input-xs rounded-sm w-24" placeholder="e"
-                 [value]="asCondition(c).value2 ?? ''"
-                 (input)="patchCondition($index, { value2: $any($event.target).value })" />
+        @if (cond.op === 'between') {
+          <input class="input input-xs rounded-sm w-28" [type]="info.input ?? (info.kind === 'date' ? 'date' : 'number')"
+                 [placeholder]="i18n.t('filter.value2Placeholder')"
+                 [value]="displayValue(cond.value2)"
+                 (input)="setValue($index, 'value2', $any($event.target).value)" />
         }
         <button type="button" class="btn btn-ghost btn-xs text-error rounded-sm" (click)="removeAt($index)">✕</button>
       </div>

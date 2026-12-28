@@ -34,7 +34,7 @@ export const campaignsEn = {
   'nps.namePh': 'Survey name',
   'nps.pauseBetween': 'Pause between two sends to the same person',
   'nps.create': 'Create survey',
-  'nps.hint1': 'To send them when a ticket is closed: a workflow on "status changed to closed" with the action',
+  'nps.hint1': 'To send them when a ticket is closed: an automation (Settings > Automations) on "status changed to closed" with the action',
   'nps.hint2': 'and the survey id.',
   'nps.hint3': 'Anyone who already received a survey within the pause days is skipped.',
   'nps.onAnswers': 'from {n} responses,',

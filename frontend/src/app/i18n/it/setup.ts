@@ -39,11 +39,13 @@ export const setupIt = {
   'setup.stock': 'Vendete merce con un magazzino?',
   'setup.withoutInvoices': 'Bollo, ritenuta e cassa previdenziale non sono ancora gestiti: per ora le fatture è meglio farle altrove.',
   'setup.invoiceFile': 'Il programma prepara il file; sul sito dell\'Agenzia delle Entrate lo carichi tu.',
-  'setup.lastInvoice': 'Numero dell\'ultima fattura di quest\'anno',
+  'setup.lastInvoice': 'Qual è l\'ultima fattura che hai emesso quest\'anno?',
+  'setup.lastInvoiceNone': 'Nessuna, parto da 1',
   'setup.lastInvoiceHelp': 'Lascia vuoto se non ne avete ancora fatte.',
   'setup.lastInvoiceWrong': 'Scrivi solo il numero, senza anno né lettere',
   'setup.nextInvoice': 'La prossima sarà {number}.',
-  'setup.modules': 'Quello che vi serve',
+  'setup.turningOn': 'Accendiamo: {names}',
+  'setup.modulesEdit': 'Vedi e cambia',
   'setup.modulesHelp': 'L\'abbiamo scelto dalle risposte. Si cambia quando vuoi, dalle impostazioni.',
   'setup.modulesFailed': 'Non riesco a preparare l\'elenco. Puoi andare avanti lo stesso.',
 
@@ -67,6 +69,8 @@ export const setupIt = {
   'simplify.before': 'Adesso',
   'simplify.after': 'Dopo',
   'simplify.useNames': 'Usa i nomi del vostro lavoro',
+  'simplify.useName': 'Usa «{name}»',
+  'simplify.yourName': 'Lo hai chiamato tu: {name}',
   'simplify.done': 'Il menu ora è più semplice.',
   'simplify.undo': 'Annulla tutto'
 };

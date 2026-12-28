@@ -7,7 +7,8 @@ import java.util.List;
 public record SetupProposal(List<ModuleView> modules, List<String> on, List<Rename> names, MenuView menu,
                             boolean withoutInvoices) {
 
-    public record Rename(String type, Names before, Names after) {
+    // custom: il nome di adesso non è quello di serie del tipo, l'ha scelto l'utente
+    public record Rename(String type, Names before, Names after, boolean custom) {
     }
 
     public record Names(String one, String many) {

@@ -64,6 +64,8 @@ export interface Workflow {
   actions: Record<string, unknown>[] | null;
   graph: Record<string, unknown> | null;
   active: boolean;
+  // codice dell'errore se l'orario è scritto male: null se va bene
+  cronError?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -76,6 +78,10 @@ export interface WorkflowRun {
   startedAt: string;
   finishedAt: string | null;
   steps: Record<string, unknown>[] | null;
+  // solo per un giro a orario: null per un'esecuzione su un singolo record
+  checkedRecords?: number | null;
+  matchedRecords?: number | null;
+  failedRecords?: number | null;
 }
 
 // dtos/WorkflowDetailResponse.java

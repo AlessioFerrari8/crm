@@ -25,7 +25,7 @@ const PRINTABLE = ['quote', 'sales_order', 'delivery_note', 'invoice'];
 export const RECORD_ACTIONS: RecordAction[] = [
   { id: 'duplicate', labelKey: 'detail.duplicate', icon: 'copy', kind: 'menu', when: (ctx) => ctx.canWrite(), run: duplicate },
   { id: 'edit', labelKey: 'detail.edit', icon: 'pencil', kind: 'secondary', when: (ctx) => ctx.editable(), run: (ctx) => ctx.editing.set(true) },
-  { id: 'delete', labelKey: 'detail.delete', icon: 'trash', kind: 'danger', when: (ctx) => ctx.editable(), run: remove },
+  { id: 'delete', labelKey: 'detail.delete', icon: 'trash', kind: 'danger', when: (ctx) => ctx.removable(), run: remove },
   { id: 'print', labelKey: 'detail.printPdf', icon: 'printer', kind: 'menu', when: (ctx) => PRINTABLE.includes(ctx.objectKey()), run: printPdf },
   {
     id: 'accept-link',

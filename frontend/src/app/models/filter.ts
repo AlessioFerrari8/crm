@@ -1,4 +1,5 @@
 import { TranslationKey } from '../services/i18n';
+import { FieldType } from './object-type';
 // Modello dei filtri allineato AL NOSTRO backend (RecordFilterCompiler):
 // - la condizione foglia ha chiavi { field, op, value, value2 } (NB: `op`, non `operator`)
 // - il gruppo ha `combinator` ("and"/"or", il backend lo confronta case-insensitive)
@@ -43,10 +44,67 @@ export const FILTER_OPS: { value: FilterOp; labelKey: TranslationKey | null; sym
 // operatori che non richiedono un valore
 export const NO_VALUE_OPS: FilterOp[] = ['isEmpty', 'isNotEmpty'];
 
+// le famiglie di confronti che il backend sa fare senza errori
+export type FilterKind = 'text' | 'number' | 'date' | 'boolean' | 'list';
+
+export interface FilterField {
+  key: string;
+  label: string;
+  kind: FilterKind;
+  // campo utente o proprietario: si può filtrare con "io" ($me)
+  me?: boolean;
+  // tipo di input HTML quando non basta la famiglia (es. TIME)
+  input?: 'number' | 'date' | 'time';
+}
+
 // "colonne native" filtrabili oltre ai FieldDef dinamici
-export const NATIVE_FILTER_FIELDS: { key: string; labelKey: TranslationKey }[] = [
-  { key: 'title', labelKey: 'filter.native.title' },
-  { key: 'status', labelKey: 'filter.native.status' },
-  { key: 'createdAt', labelKey: 'filter.native.createdAt' },
-  { key: 'updatedAt', labelKey: 'filter.native.updatedAt' }
+export const NATIVE_FILTER_FIELDS: { key: string; labelKey: TranslationKey; kind: FilterKind; me?: boolean }[] = [
+  { key: 'title', labelKey: 'filter.native.title', kind: 'text' },
+  { key: 'status', labelKey: 'filter.native.status', kind: 'text' },
+  { key: 'ownerId', labelKey: 'filter.native.ownerId', kind: 'list', me: true },
+  { key: 'createdAt', labelKey: 'filter.native.createdAt', kind: 'date' },
+  { key: 'updatedAt', labelKey: 'filter.native.updatedAt', kind: 'date' }
 ];
+
+// FieldType -> famiglia di confronto (stesse famiglie di castFor/compileContained in RecordFilterCompiler)
+export function filterKindOf(type: FieldType): FilterKind {
+  switch (type) {
+    case 'NUMBER': case 'INTEGER': case 'BIGINT': case 'DECIMAL': case 'FLOAT':
+    case 'PERCENT': case 'CURRENCY': case 'RATING': case 'DURATION': case 'AUTONUMBER':
+    case 'TIMESTAMP':
+      return 'number';
+    case 'DATE': case 'DATETIME': case 'TIME':
+      return 'date';
+    case 'BOOLEAN':
+      return 'boolean';
+    case 'RELATION': case 'LOOKUP': case 'USER': case 'MULTISELECT': case 'TAGS':
+      return 'list';
+    default:
+      return 'text';
+  }
+}
+
+const OPS_BY_KIND: Record<FilterKind, FilterOp[]> = {
+  text: ['eq', 'ne', 'contains', 'startsWith', 'endsWith', 'in', 'nin', 'isEmpty', 'isNotEmpty'],
+  number: ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'between', 'in', 'nin', 'isEmpty', 'isNotEmpty'],
+  date: ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'between', 'in', 'nin', 'isEmpty', 'isNotEmpty'],
+  boolean: ['eq', 'ne', 'isEmpty', 'isNotEmpty'],
+  list: ['eq', 'ne', 'in', 'nin', 'isEmpty', 'isNotEmpty']
+};
+
+export function opsForKind(kind: FilterKind): FilterOp[] {
+  return OPS_BY_KIND[kind];
+}
+
+export function defaultOpForKind(kind: FilterKind): FilterOp {
+  return kind === 'text' ? 'contains' : 'eq';
+}
+
+export type FilterOpShape = 'none' | 'list' | 'range' | 'scalar';
+
+export function opShape(op: FilterOp): FilterOpShape {
+  if (NO_VALUE_OPS.includes(op)) return 'none';
+  if (op === 'in' || op === 'nin') return 'list';
+  if (op === 'between') return 'range';
+  return 'scalar';
+}

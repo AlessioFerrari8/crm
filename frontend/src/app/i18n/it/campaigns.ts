@@ -34,7 +34,7 @@ export const campaignsIt = {
   'nps.namePh': 'Nome del sondaggio',
   'nps.pauseBetween': 'Pausa fra due invii alla stessa persona',
   'nps.create': 'Crea sondaggio',
-  'nps.hint1': 'Per mandarli alla chiusura di un ticket: un workflow su "stato cambiato in chiuso" con l\'azione',
+  'nps.hint1': 'Per mandarli alla chiusura di un ticket: un\'automazione (Impostazioni > Automazioni) su "stato cambiato in chiuso" con l\'azione',
   'nps.hint2': 'e l\'id del sondaggio.',
   'nps.hint3': 'Chi ha già ricevuto un sondaggio negli ultimi giorni di pausa viene saltato.',
   'nps.onAnswers': 'su {n} risposte,',

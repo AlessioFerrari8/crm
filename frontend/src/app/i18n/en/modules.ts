@@ -1,6 +1,8 @@
 import { modulesIt } from '../it/modules';
 
 export const modulesEn: Record<keyof typeof modulesIt, string> = {
+  'route.noAccess': 'No access',
+  'access.none': 'You do not have access to this part of the program. The owner, or whoever manages users and roles, can give it to you.',
   'route.moduleOff': 'Page switched off',
   'settings.tab.modules': 'Modules',
   'modules.intro': 'Keep on only what you need. What you switch off disappears from the menu for everyone, but nothing is deleted.',
@@ -14,6 +16,8 @@ export const modulesEn: Record<keyof typeof modulesIt, string> = {
   'modules.turnedOn': 'Switched on: {names}.',
   'modules.turnedOff': 'Switched off: {names}.',
   'modules.undone': 'Done, everything is back as it was.',
+  'modules.changeNumber': 'Change',
+  'modules.nextInvoice': 'Next invoice: {number}',
   'modules.open': 'Open',
   'modules.undo': 'Undo',
   'modules.off.title': 'Switch off "{name}"?',
@@ -30,7 +34,7 @@ export const modulesEn: Record<keyof typeof modulesIt, string> = {
   'modules.pageOff': '"{name}" is switched off: you can switch it back on in',
   'modules.pageOffAsk': '"{name}" is switched off: if you need it, ask an administrator to switch it back on.',
   'modules.goToModules': 'Settings > Modules',
-  'modules.goToObjects': 'Settings > Objects',
+  'modules.goToObjects': 'Settings > Record types',
   'objects.moduleOff': 'module off',
   'nav.move': 'Move {name}',
   'nav.moveFirst': 'Move to the main menu',

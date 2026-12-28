@@ -37,7 +37,7 @@ describe('modules', () => {
   });
 
   describe('old links', () => {
-    const user = signal<{ disabledModules: string[] } | null>(null);
+    const user = signal<{ disabledModules: string[]; permissions?: unknown } | null>(null);
     const title = async (url: string) => {
       const router = TestBed.inject(Router);
       await router.navigateByUrl(url);
@@ -61,6 +61,11 @@ describe('modules', () => {
           }
         ]
       });
+    });
+
+    it('say in words that the role cannot read a list', async () => {
+      user.set({ disabledModules: [], permissions: { contact: { read: false } } });
+      expect(await title('/o/contact')).toBe('route.noAccess');
     });
 
     it('open the page when its module is on', async () => {

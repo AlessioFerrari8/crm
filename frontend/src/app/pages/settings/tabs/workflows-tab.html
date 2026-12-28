@@ -13,6 +13,10 @@
       </div>
     </div>
 
+    @if (wf.cronError) {
+      <p class="mb-3 text-sm text-error">{{ cronErrorText(wf) }}</p>
+    }
+
     <app-workflow-editor [(value)]="graph" />
 
     <p class="mt-2 text-xs text-base-content/40">
@@ -30,12 +34,19 @@
         <p class="text-xs text-base-content/50">{{ i18n.t('workflows.noRuns') }}</p>
       } @else {
         <table class="table table-xs border border-base-300 rounded-sm">
-          <thead><tr><th>{{ i18n.t('workflows.col.startedAt') }}</th><th>{{ i18n.t('common.status') }}</th><th>{{ i18n.t('workflows.col.error') }}</th></tr></thead>
+          <thead><tr><th>{{ i18n.t('workflows.col.startedAt') }}</th><th>{{ i18n.t('common.status') }}</th><th>{{ i18n.t('workflows.col.records') }}</th><th>{{ i18n.t('workflows.col.error') }}</th></tr></thead>
           <tbody>
             @for (r of runs(); track r.id) {
               <tr>
                 <td class="whitespace-nowrap">{{ runDate(r) }}</td>
                 <td><span class="badge badge-sm rounded-sm" [class]="runStatusClass(r)">{{ i18n.enumLabel('runStatus', r.status) }}</span></td>
+                <td class="text-xs whitespace-nowrap">
+                  @if (r.checkedRecords != null) {
+                    <span [class.text-error]="(r.failedRecords ?? 0) > 0">
+                      {{ i18n.t('workflows.run.records', { checked: r.checkedRecords, matched: r.matchedRecords ?? 0, failed: r.failedRecords ?? 0 }) }}
+                    </span>
+                  }
+                </td>
                 <td class="text-xs text-error truncate max-w-md">{{ r.error ?? '' }}</td>
               </tr>
             }
@@ -77,6 +88,7 @@
               <td>
                 <div class="font-medium">{{ w.name }}</div>
                 @if (w.description) { <div class="text-xs text-base-content/50">{{ w.description }}</div> }
+                @if (w.cronError) { <div class="text-xs text-error">{{ cronErrorText(w) }}</div> }
               </td>
               <td><code class="text-xs">{{ triggerType(w) }}</code></td>
               <td class="text-xs text-base-content/60">{{ blockCount(w) }}</td>

@@ -8,7 +8,7 @@
       <label class="block text-sm mb-1">{{ i18n.t('common.role') }} <span class="text-error">*</span></label>
       <!-- senza ruolo la chiave risponde 403 a tutto: il backend la rifiuta -->
       <select formControlName="roleKey" class="select rounded-sm">
-        @for (r of roleKeys; track r) { <option [value]="r">{{ i18n.enumLabel('role', r) }}</option> }
+        @for (r of roles.choices(); track r.key) { <option [value]="r.key" [selected]="r.key === form.controls.roleKey.value">{{ r.name }}</option> }
       </select>
     </div>
     <ui-button type="submit" variant="primary" [loading]="submitting()">{{ i18n.t('apikeys.create') }}</ui-button>

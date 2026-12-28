@@ -14,12 +14,12 @@ describe('record page', () => {
   let ctx: RecordContext;
   let http: HttpTestingController;
 
-  const answer = (title: string, data: Record<string, unknown> = {}) => ({ record: { id: 'r1', title, data }, outgoing: [], incoming: [], relationTitles: {} });
+  const answer = (title: string, data: Record<string, unknown> = {}, ownerId: string | null = 'u1') => ({ record: { id: 'r1', title, data, ownerId }, outgoing: [], incoming: [], relationTitles: {} });
   const recordCall = () => http.expectOne((r) => r.method === 'GET' && r.url.includes('/api/records/'));
-  const open = (key: string, data?: Record<string, unknown>) => {
+  const open = (key: string, data?: Record<string, unknown>, ownerId?: string | null) => {
     ctx.open(key, 'r1');
     http.expectOne((r) => r.url.endsWith(`/api/objects/${key}`)).flush({ key, fields: [] });
-    recordCall().flush(answer('Uno', data));
+    recordCall().flush(answer('Uno', data, ownerId));
   };
 
   beforeEach(() => {
@@ -50,6 +50,29 @@ describe('record page', () => {
       ctx.reload();
       recordCall().flush({}, { status: 404, statusText: 'x' });
       expect(ctx.record()).toBeNull();
+    });
+
+    it('with own-only scope an assignee edits an assigned record but cannot delete it', () => {
+      user.set({ userId: 'me', permissions: { task: { read: true, write: true, execute: false, scope: 'OWN' } } });
+      open('task', {}, 'other');
+      expect(ctx.editable()).toBe(true);
+      expect(ctx.removable()).toBe(false);
+      expect(RECORD_ACTIONS.filter((a) => a.when(ctx)).map((a) => a.id)).not.toContain('delete');
+      expect(RECORD_ACTIONS.filter((a) => a.when(ctx)).map((a) => a.id)).toContain('edit');
+    });
+
+    it('with own-only scope the owner can delete their record', () => {
+      user.set({ userId: 'me', permissions: { task: { read: true, write: true, execute: false, scope: 'OWN' } } });
+      open('task', {}, 'me');
+      expect(ctx.removable()).toBe(true);
+      expect(RECORD_ACTIONS.filter((a) => a.when(ctx)).map((a) => a.id)).toContain('delete');
+    });
+
+    it('with all scope another owner record can still be deleted', () => {
+      user.set({ userId: 'me', permissions: { task: { read: true, write: true, execute: false, scope: 'ALL' } } });
+      open('task', {}, 'other');
+      expect(ctx.removable()).toBe(true);
+      expect(RECORD_ACTIONS.filter((a) => a.when(ctx)).map((a) => a.id)).toContain('delete');
     });
 
     it('starts again with another record', () => {

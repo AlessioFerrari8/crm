@@ -39,11 +39,13 @@ export const setupEn = {
   'setup.stock': 'Do you sell goods from a warehouse?',
   'setup.withoutInvoices': 'Stamp duty, withholding tax and pension fund contributions are not handled yet: for now it is better to write invoices elsewhere.',
   'setup.invoiceFile': 'The program prepares the file; you upload it to the Italian tax agency website yourself.',
-  'setup.lastInvoice': 'Number of your last invoice this year',
+  'setup.lastInvoice': 'What was the last invoice you issued this year?',
+  'setup.lastInvoiceNone': 'None, I start from 1',
   'setup.lastInvoiceHelp': 'Leave it empty if there are none yet.',
   'setup.lastInvoiceWrong': 'Enter only the number, without year or letters',
   'setup.nextInvoice': 'The next one will be {number}.',
-  'setup.modules': 'What you need',
+  'setup.turningOn': 'We turn on: {names}',
+  'setup.modulesEdit': 'See and change',
   'setup.modulesHelp': 'Chosen from your answers. You can change it any time in the settings.',
   'setup.modulesFailed': 'The list could not be prepared. You can still go on.',
 
@@ -67,6 +69,8 @@ export const setupEn = {
   'simplify.before': 'Now',
   'simplify.after': 'After',
   'simplify.useNames': 'Use the names of your trade',
+  'simplify.useName': 'Use "{name}"',
+  'simplify.yourName': 'You named it: {name}',
   'simplify.done': 'The menu is simpler now.',
   'simplify.undo': 'Undo everything'
 };

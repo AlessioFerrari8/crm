@@ -98,6 +98,8 @@ export class Onboarding {
     return proposal ? withEdits(proposal, this.draft().edits) : new Set<string>();
   });
 
+  protected readonly namesOn = computed(() => (this.proposal()?.modules ?? []).filter((m) => this.on().has(m.key)).map((m) => m.name).join(', '));
+
   // si chiede solo a chi fa le fatture da qui e non ne ha ancora fatta nessuna. Anche se l'elenco non è arrivato:
   // chi non vede la domanda ripartirebbe dal numero 1
   protected readonly asksLastInvoice = computed(

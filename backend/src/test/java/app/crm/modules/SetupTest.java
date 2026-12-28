@@ -44,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -253,6 +254,7 @@ class SetupTest extends AbstractAuthzTest {
         assertTrue(on.containsAll(List.of("support", "service", "quotes", "tasks")), on.toString());
         assertFalse(on.contains("contracts") || on.contains("invoices"), on.toString());
         assertEquals("Veicoli", proposal.get("names").get(0).get("after").get("many").asString());
+        assertFalse(proposal.get("names").get(0).get("custom").asBoolean());
         String oldName = proposal.get("names").get(0).get("before").get("many").asString();
 
         String token = body(send(post("/api/setup/simplify"), Map.of("trade", "workshop", "modules", on, "names", true))
@@ -267,6 +269,64 @@ class SetupTest extends AbstractAuthzTest {
         mvc.perform(get("/api/objects").with(as(owner)))
                 .andExpect(jsonPath("$[?(@.key == 'asset')].pluralLabel", contains(oldName)));
         send(post("/api/setup/undo"), Map.of("undoToken", token)).andExpect(status().isGone());
+    }
+
+    @Test
+    void simplifyRenamesOnlyTheTypesTickedByHand() throws Exception {
+        company(false);
+        send(patch("/api/objects/visit_report"), Map.of("label", "Uscita", "pluralLabel", "Uscite"))
+                .andExpect(status().isOk());
+        JsonNode proposal = body(send(post("/api/setup/proposal"), Map.of("trade", "installers")));
+        Map<String, JsonNode> names = new java.util.HashMap<>();
+        proposal.get("names").forEach(n -> names.put(n.get("type").asString(), n));
+        assertTrue(names.get("visit_report").get("custom").asBoolean());
+        assertFalse(names.get("asset").get("custom").asBoolean());
+        assertEquals("Uscite", names.get("visit_report").get("before").get("many").asString());
+        assertEquals("Interventi", names.get("visit_report").get("after").get("many").asString());
+
+        send(post("/api/setup/simplify"), Map.of("trade", "installers", "names", true, "renameTypes", List.of("contact")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SETUP_TYPE_UNKNOWN"));
+
+        String token = body(send(post("/api/setup/simplify"),
+                Map.of("trade", "installers", "names", true, "renameTypes", List.of("asset")))
+                .andExpect(status().isOk())).get("undoToken").asString();
+        mvc.perform(get("/api/objects").with(as(owner)))
+                .andExpect(jsonPath("$[?(@.key == 'asset')].pluralLabel", contains("Impianti")))
+                .andExpect(jsonPath("$[?(@.key == 'visit_report')].pluralLabel", contains("Uscite")));
+
+        send(post("/api/setup/undo"), Map.of("undoToken", token)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/objects").with(as(owner)))
+                .andExpect(jsonPath("$[?(@.key == 'asset')].pluralLabel", contains("Asset")))
+                .andExpect(jsonPath("$[?(@.key == 'visit_report')].pluralLabel", contains("Uscite")));
+    }
+
+    @Test
+    void aNameOfAnotherTradeIsNotChosenByHand() throws Exception {
+        company(false);
+        send(post("/api/setup/simplify"), Map.of("trade", "workshop", "names", true)).andExpect(status().isOk());
+        JsonNode proposal = body(send(post("/api/setup/proposal"), Map.of("trade", "installers")));
+        Map<String, JsonNode> names = new java.util.HashMap<>();
+        proposal.get("names").forEach(n -> names.put(n.get("type").asString(), n));
+        assertFalse(names.get("asset").get("custom").asBoolean());
+        assertEquals("Veicoli", names.get("asset").get("before").get("many").asString());
+        assertFalse(names.get("visit_report").get("custom").asBoolean());
+        assertEquals("Lavorazioni", names.get("visit_report").get("before").get("many").asString());
+
+        JsonNode english = body(mvc.perform(post("/api/setup/proposal").with(as(owner))
+                        .header("Accept-Language", "en").contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("trade", "installers"))))
+                .andExpect(status().isOk()));
+        Map<String, JsonNode> inEnglish = new java.util.HashMap<>();
+        english.get("names").forEach(n -> inEnglish.put(n.get("type").asString(), n));
+        assertFalse(inEnglish.get("asset").get("custom").asBoolean());
+        assertEquals("Vehicles", inEnglish.get("asset").get("before").get("many").asString());
+        assertFalse(inEnglish.get("visit_report").get("custom").asBoolean());
+
+        send(patch("/api/objects/asset"), Map.of("label", "Mezzo", "pluralLabel", "Mezzi")).andExpect(status().isOk());
+        JsonNode changed = body(send(post("/api/setup/proposal"), Map.of("trade", "installers")));
+        changed.get("names").forEach(n -> {
+            if ("asset".equals(n.get("type").asString())) assertTrue(n.get("custom").asBoolean());
+        });
     }
 
     @Test

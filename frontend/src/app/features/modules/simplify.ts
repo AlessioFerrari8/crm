@@ -39,7 +39,7 @@ export class Simplify {
   protected readonly stock = signal<boolean | null>(null);
   protected readonly proposal = signal<SetupProposal | null>(null);
   protected readonly on = signal<ReadonlySet<string>>(new Set());
-  protected readonly names = signal(true);
+  protected readonly chosenNames = signal<ReadonlySet<string>>(new Set());
   protected readonly renames = computed(() => (this.proposal()?.names ?? []).filter((n) => n.before.many !== n.after.many || n.before.one !== n.after.one));
 
   protected readonly missing = signal(false);
@@ -72,6 +72,13 @@ export class Simplify {
     this.on.set(toggled(this.on(), key, this.proposal()!.modules));
   }
 
+  protected toggleName(type: string): void {
+    const next = new Set(this.chosenNames());
+    if (next.has(type)) next.delete(type);
+    else next.add(type);
+    this.chosenNames.set(next);
+  }
+
   protected back(): void {
     this.go(this.step() - 1);
   }
@@ -90,12 +97,18 @@ export class Simplify {
     this.run(this.setup.propose(this.answers()), (proposal) => {
       this.proposal.set(proposal);
       this.on.set(new Set(proposal.on));
+      // i nomi di serie si prendono, quelli scelti a mano restano come sono finché non si spuntano
+      this.chosenNames.set(new Set(this.renames().filter((n) => !n.custom).map((n) => n.type)));
       this.go(3);
     });
   }
 
   private confirm(): void {
-    this.run(this.setup.simplify({ ...this.answers(), modules: [...this.on()], names: this.names() && this.renames().length > 0 }), () => this.done.emit());
+    const names = [...this.chosenNames()];
+    this.run(
+      this.setup.simplify({ ...this.answers(), modules: [...this.on()], names: names.length > 0, ...(names.length > 0 ? { renameTypes: names } : {}) }),
+      () => this.done.emit()
+    );
   }
 
   private answers(): SetupAnswers {
