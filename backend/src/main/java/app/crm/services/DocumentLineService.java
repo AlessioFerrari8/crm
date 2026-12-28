@@ -53,6 +53,7 @@ public class DocumentLineService {
             throw new BadRequestException("Questo tipo di record non ha righe");
         }
 
+        recordWriter.lock(List.of(document));
         // le righe sono la fattura quanto la testata: bloccare solo RecordsService lascerebbe la porta aperta
         documentLockGuard.assertUnlocked(document);
 
@@ -94,7 +95,7 @@ public class DocumentLineService {
         }
 
         List<DocumentLine> saved = documentLineRepository.findByDocumentIdOrderByLineNo(documentId);
-        writeTotals(actor, document, saved);
+        writeTotals(actor, document, saved, true);
         return saved;
     }
 
@@ -102,7 +103,7 @@ public class DocumentLineService {
     // e, domani, nell'XML della fattura elettronica. Qui si persistono soltanto dentro Record.data,
     // per avere colonne di lista filtrabili e ordinabili ("Totale parziale", "Sub totale").
     // Ricalcolati a ogni salvataggio delle righe
-    private void writeTotals(Actor actor, Record document, List<DocumentLine> lines) {
+    private void writeTotals(Actor actor, Record document, List<DocumentLine> lines, boolean workflows) {
         DocumentTotals totals = documentTotalService.compute(document, lines);
 
         Map<String, Object> data = new LinkedHashMap<>();
@@ -112,7 +113,8 @@ public class DocumentLineService {
         // il vecchio importo della fattura è nascosto, ma report, esportazioni e workflow possono ancora leggerlo
         if ("invoice".equals(document.getObjectType().getKey())) data.put("amount", totals.total());
 
-        recordWriter.update(actor, document, data, WriteOptions.of(WriteOrigin.SYSTEM, null));
+        recordWriter.update(actor, document, data,
+                new WriteOptions(null, null, null, null, WriteOrigin.SYSTEM, workflows));
     }
 
     // usata dalle revisioni e dalla conversione preventivo
@@ -141,7 +143,8 @@ public class DocumentLineService {
             copy.setGrossTotal(original.getGrossTotal());
             documentLineRepository.save(copy);
         }
-        writeTotals(actor, target, documentLineRepository.findByDocumentIdOrderByLineNo(toDocumentId));
+        // il documento è appena nato: per le automazioni è una creazione sola, non anche una modifica
+        writeTotals(actor, target, documentLineRepository.findByDocumentIdOrderByLineNo(toDocumentId), false);
     }
 
     // l'articolo o l'aliquota di una riga dev'essere del tipo giusto e visibile a chi scrive: il titolo dell'articolo torna

@@ -290,4 +290,32 @@ class RecordPathsTest extends AbstractAuthzTest {
                 .andExpect(jsonPath("$.ownerId").value(me.getId().toString()));
         assertEquals(me.getId(), reload(another).getOwnerId());
     }
+
+    // con "solo i propri" un ordine intestato al collega non si potrebbe aprire
+    @Test
+    void whoConvertsAQuoteCanOpenTheOrder() throws Exception {
+        User colleague = user();
+        Record quote = record("quote", colleague, "subject", "Sito", "number", "2026-1");
+        Record other = record("quote", colleague, "subject", "Negozio", "number", "2026-2");
+
+        User mineOnly = user(role(ro("quote", PermScope.ALL), rw("sales_order", PermScope.OWN)));
+        assertEquals(mineOnly.getId(), records.findById(convert(quote, mineOnly)).orElseThrow().getOwnerId());
+        User everything = user(role(ro("quote", PermScope.ALL), rw("sales_order", PermScope.ALL)));
+        assertEquals(colleague.getId(), records.findById(convert(other, everything)).orElseThrow().getOwnerId());
+    }
+
+    private UUID convert(Record quote, User who) throws Exception {
+        String order = mvc.perform(post("/api/records/quote/{id}/convert-to-order", quote.getId()).with(csrf()).with(as(who)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        UUID id = UUID.fromString(JsonPath.read(order, "$.id"));
+        mvc.perform(get("/api/records/sales_order/{id}", id).with(as(who))).andExpect(status().isOk());
+        return id;
+    }
+
+    @Test
+    void aNewViewSaysWhenItWasCreated() throws Exception {
+        User me = user(role(rw("task", PermScope.OWN)));
+        mvc.perform(json(post("/api/views"), "{\"objectKey\":\"task\",\"name\":\"v\",\"config\":{}}").with(as(me)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.createdAt").isNotEmpty());
+    }
 }

@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -31,6 +32,7 @@ public class QuoteRevisionService {
                 .filter(r -> "quote".equals(r.getObjectType().getKey()))
                 .orElseThrow(() -> new NotFoundException("Preventivo non trovato"));
         recordAccess.assertWritable(actor, quoteId);
+        recordWriter.lock(List.of(parent));
 
         // un preventivo appena creato e mai compilato ha data null
         Map<String, Object> parentData = parent.getData() != null ? parent.getData() : Map.of();

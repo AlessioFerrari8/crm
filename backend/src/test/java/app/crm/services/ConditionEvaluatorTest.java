@@ -4,6 +4,8 @@ import app.crm.entities.Record;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +65,8 @@ class ConditionEvaluatorTest {
         Instant future = Instant.now().plus(5, ChronoUnit.DAYS);
         assertTrue(evaluator.evaluate(cond, record(null, Map.of("dueDate", past.toString()))));
         assertFalse(evaluator.evaluate(cond, record(null, Map.of("dueDate", future.toString()))));
+        // chi scade oggi ha tempo fino a stasera
+        assertFalse(evaluator.evaluate(cond, record(null, Map.of("dueDate", LocalDate.now(ZoneId.of("Europe/Rome")).toString()))));
     }
 
     @Test

@@ -16,6 +16,7 @@ import app.crm.repositories.RecordRepository;
 import app.crm.security.Actor;
 import app.crm.security.ActorType;
 import org.junit.jupiter.api.BeforeEach;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -36,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -78,7 +80,7 @@ class RecordsServiceTest {
     @BeforeEach
     void setUp() {
         RecordAccessService recordAccess = new RecordAccessService(recordRepository, rbacService, List.of(), AllModulesOn.service());
-        RecordWriter writer = new RecordWriter(recordRepository, recordLinkRepository, new RecordValidator(), recordQueryService,
+        RecordWriter writer = new RecordWriter(mock(EntityManager.class), recordRepository, recordLinkRepository, new RecordValidator(), recordQueryService,
                 auditService, events, documentNumberService, documentLockGuard, recordAccess,
                 new StaticListableBeanFactory().getBeanProvider(RecordHook.class));
         service = new RecordsService(objectTypeRepository, recordRepository, recordLinkRepository, recordQueryService,

@@ -70,7 +70,7 @@ public class SavedViewService {
         view.setName(dto.getName());
         view.setOwnerId(actor.id());
         view.setConfig(dto.getConfig());
-        return response(savedViewRepository.save(view), objectTypeRepository.findByKey(dto.getObjectKey()).orElse(null));
+        return response(savedViewRepository.saveAndFlush(view), objectTypeRepository.findByKey(dto.getObjectKey()).orElse(null));
     }
 
     public void remove(Actor actor, UUID id) {

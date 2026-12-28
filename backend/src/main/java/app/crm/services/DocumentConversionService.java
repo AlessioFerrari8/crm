@@ -3,6 +3,7 @@ package app.crm.services;
 import app.crm.entities.FieldDef;
 import app.crm.entities.FieldType;
 import app.crm.entities.ObjectType;
+import app.crm.entities.PermScope;
 import app.crm.entities.Record;
 import app.crm.exceptions.BadRequestException;
 import app.crm.exceptions.NotFoundException;
@@ -47,12 +48,13 @@ public class DocumentConversionService {
         if (!"quote".equals(quote.getObjectType().getKey())) {
             throw new BadRequestException("Not a quote");
         }
+        recordWriter.lock(List.of(quote));
 
         if (DocumentLockGuard.SUPERSEDED.equals(quote.getStatus())) {
             throw new BadRequestException("Preventivo superato da una revisione: converti quella", "QUOTE_SUPERSEDED");
         }
 
-        recordAccess.authorize(actor, "sales_order", PermAction.WRITE);
+        PermScope scope = recordAccess.authorize(actor, "sales_order", PermAction.WRITE);
 
         ObjectType orderType = objectTypeRepository.findByKey("sales_order")
                 .orElseThrow(() -> new NotFoundException("Object type not found: sales_order"));
@@ -75,9 +77,11 @@ public class DocumentConversionService {
         data.put("quote", quote.getId().toString()); // link della conversione
         data.put("orderDate", LocalDate.now().toString());
 
-        // l'ordine resta a chi segue il preventivo, chiunque lo converta
+        // l'ordine resta a chi segue il preventivo, chiunque lo converta. Tranne chi vede solo i propri, che non lo
+        // potrebbe aprire: null = chi scrive
+        UUID ownerId = scope == PermScope.OWN ? null : quote.getOwnerId();
         Record order = recordWriter.create(actor, orderType, data,
-                new WriteOptions(null, "created", quote.getOwnerId(), null, WriteOrigin.SYSTEM, true));
+                new WriteOptions(null, "created", ownerId, null, WriteOrigin.SYSTEM, true));
 
         // le righe si copiano identiche: è il senso della conversione
         documentLineService.copyLines(actor, quote.getId(), order.getId());

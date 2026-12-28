@@ -8,6 +8,7 @@ import app.crm.repositories.ObjectTypeRepository;
 import app.crm.repositories.RecordLinkRepository;
 import app.crm.repositories.RecordRepository;
 import org.junit.jupiter.api.BeforeEach;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -93,7 +94,7 @@ class WorkflowActionExecutorTest {
     private RecordWriter writer() {
         ObjectProvider<RecordHook> hooks = mock(ObjectProvider.class);
         lenient().when(hooks.orderedStream()).thenAnswer(inv -> Stream.empty());
-        return new RecordWriter(recordRepository, recordLinkRepository, new RecordValidator(), mock(RecordQueryService.class),
+        return new RecordWriter(mock(EntityManager.class), recordRepository, recordLinkRepository, new RecordValidator(), mock(RecordQueryService.class),
                 mock(AuditService.class), mock(ApplicationEventPublisher.class), mock(DocumentNumberService.class),
                 new DocumentLockGuard(List.of()), mock(RecordAccessService.class), hooks);
     }

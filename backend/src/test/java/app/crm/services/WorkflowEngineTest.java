@@ -4,11 +4,13 @@ import app.crm.entities.Record;
 import app.crm.entities.Workflow;
 import app.crm.events.RecordCreatedEvent;
 import app.crm.events.RecordUpdatedEvent;
+import app.crm.repositories.RecordRepository;
 import app.crm.repositories.WorkflowRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
@@ -32,6 +34,10 @@ class WorkflowEngineTest {
     private WorkflowRepository workflowRepository;
     @Mock
     private WorkflowRunner runner;
+    @Mock
+    private RecordRepository recordRepository;
+    @Spy
+    private ConditionEvaluator conditionEvaluator;
     @InjectMocks
     private WorkflowEngine engine;
 
@@ -62,7 +68,7 @@ class WorkflowEngineTest {
 
         engine.onCreated(new RecordCreatedEvent("lead", record(null, Map.of()), WriteOrigin.USER, true, FROM_USER));
 
-        verify(runner).run(eq(matching.getId()), any(), eq(false), any());
+        verify(runner).queue(eq(matching), any());
         verifyNoMoreInteractions(runner);
     }
 
@@ -84,7 +90,7 @@ class WorkflowEngineTest {
         Record after = record("new", Map.of("source", "referral"));
         engine.onUpdated(updated("lead", after, Map.of("source", "web")));
 
-        verify(runner).run(eq(wf.getId()), any(), eq(false), any());
+        verify(runner).queue(eq(wf), any());
     }
 
     @Test
@@ -95,7 +101,7 @@ class WorkflowEngineTest {
         Record after = record("qualified", Map.of("source", "web"));
         engine.onUpdated(updated("lead", after, Map.of("source", "web")));
 
-        verify(runner).run(eq(wf.getId()), any(), eq(false), any());
+        verify(runner).queue(eq(wf), any());
     }
 
     @Test
@@ -130,7 +136,7 @@ class WorkflowEngineTest {
 
         engine.onUpdated(new RecordUpdatedEvent("lead", lead, Map.of(), "new", Map.of(), "new", WriteOrigin.WORKFLOW, true, chain));
 
-        verify(runner).run(b.getId(), lead.getId(), false, chain);
+        verify(runner).queue(b, new WorkflowJob(lead.getId(), false, chain, "new", Map.of()));
         verifyNoMoreInteractions(runner);
     }
 
@@ -142,10 +148,25 @@ class WorkflowEngineTest {
         for (int i = 0; i < 3; i++) chain = chain.then(UUID.randomUUID(), null);
 
         engine.onCreated(new RecordCreatedEvent("lead", record(null, Map.of()), WriteOrigin.WORKFLOW, true, chain));
-        verify(runner).run(eq(wf.getId()), any(), eq(false), eq(chain));
+        verify(runner).queue(eq(wf), any());
 
         engine.onCreated(new RecordCreatedEvent("lead", record(null, Map.of()), WriteOrigin.WORKFLOW, true, chain.then(UUID.randomUUID(), null)));
         verifyNoMoreInteractions(runner);
+    }
+
+    // il record può essere già cambiato di nuovo: contano i valori della modifica che pubblica l'evento
+    @Test
+    void conditionsLookAtTheChangeThatPublishedTheEvent() {
+        Workflow won = workflow(Map.of("type", "field.changed", "objectKey", "deal", "field", "stage"),
+                Map.of("field", "stage", "op", "eq", "value", "won"));
+        when(workflowRepository.findByIsActiveTrue()).thenReturn(List.of(won));
+        Record deal = record("lost", Map.of("stage", "lost"));
+
+        engine.onUpdated(new RecordUpdatedEvent("deal", deal, Map.of("stage", "new"), "new", Map.of("stage", "talks"), "talks", WriteOrigin.USER, true, FROM_USER));
+        verifyNoInteractions(runner);
+
+        engine.onUpdated(new RecordUpdatedEvent("deal", deal, Map.of("stage", "talks"), "talks", Map.of("stage", "won"), "won", WriteOrigin.USER, true, FROM_USER));
+        verify(runner).queue(won, new WorkflowJob(deal.getId(), false, FROM_USER, "won", Map.of("stage", "won")));
     }
 
     @Test

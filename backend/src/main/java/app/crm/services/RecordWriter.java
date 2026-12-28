@@ -8,14 +8,17 @@ import app.crm.entities.RecordLink;
 import app.crm.events.RecordCreatedEvent;
 import app.crm.events.RecordDeletedEvent;
 import app.crm.events.RecordUpdatedEvent;
+import app.crm.exceptions.ApiException;
 import app.crm.exceptions.RecordValidationException;
 import app.crm.repositories.RecordLinkRepository;
 import app.crm.repositories.RecordRepository;
 import app.crm.security.Actor;
 import app.crm.security.ActorType;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,6 +48,7 @@ public class RecordWriter {
     private static final Map<String, Set<String>> IMPORTED_TOTALS = Map.of(
             "quote", Set.of("subtotal", "vatTotal", "total"), "invoice", Set.of("subtotal", "vatTotal", "total"));
 
+    private final EntityManager entityManager;
     private final RecordRepository recordRepository;
     private final RecordLinkRepository recordLinkRepository;
     private final RecordValidator recordValidator;
@@ -93,6 +97,19 @@ public class RecordWriter {
         return record;
     }
 
+    // nessun altro può scrivere questi record fino alla fine della transazione, e quello che ha salvato dopo la lettura di chi
+    // chiama si vede. Serve prima di decidere in base a quello che c'è scritto; update e delete lo fanno da soli
+    public void lock(List<Record> records) {
+        List<Record> live = records.stream().filter(r -> !r.isDeleted()).toList();
+        refresh(records);
+        if (live.stream().anyMatch(Record::isDeleted)) throw new ApiException(HttpStatus.NOT_FOUND, "RECORD_NOT_FOUND");
+    }
+
+    private void refresh(List<Record> records) {
+        recordRepository.lockAll(records.stream().map(Record::getId).toList());
+        records.forEach(entityManager::refresh);
+    }
+
     public Record update(Actor actor, Record record, Map<String, Object> patch, WriteOptions options) {
         updateAll(actor, List.of(record), patch, options);
         return record;
@@ -101,14 +118,15 @@ public class RecordWriter {
     // la stessa modifica su più record dello stesso tipo: un giro completo per ognuno, letture in comune fatte una volta
     public void updateAll(Actor actor, List<Record> records, Map<String, Object> patch, WriteOptions options) {
         if (records.isEmpty()) return;
+        lock(records);
         Batch batch = new Batch(actor, records.getFirst().getObjectType(), options, records);
         // gli eventi in fondo: se un record viene rifiutato non parte niente nemmeno per quelli prima
         List<RecordUpdatedEvent> updated = new ArrayList<>();
-        for (Record record : records) updated.add(update(batch, record, patch));
+        for (Record record : records) update(batch, record, patch).ifPresent(updated::add);
         updated.forEach(events::publishEvent);
     }
 
-    private RecordUpdatedEvent update(Batch batch, Record record, Map<String, Object> patch) {
+    private Optional<RecordUpdatedEvent> update(Batch batch, Record record, Map<String, Object> patch) {
         ObjectType type = batch.type;
         WriteOptions options = batch.options;
         Map<String, Object> before = record.getData() != null ? record.getData() : Map.of();
@@ -159,15 +177,20 @@ public class RecordWriter {
                     options.ip());
         }
         batch.hooks.forEach(h -> h.afterSave(change));
-        return new RecordUpdatedEvent(type.getKey(), record, before, beforeStatus, data, record.getStatus(),
-                options.origin(), options.workflows(), options.chain());
+        if (change.changedKeys().isEmpty()) return Optional.empty();
+        return Optional.of(new RecordUpdatedEvent(type.getKey(), record, before, beforeStatus, data, record.getStatus(),
+                options.origin(), options.workflows(), options.chain()));
     }
 
     public void delete(Actor actor, Record record, WriteOptions options) {
         deleteAll(actor, List.of(record), options);
     }
 
-    public void deleteAll(Actor actor, List<Record> records, WriteOptions options) {
+    public void deleteAll(Actor actor, List<Record> asked, WriteOptions options) {
+        if (asked.isEmpty()) return;
+        refresh(asked);
+        // già nel cestino per mano di un altro
+        List<Record> records = asked.stream().filter(r -> !r.isDeleted()).toList();
         if (records.isEmpty()) return;
         Map<UUID, List<DocumentLockRule.Lock>> locks = documentLockGuard.locks(records);
         records.forEach(r -> documentLockGuard.assertUnlocked(locks, r));
@@ -187,7 +210,9 @@ public class RecordWriter {
     // ogni riferimento a from diventa un riferimento a to, che è la stessa persona o azienda sotto un altro id. Non è una
     // modifica del contenuto: niente eventi, validazione né blocchi, o una fattura trasmessa impedirebbe di unire due schede del cliente
     public void replaceReferences(Actor actor, UUID from, UUID to, String ip) {
-        for (Record record : recordRepository.findAllReferencing(from.toString())) {
+        List<Record> citing = recordRepository.findAllReferencing(from.toString());
+        refresh(citing);
+        for (Record record : citing) {
             Map<String, Object> before = record.getData();
             Map<String, Object> data = new LinkedHashMap<>(before);
             data.replaceAll((key, value) -> {
@@ -212,6 +237,7 @@ public class RecordWriter {
 
     // nessun evento: ripristinare non è creare, le automazioni "record.created" non devono riscattare
     public Record restore(Actor actor, Record record, WriteOptions options) {
+        lock(List.of(record));
         String key = record.getObjectType().getKey();
         record.setDeleted(false);
         recordRepository.save(record);

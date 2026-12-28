@@ -64,11 +64,12 @@ class DocumentLockGuardTest {
         for (Record quote : List.of(accepted, superseded)) {
             String code = quote == accepted ? "QUOTE_ACCEPTED" : "QUOTE_SUPERSEDED";
             assertDoesNotThrow(() -> guard.assertEditable(quote, Set.of("notes", "ownerId"), WriteOrigin.API));
-            assertDoesNotThrow(() -> guard.assertEditable(quote, Set.of("status"), WriteOrigin.SYSTEM));
             refused(code, quote, Set.of("status"), WriteOrigin.USER);
             refused(code, quote, Set.of("validUntil"), WriteOrigin.SYSTEM);
             assertThrows(ApiException.class, () -> guard.assertUnlocked(quote));
         }
+        assertDoesNotThrow(() -> guard.assertEditable(accepted, Set.of("status"), WriteOrigin.SYSTEM));
+        refused("QUOTE_SUPERSEDED", superseded, Set.of("status"), WriteOrigin.WORKFLOW);
         assertDoesNotThrow(() -> guard.assertUnlocked(record("quote", "sent", Map.of())));
     }
 
