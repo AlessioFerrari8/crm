@@ -7,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.Instant;
@@ -28,6 +30,14 @@ public class RecordExceptionAdvice {
                 ex.getCode());
         body.put("params", ex.getParams());
         return ResponseEntity.status(ex.getStatus()).body(body);
+    }
+
+    // "pdf" al posto di un id: quell'indirizzo non esiste. Un parametro scritto male è invece di chi chiede
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, Object>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return handleApi(ex.getParameter().hasParameterAnnotation(PathVariable.class)
+                ? new ApiException(HttpStatus.NOT_FOUND, "ADDRESS_NOT_FOUND")
+                : new ApiException(HttpStatus.BAD_REQUEST, "PARAMETER_INVALID", Map.of("name", ex.getName())));
     }
 
     @ExceptionHandler(NotFoundException.class)
