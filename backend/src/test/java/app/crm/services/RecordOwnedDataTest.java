@@ -1,5 +1,9 @@
 package app.crm.services;
 
+import app.crm.entities.FileObject;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.support.TransactionTemplate;
+import java.nio.file.Path;
 import app.crm.authz.AbstractAuthzTest;
 import app.crm.calendar.EventMapping;
 import app.crm.calendar.EventMappingRepository;
@@ -51,6 +55,8 @@ class RecordOwnedDataTest extends AbstractAuthzTest {
     @Autowired private EInvoiceRepository eInvoices;
     @Autowired private RecordLinkRepository links;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private FileStorageService files;
+    @Autowired private TransactionTemplate tx;
 
     private User owner;
     private Actor me;
@@ -237,5 +243,23 @@ class RecordOwnedDataTest extends AbstractAuthzTest {
         assertThatThrownBy(() -> purgeService.purge(me, type, r.getId(), null))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getCode()).isEqualTo(code));
         assertThat(records.findById(r.getId())).isPresent();
+    }
+
+    // un'eliminazione annullata rimette le righe: i file devono esserci ancora
+    @Test
+    void filesLeaveTheDiskOnlyWhenThePurgeIsCommitted() {
+        Record doc = trashed(contact("Con allegato"));
+        FileObject stored = files.store(new MockMultipartFile("file", "nota.txt", "text/plain", "ciao".getBytes()),
+                owner.getId(), doc.getId(), false);
+        Path onDisk = files.resolveOnDisk(stored);
+
+        tx.executeWithoutResult(status -> {
+            purgeService.purge(me, "contact", doc.getId(), null);
+            status.setRollbackOnly();
+        });
+        assertThat(onDisk).exists();
+
+        purgeService.purge(me, "contact", doc.getId(), null);
+        assertThat(onDisk).doesNotExist();
     }
 }
