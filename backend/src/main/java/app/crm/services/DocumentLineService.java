@@ -69,12 +69,12 @@ public class DocumentLineService {
             DocumentLine line = new DocumentLine();
             line.setDocument(document);
             line.setLineNo(lineNo++);
-            line.setKind(dto.kind());
+            line.setKind(dto.kind() != null ? dto.kind() : DocumentLine.LineKind.PRODUCT);
             line.setDescription(dto.description() != null ? dto.description() : "");
             line.setQuantity(dto.quantity() != null ? dto.quantity() : BigDecimal.ONE);
             line.setUnit(dto.unit());
             line.setUnitPrice(dto.unitPrice() != null ? dto.unitPrice() : BigDecimal.ZERO);
-            line.setDiscountType(dto.discountType());
+            line.setDiscountType(dto.discountType() != null ? dto.discountType() : DocumentLine.DiscountType.PERCENT);
             line.setDiscountValue(dto.discountValue() != null ? dto.discountValue() : BigDecimal.ZERO);
 
             if (dto.productId() != null) {
