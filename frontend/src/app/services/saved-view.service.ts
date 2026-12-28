@@ -23,6 +23,8 @@ export interface SavedView {
   ownerId: string;
   config: SavedViewConfig;
   createdAt: string;
+  // i campi nominati dal filtro che il tipo non ha più: il server li ha già tolti da config
+  removedFields?: string[];
 }
 
 @Service()

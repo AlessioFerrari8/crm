@@ -78,6 +78,17 @@
            [value]="search()" (input)="onSearch($any($event.target).value)" />
   </label>
 
+  @if (droppedFields().length > 0) {
+    <div role="status" class="alert alert-warning rounded-sm py-2 text-sm mb-3">
+      <span>{{ i18n.t('list.viewFieldsRemoved', { fields: droppedFieldNames() }) }}</span>
+      <button type="button" class="btn btn-ghost btn-xs rounded-sm" (click)="droppedFields.set([])">✕</button>
+    </div>
+  }
+
+  @if (queryError(); as err) {
+    <div role="alert" class="alert alert-error rounded-sm py-2 text-sm mb-3">{{ err }}</div>
+  }
+
   @if (showFilters()) {
     <div class="mb-4">
       <app-filter-builder [fields]="formFields()" [(value)]="filterGroup" />
