@@ -161,4 +161,52 @@ describe('record list', () => {
     expect(alert?.textContent).toContain('Il filtro usa un campo che non esiste: deleted_field.');
   });
 
+  it('with own-only scope the trash hides restore and purge on records owned by someone else', async () => {
+    user.set({ userId: 'u1', permissions: { task: { read: true, write: true, execute: false, scope: 'OWN' } } });
+    const { fixture, http, root } = await mount();
+    viewsRequests(http).forEach((r) => r.flush([]));
+    queryRequests(http).forEach((r) => r.flush(response()));
+    await settle(fixture);
+
+    const trashButton = [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('Cestino'))!;
+    trashButton.click();
+    await settle(fixture);
+    http
+      .expectOne((r) => r.method === 'GET' && r.url.endsWith('/api/records/task/trash'))
+      .flush([item('t1', 'u1', 'Mia'), item('t2', 'u2', 'Sua')]);
+    await settle(fixture);
+
+    const rows = [...root.querySelectorAll('li')];
+    const mine = rows.find((li) => li.textContent?.includes('Mia'))!;
+    const theirs = rows.find((li) => li.textContent?.includes('Sua'))!;
+    expect(mine.textContent).toContain('Ripristina');
+    expect(mine.textContent).toContain('Elimina per sempre');
+    expect(theirs.textContent).not.toContain('Ripristina');
+    expect(theirs.textContent).not.toContain('Elimina per sempre');
+  });
+
+  it('with own-only scope delete is offered only when all selected records are owned', async () => {
+    user.set({ userId: 'u1', permissions: { task: { read: true, write: true, execute: false, scope: 'OWN' } } });
+    const { fixture, http, root } = await mount();
+    viewsRequests(http).forEach((r) => r.flush([]));
+    queryRequests(http).forEach((r) => r.flush(response([item('t1', 'u1', 'Mia'), item('t2', 'u2', 'Sua')])));
+    await settle(fixture);
+    http
+      .match((r) => r.method === 'GET' && r.url.includes('/api/records/tags'))
+      .forEach((r) => r.flush({}));
+    await settle(fixture);
+
+    const boxes = () => [...root.querySelectorAll('tbody input[type=checkbox]')] as HTMLInputElement[];
+    expect(boxes()).toHaveLength(2);
+    const deleteButton = () =>
+      [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Elimina');
+
+    boxes()[0].click();
+    await settle(fixture);
+    expect(deleteButton()).toBeTruthy();
+
+    boxes()[1].click();
+    await settle(fixture);
+    expect(deleteButton()).toBeFalsy();
+  });
 });

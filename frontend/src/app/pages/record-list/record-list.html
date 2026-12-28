@@ -117,9 +117,11 @@
                [value]="bulkValue()" (input)="bulkValue.set($any($event.target).value)" />
       }
       <button class="btn btn-xs btn-primary rounded-sm" [disabled]="!bulkField() || bulkPending()" (click)="applyBulk()">{{ i18n.t('list.bulkApply') }}</button>
-      <button class="btn btn-xs btn-error rounded-sm" [disabled]="bulkPending()" (click)="deleteBulk()">
-        <lucide-icon [img]="TrashIcon" [size]="13" /> {{ i18n.t('list.bulkDelete') }}
-      </button>
+      @if (canDeleteSelected()) {
+        <button class="btn btn-xs btn-error rounded-sm" [disabled]="bulkPending()" (click)="deleteBulk()">
+          <lucide-icon [img]="TrashIcon" [size]="13" /> {{ i18n.t('list.bulkDelete') }}
+        </button>
+      }
       <button class="btn btn-xs btn-ghost rounded-sm ml-auto" (click)="clearSelection()">{{ i18n.t('list.clearSelection') }}</button>
     </div>
   }
@@ -237,8 +239,10 @@
           <li class="flex items-center gap-3 p-2 text-sm">
             <span class="truncate flex-1">{{ rec.title || i18n.t('common.untitled') }}</span>
             <span class="text-xs text-base-content/40 shrink-0">{{ trashDate(rec) }}</span>
-            <button class="btn btn-ghost btn-xs rounded-sm shrink-0" (click)="restoreRecord(rec)">{{ i18n.t('list.restore') }}</button>
-            <button class="btn btn-ghost btn-xs rounded-sm shrink-0 text-error" (click)="purgeRecord(rec)">{{ i18n.t('list.deleteForever') }}</button>
+            @if (canRemoveRecord(rec)) {
+              <button class="btn btn-ghost btn-xs rounded-sm shrink-0" (click)="restoreRecord(rec)">{{ i18n.t('list.restore') }}</button>
+              <button class="btn btn-ghost btn-xs rounded-sm shrink-0 text-error" (click)="purgeRecord(rec)">{{ i18n.t('list.deleteForever') }}</button>
+            }
           </li>
         }
       </ul>

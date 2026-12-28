@@ -139,6 +139,12 @@ export class RecordList {
   protected readonly queryError = signal<string | null>(null);
 
   protected readonly canWrite = computed(() => this.permissions.can(this.objectKey(), 'write'));
+  protected readonly canDeleteSelected = computed(() => {
+    const ids = this.selected();
+    if (ids.size === 0 || !this.canWrite()) return false;
+    const selected = this.records().filter((r) => ids.has(r.id));
+    return selected.length === ids.size && selected.every((r) => this.permissions.canRemove(this.objectKey(), r.ownerId));
+  });
 
   // status field -> abilita la board (le colonne). null se l'object type non ne ha uno
   protected readonly statusField = computed<FieldDef | null>(
@@ -473,6 +479,10 @@ export class RecordList {
           this.trashLoading.set(false);
         }
       });
+  }
+
+  protected canRemoveRecord(rec: RecordItem): boolean {
+    return this.permissions.canRemove(this.objectKey(), rec.ownerId);
   }
 
   protected restoreRecord(rec: RecordItem): void {

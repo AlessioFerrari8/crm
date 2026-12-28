@@ -102,6 +102,11 @@ export class RecordContext {
     return this.canWrite() && !this.superseded();
   }
 
+  // si può eliminare solo se si può modificare e, con "Solo i propri", se il record è proprio
+  removable(): boolean {
+    return this.editable() && this.permissions.canRemove(this.objectKey(), this.record()?.ownerId);
+  }
+
   // se una rilettura fallisce per la rete si tiene quello che c'è; se il record non c'è più, no
   private keepAfter(err: unknown): RecordDetailResponse | null {
     const gone = err instanceof HttpErrorResponse && (err.status === 404 || err.status === 403);
