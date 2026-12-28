@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -115,6 +116,7 @@ public class QuoteAcceptService {
     // non si ricontrolla
     @Transactional
     public void accept(Actor actor, Record q, String note, String ip) {
+        recordWriter.lock(List.of(q));
         if (data(q).get("acceptedAt") != null) return; // doppio click: idempotente, non un errore
         // il link vecchio resta nella posta del cliente: non deve accettare un'offerta già sostituita
         if (DocumentLockGuard.SUPERSEDED.equals(q.getStatus())) {
