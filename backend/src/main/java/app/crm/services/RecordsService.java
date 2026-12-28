@@ -210,6 +210,6 @@ public class RecordsService {
 
     private ObjectType objectOrThrow(String key) {
         return objectTypeRepository.findByKey(key)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "OBJECT_NOT_FOUND"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "OBJECT_NOT_FOUND", Map.of("key", key)));
     }
 }
