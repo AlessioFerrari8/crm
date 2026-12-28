@@ -301,6 +301,35 @@ class SetupTest extends AbstractAuthzTest {
     }
 
     @Test
+    void aNameOfAnotherTradeIsNotChosenByHand() throws Exception {
+        company(false);
+        send(post("/api/setup/simplify"), Map.of("trade", "workshop", "names", true)).andExpect(status().isOk());
+        JsonNode proposal = body(send(post("/api/setup/proposal"), Map.of("trade", "installers")));
+        Map<String, JsonNode> names = new java.util.HashMap<>();
+        proposal.get("names").forEach(n -> names.put(n.get("type").asString(), n));
+        assertFalse(names.get("asset").get("custom").asBoolean());
+        assertEquals("Veicoli", names.get("asset").get("before").get("many").asString());
+        assertFalse(names.get("visit_report").get("custom").asBoolean());
+        assertEquals("Lavorazioni", names.get("visit_report").get("before").get("many").asString());
+
+        JsonNode english = body(mvc.perform(post("/api/setup/proposal").with(as(owner))
+                        .header("Accept-Language", "en").contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("trade", "installers"))))
+                .andExpect(status().isOk()));
+        Map<String, JsonNode> inEnglish = new java.util.HashMap<>();
+        english.get("names").forEach(n -> inEnglish.put(n.get("type").asString(), n));
+        assertFalse(inEnglish.get("asset").get("custom").asBoolean());
+        assertEquals("Vehicles", inEnglish.get("asset").get("before").get("many").asString());
+        assertFalse(inEnglish.get("visit_report").get("custom").asBoolean());
+
+        send(patch("/api/objects/asset"), Map.of("label", "Mezzo", "pluralLabel", "Mezzi")).andExpect(status().isOk());
+        JsonNode changed = body(send(post("/api/setup/proposal"), Map.of("trade", "installers")));
+        changed.get("names").forEach(n -> {
+            if ("asset".equals(n.get("type").asString())) assertTrue(n.get("custom").asBoolean());
+        });
+    }
+
+    @Test
     void anEntryMovesBetweenTheTwoLevels() throws Exception {
         send(put("/api/menu/contact"), Map.of("first", true)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.first[7].id").value("contact"));

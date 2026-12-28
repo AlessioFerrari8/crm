@@ -92,8 +92,7 @@ public class SetupService {
             plurals.put(type.getKey(), after.get("many"));
             SetupProposal.Names before = new SetupProposal.Names(ObjectTypeView.label(type, language.current()),
                     ObjectTypeView.pluralLabel(type, language.current()));
-            ObjectSpec spec = defaults.get(type.getKey());
-            boolean custom = spec != null && (!before.one().equals(spec.label()) || !before.many().equals(spec.plural()));
+            boolean custom = !isSeriesName(type.getKey(), before, defaults.get(type.getKey()));
             names.add(new SetupProposal.Rename(type.getKey(), before,
                     new SetupProposal.Names(after.get("one"), after.get("many")), custom));
         }
@@ -248,6 +247,16 @@ public class SetupService {
 
     private List<ObjectType> named(TradePreset trade) {
         return trade.names().keySet().stream().sorted().flatMap(key -> objectTypes.findByKey(key).stream()).toList();
+    }
+
+    // di serie: quello del programma o quello di un qualsiasi mestiere, in una delle due lingue
+    private static boolean isSeriesName(String key, SetupProposal.Names before, ObjectSpec spec) {
+        if (spec != null && before.one().equals(spec.label()) && before.many().equals(spec.plural())) return true;
+        return TradePresets.ALL.stream()
+                .map(trade -> trade.names().get(key))
+                .filter(byLanguage -> byLanguage != null)
+                .flatMap(byLanguage -> byLanguage.values().stream())
+                .anyMatch(name -> before.one().equals(name.get("one")) && before.many().equals(name.get("many")));
     }
 
     // i tipi del mestiere che l'utente ha spuntato; senza elenco, tutti
