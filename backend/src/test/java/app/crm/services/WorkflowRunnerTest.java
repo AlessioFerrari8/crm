@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.modules.AllModulesOn;
 import app.crm.entities.Workflow;
 import app.crm.entities.WorkflowRun;
 import app.crm.entities.WorkflowRunStatus;
@@ -51,7 +52,7 @@ class WorkflowRunnerTest {
     @BeforeEach
     void setUp() throws IOException {
         runner = new WorkflowRunner(workflowRepository, workflowRunRepository, objectTypeRepository, recordRepository,
-                new ConditionEvaluator(), graphWorkflowRunner, workflowActionExecutor, new Messages(),
+                new ConditionEvaluator(), graphWorkflowRunner, workflowActionExecutor, new Messages(), AllModulesOn.service(),
                 new TransactionTemplate(mock(PlatformTransactionManager.class)), mock(ApplicationEventPublisher.class));
         lenient().when(workflowRunRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         wf = new Workflow();

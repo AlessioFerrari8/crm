@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.modules.ModuleService;
 import app.crm.entities.Record;
 import app.crm.entities.Workflow;
 import app.crm.events.RecordCreatedEvent;
@@ -34,6 +35,7 @@ public class WorkflowEngine {
     private final RecordRepository recordRepository;
     private final ConditionEvaluator conditionEvaluator;
     private final WorkflowRunner workflowRunner;
+    private final ModuleService moduleService;
 
     // prima della conferma: le esecuzioni si scrivono insieme al record, così nessuna si perde se il programma si ferma
     @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
@@ -68,6 +70,7 @@ public class WorkflowEngine {
             log.warn("Workflow chain stopped after {} steps on record {}", chain.depth(), job.recordId());
             return;
         }
+        if (!moduleService.isTypeEnabled(objectKey)) return;
         // un'automazione scritta male non deve impedire di salvare
         try {
             for (Workflow wf : active()) {
@@ -125,6 +128,8 @@ public class WorkflowEngine {
         Workflow wf = workflowRepository.findById(workflowId).filter(Workflow::isActive).orElse(null);
         Record record = recordId == null ? null : recordRepository.findByIdAndIsDeletedFalse(recordId).orElse(null);
         if (wf == null || (recordId != null && record == null) || !conditionEvaluator.evaluate(wf.getConditions(), record)) return;
+        Object objectKey = record != null ? record.getObjectType().getKey() : wf.getTrigger().get("objectKey");
+        if (objectKey != null && !moduleService.isTypeEnabled(objectKey.toString())) return;
         workflowRunner.queue(wf, new WorkflowJob(recordId, false, WorkflowChain.from(WriteOrigin.USER), null, null));
     }
 }

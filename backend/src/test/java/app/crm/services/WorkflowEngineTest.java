@@ -1,5 +1,9 @@
 package app.crm.services;
 
+import static org.mockito.Mockito.lenient;
+import org.junit.jupiter.api.BeforeEach;
+import app.crm.entities.ObjectType;
+import app.crm.modules.ModuleService;
 import app.crm.entities.Record;
 import app.crm.entities.Workflow;
 import app.crm.events.RecordCreatedEvent;
@@ -38,8 +42,15 @@ class WorkflowEngineTest {
     private RecordRepository recordRepository;
     @Spy
     private ConditionEvaluator conditionEvaluator;
+    @Mock
+    private ModuleService moduleService;
     @InjectMocks
     private WorkflowEngine engine;
+
+    @BeforeEach
+    void everythingOn() {
+        lenient().when(moduleService.isTypeEnabled(any())).thenReturn(true);
+    }
 
     private Workflow workflow(Map<String, Object> trigger, Map<String, Object> conditions) {
         Workflow wf = new Workflow();
@@ -55,6 +66,9 @@ class WorkflowEngineTest {
     private Record record(String status, Map<String, Object> data) {
         Record r = new Record();
         r.setId(UUID.randomUUID());
+        ObjectType type = new ObjectType();
+        type.setKey("lead");
+        r.setObjectType(type);
         r.setStatus(status);
         r.setData(data);
         return r;

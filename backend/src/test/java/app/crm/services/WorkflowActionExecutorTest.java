@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.i18n.Messages;
 import app.crm.modules.AllModulesOn;
 import app.crm.entities.FieldDef;
 import app.crm.entities.FieldType;
@@ -79,7 +80,7 @@ class WorkflowActionExecutorTest {
         return new WorkflowActionExecutor(
                 objectTypeRepository, recordRepository, recordLinkRepository,
                 writer(), new ConditionEvaluator(), http, JsonMapper.builder().build(),
-                emailService, notificationService, npsService, () -> gateOpen);
+                emailService, notificationService, npsService, () -> gateOpen, AllModulesOn.service(), mock(Messages.class));
     }
 
     private Map<String, Object> execute(Map<String, Object> action, Record source) {

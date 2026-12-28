@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.modules.ModuleService;
 import app.crm.entities.ObjectType;
 import app.crm.entities.Record;
 import app.crm.entities.Workflow;
@@ -55,6 +56,7 @@ public class WorkflowRunner {
     private final GraphWorkflowRunner graphWorkflowRunner;
     private final WorkflowActionExecutor workflowActionExecutor;
     private final Messages messages;
+    private final ModuleService moduleService;
     private final TransactionTemplate tx;
     private final ApplicationEventPublisher events;
 
@@ -98,12 +100,21 @@ public class WorkflowRunner {
                 workflowRunRepository.delete(run);
                 return;
             }
-            perform(wf, asItWas(record, job), job.chain(), steps);
+            // spento mentre aspettava in coda, anche attraverso un riavvio
+            String off = offType(wf, record);
+            if (off != null) steps.add(Map.of("type", "run", "result", Map.of("skipped",
+                    messages.text("WORKFLOW_TYPE_OFF", Map.of("type", off), RequestLanguage.DEFAULT))));
+            else perform(wf, asItWas(record, job), job.chain(), steps);
         } catch (RuntimeException e) {
             log.error("Workflow {} failed on record {}", wf.getId(), job.recordId(), e);
             error = messages.describe(e);
         }
         finish(run, steps, error);
+    }
+
+    private String offType(Workflow wf, Record record) {
+        Object objectKey = record != null ? record.getObjectType().getKey() : wf.getTrigger().get("objectKey");
+        return objectKey == null || moduleService.isTypeEnabled(objectKey.toString()) ? null : objectKey.toString();
     }
 
     // null se è già partita, o se nel frattempo l'automazione è stata spenta

@@ -1,5 +1,8 @@
 package app.crm.services;
 
+import app.crm.i18n.Messages;
+import app.crm.i18n.RequestLanguage;
+import app.crm.modules.ModuleService;
 import app.crm.entities.FieldDef;
 import app.crm.entities.ObjectType;
 import app.crm.entities.Record;
@@ -50,6 +53,8 @@ public class WorkflowActionExecutor {
     private final NotificationService notificationService;
     private final NpsService npsService;
     private final OutboundGate outboundGate;
+    private final ModuleService moduleService;
+    private final Messages messages;
 
     @Value("${app.name}")
     private String appName;
@@ -64,6 +69,10 @@ public class WorkflowActionExecutor {
         Record record = given == null ? null : recordRepository.findById(given.getId()).orElse(null);
         if (given != null && record == null) {
             return Map.of("skipped", "record eliminato");
+        }
+        String off = writtenType(type, action, record);
+        if (off != null && !moduleService.isTypeEnabled(off)) {
+            return Map.of("skipped", messages.text("WORKFLOW_TYPE_OFF", Map.of("type", off), RequestLanguage.DEFAULT));
         }
         return switch (type) {
             case "update_record" -> updateRecord(action, record, given, execution);
@@ -80,6 +89,18 @@ public class WorkflowActionExecutor {
             // (graph-runner.ts), mai in questo switch lineare - questo case e' vestigiale, non un bug
             case "delay" -> Map.of("delayed", action.getOrDefault("ms", 0));
             default -> Map.of("unknown", type);
+        };
+    }
+
+    // il tipo del record che l'azione crea o modifica, null se non ne scrive
+    private static String writtenType(String type, Map<String, Object> action, Record record) {
+        return switch (type) {
+            case "update_record" -> record == null ? null : record.getObjectType().getKey();
+            case "create_record" -> String.valueOf(action.get("objectKey"));
+            case "create_task" -> "task";
+            case "create_reminder" -> "reminder";
+            case "create_calendar_event" -> "calendar_event";
+            default -> null;
         };
     }
 
