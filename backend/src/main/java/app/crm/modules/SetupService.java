@@ -1,5 +1,7 @@
 package app.crm.modules;
 
+import app.crm.config.ObjectSpec;
+import app.crm.config.ObjectTypeSeeder;
 import app.crm.dtos.ObjectTypeView;
 import app.crm.dtos.UpdateWorkspaceDto;
 import app.crm.entities.ObjectType;
@@ -49,6 +51,7 @@ public class SetupService {
     private final DocumentNumberService numbers;
     private final AuditService auditService;
     private final ObjectProvider<ModuleReady> ready;
+    private final ObjectTypeSeeder seeder;
     private final Messages messages;
     private final RequestLanguage language;
 
@@ -83,13 +86,16 @@ public class SetupService {
 
         List<SetupProposal.Rename> names = new ArrayList<>();
         Map<String, String> plurals = new HashMap<>();
+        Map<String, ObjectSpec> defaults = seeder.specs().stream().collect(Collectors.toMap(ObjectSpec::key, s -> s));
         for (ObjectType type : named(trade)) {
             Map<String, String> after = trade.names().get(type.getKey()).get(language.current());
             plurals.put(type.getKey(), after.get("many"));
-            names.add(new SetupProposal.Rename(type.getKey(),
-                    new SetupProposal.Names(ObjectTypeView.label(type, language.current()),
-                            ObjectTypeView.pluralLabel(type, language.current())),
-                    new SetupProposal.Names(after.get("one"), after.get("many"))));
+            SetupProposal.Names before = new SetupProposal.Names(ObjectTypeView.label(type, language.current()),
+                    ObjectTypeView.pluralLabel(type, language.current()));
+            ObjectSpec spec = defaults.get(type.getKey());
+            boolean custom = spec != null && (!before.one().equals(spec.label()) || !before.many().equals(spec.plural()));
+            names.add(new SetupProposal.Rename(type.getKey(), before,
+                    new SetupProposal.Names(after.get("one"), after.get("many")), custom));
         }
         Set<String> off = BuiltinModules.ALL.stream().map(BuiltinModule::key).filter(k -> !on.contains(k))
                 .collect(Collectors.toSet());
@@ -131,17 +137,16 @@ public class SetupService {
         Workspace workspace = workspaces.findForUpdate().orElseThrow(SetupService::noWorkspace);
         TradePreset trade = trade(answers);
         Set<String> on = modulesOn(answers, trade, workspace, switches.list());
+        List<ObjectType> toRename = Boolean.TRUE.equals(answers.names()) ? chosenTypes(answers, trade) : List.of();
         Map<String, Boolean> target = new HashMap<>();
         BuiltinModules.ALL.stream().filter(m -> !m.alwaysOn() && switches.isShown(m))
                 .forEach(m -> target.put(m.key(), on.contains(m.key())));
         ModuleChange change = switches.apply(actor, target, ip);
 
         List<TypeNames> before = new ArrayList<>();
-        if (Boolean.TRUE.equals(answers.names())) {
-            for (ObjectType type : named(trade)) {
-                before.add(new TypeNames(type.getKey(), type.getLabel(), type.getPluralLabel(), type.getLabels()));
-                rename(type, trade.names().get(type.getKey()));
-            }
+        for (ObjectType type : toRename) {
+            before.add(new TypeNames(type.getKey(), type.getLabel(), type.getPluralLabel(), type.getLabels()));
+            rename(type, trade.names().get(type.getKey()));
         }
         Undo next = new Undo(UUID.randomUUID().toString(), Instant.now().plus(ModuleSwitchService.UNDO_TIME),
                 change.undoToken(), workspace.getTrade(), workspace.getMenu(), before);
@@ -243,6 +248,21 @@ public class SetupService {
 
     private List<ObjectType> named(TradePreset trade) {
         return trade.names().keySet().stream().sorted().flatMap(key -> objectTypes.findByKey(key).stream()).toList();
+    }
+
+    // i tipi del mestiere che l'utente ha spuntato; senza elenco, tutti
+    private List<ObjectType> chosenTypes(SetupAnswers answers, TradePreset trade) {
+        List<ObjectType> types = named(trade);
+        if (answers.renameTypes() == null) return types;
+        Set<String> known = types.stream().map(ObjectType::getKey).collect(Collectors.toSet());
+        Set<String> wanted = new HashSet<>();
+        for (String key : answers.renameTypes()) {
+            if (key == null || !known.contains(key)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "SETUP_TYPE_UNKNOWN", Map.of("key", String.valueOf(key)));
+            }
+            wanted.add(key);
+        }
+        return types.stream().filter(t -> wanted.contains(t.getKey())).toList();
     }
 
     private static void rename(ObjectType type, Map<String, Map<String, String>> names) {
