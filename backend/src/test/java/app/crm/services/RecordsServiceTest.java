@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.modules.AllModulesOn;
 import app.crm.dtos.BulkAction;
 import app.crm.dtos.BulkRecordsRequest;
 import app.crm.dtos.UpsertRecordDto;
@@ -76,12 +77,12 @@ class RecordsServiceTest {
 
     @BeforeEach
     void setUp() {
-        RecordAccessService recordAccess = new RecordAccessService(recordRepository, rbacService, List.of());
+        RecordAccessService recordAccess = new RecordAccessService(recordRepository, rbacService, List.of(), AllModulesOn.service());
         RecordWriter writer = new RecordWriter(recordRepository, recordLinkRepository, new RecordValidator(), recordQueryService,
                 auditService, events, documentNumberService, documentLockGuard, recordAccess,
                 new StaticListableBeanFactory().getBeanProvider(RecordHook.class));
         service = new RecordsService(objectTypeRepository, recordRepository, recordLinkRepository, recordQueryService,
-                rbacService, relationTitleService, writer, recordAccess, objectTypeViews);
+                relationTitleService, writer, recordAccess, objectTypeViews);
         objectType = new ObjectType();
         objectType.setId(UUID.randomUUID());
         objectType.setKey("lead");

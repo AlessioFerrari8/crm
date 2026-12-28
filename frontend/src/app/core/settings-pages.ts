@@ -18,6 +18,8 @@ export interface SettingsPage {
   readOnly?: boolean;
   // in più, solo per chi ha uno di questi ruoli
   roles?: string[];
+  // si vede solo se questo modulo è acceso
+  module?: string;
   load(): Promise<Type<unknown>>;
 }
 
@@ -86,6 +88,7 @@ export const SETTINGS_PAGES: SettingsPage[] = [
     labelKey: 'settings.tab.mailboxes',
     group: 'connections',
     resource: 'apikey',
+    module: 'channel_email',
     load: () => import('../pages/settings/tabs/mailboxes-tab').then((m) => m.MailboxesTab)
   },
   {
@@ -93,6 +96,7 @@ export const SETTINGS_PAGES: SettingsPage[] = [
     labelKey: 'settings.tab.apikeys',
     group: 'connections',
     resource: 'apikey',
+    module: 'agents',
     load: () => import('../pages/settings/tabs/apikeys-tab').then((m) => m.ApiKeysTab)
   },
   {
@@ -119,6 +123,13 @@ export const SETTINGS_PAGES: SettingsPage[] = [
   // lane: attivita
 
   // lane: moduli-avvio
+  {
+    path: 'modules',
+    labelKey: 'settings.tab.modules',
+    group: 'customise',
+    resource: 'module',
+    load: () => import('../features/modules/modules-page').then((m) => m.ModulesPage)
+  },
 
   // lane: documenti
 
@@ -170,6 +181,7 @@ export class SettingsPagesService {
 
   canOpen(page: SettingsPage): boolean {
     if (page.resource && !this.permissions.can(page.resource, page.readOnly ? 'read' : 'write')) return false;
+    if (page.module && !this.permissions.moduleOn(page.module)) return false;
     return !page.roles || (this.user()?.roles ?? []).some((r) => page.roles!.includes(r));
   }
 }

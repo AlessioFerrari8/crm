@@ -24,11 +24,11 @@ describe('settings pages', () => {
     });
   });
 
-  it('are the ten tabs of before, plus the preferences', () => {
+  it('are the ten tabs of before, plus the modules and the preferences', () => {
     expect(visible()).toEqual([
       ['company', 'company', 'audit'],
       ['people', 'users', 'roles'],
-      ['customise', 'objects', 'workflows', 'pdf'],
+      ['customise', 'objects', 'workflows', 'pdf', 'modules'],
       ['connections', 'mailboxes', 'apikeys', 'webhooks'],
       ['me', 'preferences']
     ]);

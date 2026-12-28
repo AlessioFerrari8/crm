@@ -27,7 +27,7 @@ import { UiSpinner } from '../../components/ui/spinner';
 import { FilterGroup } from '../../models/filter';
 import { pageTitle } from '../../core/brand';
 import { FieldCell, fieldCell, formatFieldValue } from '../../core/field-format';
-import { FieldDef } from '../../models/object-type';
+import { FieldDef, pointsToOff } from '../../models/object-type';
 import { PermissionService } from '../../core/permissions';
 import { RecordItem, SortSpec } from '../../models/record';
 import { RecordsService } from '../../services/records.service';
@@ -57,6 +57,7 @@ import { labelOf, pluralOf } from '../../core/label';
 import { ColumnCell, LIST_COLUMNS, loadColumns } from '../../core/list-columns';
 import { decodeFilter, encodeFilter } from '../../core/list-link';
 import { currentLocale, I18nService } from '../../services/i18n';
+import { ObjectTypeService } from '../../services/object-type.service';
 
 type RecordView = 'table' | 'board' | 'calendar';
 
@@ -174,6 +175,10 @@ export class RecordList {
         this.drawerOpen.set(true);
         this.writeQuery({ new: null });
       }
+      if (q.get('import') === '1') {
+        this.importOpen.set(true);
+        this.writeQuery({ import: null });
+      }
     });
     // il filtro in uso sta nell'indirizzo, così si può ricaricare e mandare il link
     effect(() => {
@@ -267,7 +272,8 @@ export class RecordList {
   protected readonly object = computed(() => this.result()?.object ?? null);
   protected readonly records = computed(() => this.result()?.items ?? []);
   protected readonly total = computed(() => this.result()?.total ?? 0);
-  protected readonly formFields = computed<FieldDef[]>(() => this.object()?.fields ?? []);
+  private readonly types = inject(ObjectTypeService).objects;
+  protected readonly formFields = computed<FieldDef[]>(() => (this.object()?.fields ?? []).filter((f) => !pointsToOff(f, this.types())));
 
   // recupera i tag dei record visibili, con un'unica richiesta
   protected readonly tagsByRecord = toSignal(
@@ -301,10 +307,9 @@ export class RecordList {
 
   // colonne: i field con showInList, fallback ai primi 6 (stesso criterio dell'originale)
   protected readonly columns = computed<FieldDef[]>(() => {
-    const obj = this.object();
-    if (!obj) return [];
-    const shown = obj.fields.filter((f) => f.showInList && !f.hidden);
-    return (shown.length > 0 ? shown : obj.fields.filter((f) => !f.hidden).slice(0, 6)).sort(
+    const fields = this.formFields();
+    const shown = fields.filter((f) => f.showInList && !f.hidden);
+    return (shown.length > 0 ? shown : fields.filter((f) => !f.hidden).slice(0, 6)).sort(
       (a, b) => a.sortOrder - b.sortOrder
     );
   });

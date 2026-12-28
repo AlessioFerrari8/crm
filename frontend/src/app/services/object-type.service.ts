@@ -52,6 +52,11 @@ export class ObjectTypeService {
       .pipe(tap((objects) => this._objects.set(objects)));
   }
 
+  // anche i tipi spenti, per le impostazioni. Il menu resta com'è
+  loadAll() {
+    return this.http.get<ObjectType[]>(`${API_BASE_URL}/api/objects`, { params: { all: true } });
+  }
+
   // metodo che prende un determinato object, in base alla chiave passata
   getByKey(key: string) {
     return this.http.get<ObjectType>(`${API_BASE_URL}/api/objects/${key}`);

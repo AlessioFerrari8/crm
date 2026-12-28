@@ -30,7 +30,7 @@ import java.util.function.Predicate;
 
 // Porting di records.service.ts: CRUD generico su Record, qualunque sia l'ObjectType. L'RBAC qui
 // NON passa da @RequirePerm (la risorsa è il {key} dinamico, non noto a tempo di annotazione) —
-// si chiama RbacService.resolve(...) direttamente, come authorize() nell'originale.
+// lo decide RecordAccessService, che guarda anche se il tipo è acceso.
 @Service
 @RequiredArgsConstructor
 public class RecordsService {
@@ -44,7 +44,6 @@ public class RecordsService {
     private final RecordRepository recordRepository;
     private final RecordLinkRepository recordLinkRepository;
     private final RecordQueryService recordQueryService;
-    private final RbacService rbacService;
     private final RelationTitleService relationTitleService;
     private final RecordWriter recordWriter;
     private final RecordAccessService recordAccess;
@@ -183,9 +182,9 @@ public class RecordsService {
         // i tipi con la stessa regola insieme: di solito sono due o tre gruppi
         Map<ScopeFilter, List<UUID>> types = new LinkedHashMap<>();
         for (ObjectType t : objectTypeRepository.findAll()) {
-            RbacService.Resolution res = rbacService.resolve(actor.roleIds(), t.getKey(), PermAction.READ);
-            if (!res.allowed()) continue;
-            types.computeIfAbsent(recordAccess.scopeFilter(actor, res.scope(), t.getKey()), f -> new ArrayList<>()).add(t.getId());
+            PermScope scope = recordAccess.readScope(actor, t.getKey()).orElse(null);
+            if (scope == null) continue;
+            types.computeIfAbsent(recordAccess.scopeFilter(actor, scope, t.getKey()), f -> new ArrayList<>()).add(t.getId());
         }
         return types.isEmpty() ? List.of() : recordQueryService.search(q.strip(), types);
     }

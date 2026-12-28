@@ -37,7 +37,7 @@ public class McpTools {
     private final RecordRepository recordRepository;
     private final RecordsService recordsService;
     private final ReportService reportService;
-    private final RbacService rbacService;
+    private final RecordAccessService recordAccess;
     private final ObjectMapper objectMapper;
     private final ApiKeyRepository apiKeyRepository;
     private final ObjectTypeViews objectTypeViews;
@@ -80,7 +80,7 @@ public class McpTools {
             throw new RbacDeniedException("Chiave in sola lettura per MCP: per scrivere ne serve una creata con la scrittura abilitata");
         }
         return switch (name) {
-            case "list_objects" -> objectTypeRepository.findAllByOrderBySortOrderAsc().stream()
+            case "list_objects" -> objectTypeRepository.findAllByOrderBySortOrderAscKeyAsc().stream()
                     .filter(t -> can(actor, t.getKey()))
                     .map(t -> Map.of("key", t.getKey(), "label", objectTypeViews.of(t, true).label()))
                     .toList();
@@ -102,7 +102,7 @@ public class McpTools {
     }
 
     private Object describe(Actor actor, String key) {
-        if (!can(actor, key)) throw new RbacDeniedException("Tipo non visibile con questa chiave");
+        recordAccess.authorize(actor, key, PermAction.READ);
         ObjectTypeView t = objectTypeViews.of(objectTypeRepository.findByKey(key)
                 .orElseThrow(() -> new NotFoundException("Tipo sconosciuto: " + key)), true);
         List<Map<String, Object>> fields = new ArrayList<>();
@@ -171,7 +171,7 @@ public class McpTools {
     }
 
     private boolean can(Actor actor, String key) {
-        return rbacService.resolve(actor.roleIds(), key, PermAction.READ).allowed();
+        return recordAccess.readScope(actor, key).isPresent();
     }
 
     private static String str(Map<String, Object> a, String k) {

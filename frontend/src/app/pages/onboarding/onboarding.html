@@ -1,78 +1,159 @@
-<div class="min-h-screen flex items-center justify-center bg-base-200 p-4">
-  <div class="w-full max-w-sm">
+<div class="flex min-h-screen justify-center bg-base-200 px-4 py-14">
+  <main class="w-full max-w-lg">
+    <p class="mb-3 flex items-center gap-2 text-sm font-semibold"><app-logo [size]="20" />{{ appName }}</p>
     <ui-card>
-      <h1 class="text-xl font-semibold mb-1">{{ i18n.t('onboarding.title') }}</h1>
-      <p class="text-sm text-base-content/60 mb-4">
-        {{ i18n.t('onboarding.step', { n: step(), stage: step() === 1 ? 'workspace' : i18n.t('onboarding.stepOwner') }) }}
-      </p>
+      <div class="flex items-baseline justify-between gap-3">
+        <h1 id="question" tabindex="-1" class="text-xl font-semibold outline-none!">{{ title() }}</h1>
+        <p id="progress" class="shrink-0 grow-0 text-sm tabular-nums text-base-content/70">{{ i18n.t('setup.progress', { n: step(), total: 5 }) }}</p>
+      </div>
 
-      <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-3">
-        @if (step() === 1) {
-          <div>
-            <ui-label [required]="true">{{ i18n.t('onboarding.workspaceName') }}</ui-label>
-            <input formControlName="workspaceName" class="input rounded-sm w-full" [placeholder]="i18n.t('onboarding.companyPh')" />
-            @if (form.controls.workspaceName.touched && form.controls.workspaceName.invalid) {
-              <p class="text-error text-xs mt-1">{{ i18n.t('onboarding.nameRequired') }}</p>
-            }
+      @if (step() > 1 && !status()) {
+        @if (statusFailed()) {
+          <div class="mt-2 flex flex-wrap items-center gap-3 text-sm" role="alert">
+            <span class="flex-1">{{ i18n.t('setup.loadFailed') }}</span>
+            <ui-button variant="ghost" [small]="true" (click)="loadStatus()">{{ i18n.t('modules.retry') }}</ui-button>
           </div>
-
-          <div>
-            <ui-label>{{ i18n.t('common.brandColor') }}</ui-label>
-            <input type="color" formControlName="color" class="input rounded-sm w-full h-10 p-1" />
-          </div>
-
-          <ui-button type="button" variant="primary" (click)="next()" class="block">{{ i18n.t('common.continue') }}</ui-button>
         } @else {
-          <div>
-            <ui-label [required]="true">{{ i18n.t('common.name') }}</ui-label>
-            <input formControlName="name" class="input rounded-sm w-full" [placeholder]="i18n.t('common.placeholderPerson')" />
-            @if (form.controls.name.touched && form.controls.name.invalid) {
-              <p class="text-error text-xs mt-1">{{ i18n.t('onboarding.nameRequired') }}</p>
-            }
-          </div>
-
-          <div>
-            <ui-label [required]="true">{{ i18n.t('common.email') }}</ui-label>
-            <input type="email" formControlName="email" class="input rounded-sm w-full" [placeholder]="i18n.t('common.placeholderEmail')" />
-            @if (form.controls.email.touched && form.controls.email.invalid) {
-              <p class="text-error text-xs mt-1">{{ i18n.t('login.emailInvalid') }}</p>
-            }
-          </div>
-
-          <div>
-            <ui-label [required]="true">{{ i18n.t('common.password') }}</ui-label>
-            <input type="password" formControlName="password" class="input rounded-sm w-full" />
-            <ui-password-rules [password]="pwValue()" />
-            @if (form.controls.password.touched && form.controls.password.invalid) {
-              <p class="text-error text-xs mt-1">{{ i18n.t('onboarding.min8') }}</p>
-            }
-          </div>
-
-          @if (tokenRequired()) {
-            <div>
-              <label class="block text-sm font-medium mb-1" for="setup-token">{{ i18n.t('onboarding.setupToken') }} <span class="text-error">*</span></label>
-              <input id="setup-token" formControlName="setupToken" class="input rounded-sm w-full" autocomplete="off" spellcheck="false" aria-describedby="setup-token-help" />
-              <p id="setup-token-help" class="text-xs text-base-content/70 mt-1">{{ i18n.t('onboarding.setupTokenHelp') }}</p>
-              @if (form.controls.setupToken.touched && form.controls.setupToken.invalid) {
-                <p class="text-error text-xs mt-1">{{ i18n.t('onboarding.setupTokenMissing') }}</p>
-              }
-            </div>
-          }
-
-          @if (error()) {
-            <div class="alert alert-error rounded-sm py-2 text-sm">{{ error() }}</div>
-          }
-
-          <div class="flex gap-2">
-            <ui-button type="button" variant="ghost" (click)="back()">{{ i18n.t('common.back') }}</ui-button>
-            <ui-button type="submit" variant="primary" [loading]="submitting()">{{ i18n.t('onboarding.submit') }}</ui-button>
-          </div>
+          <div class="flex justify-center py-8"><ui-spinner /></div>
         }
-      </form>
+      } @else {
+        <form novalidate class="mt-2 space-y-4" aria-labelledby="question" aria-describedby="progress" (submit)="next($event)">
+          @switch (step()) {
+            @case (1) {
+              @if (auth.user(); as user) {
+                <p class="text-sm">{{ i18n.t('setup.accountReady', { name: user.name, email: user.email }) }}</p>
+              } @else {
+                <div>
+                  <label for="setup-name" class="mb-1 block text-sm font-medium">{{ i18n.t('setup.yourName') }}</label>
+                  <input id="setup-name" class="input h-11 w-full rounded-sm" autocomplete="name" maxlength="100" [value]="draft().name" (input)="patch({ name: $any($event.target).value })"
+                         [attr.aria-invalid]="!!shown()['name']" aria-describedby="setup-name-error" />
+                  <p id="setup-name-error" class="mt-1 text-xs text-error empty:hidden">{{ shown()['name'] ? i18n.t(shown()['name']!) : '' }}</p>
+                </div>
+                <div>
+                  <label for="setup-email" class="mb-1 block text-sm font-medium">{{ i18n.t('common.email') }}</label>
+                  <input id="setup-email" type="email" class="input h-11 w-full rounded-sm" autocomplete="username" maxlength="254" [value]="draft().email"
+                         (input)="patch({ email: $any($event.target).value })" [attr.aria-invalid]="!!shown()['email']" aria-describedby="setup-email-error" />
+                  <p id="setup-email-error" class="mt-1 text-xs text-error empty:hidden">{{ shown()['email'] ? i18n.t(shown()['email']!) : '' }}</p>
+                </div>
+                <div>
+                  <label for="setup-password" class="mb-1 block text-sm font-medium">{{ i18n.t('common.password') }}</label>
+                  <input id="setup-password" type="password" class="input h-11 w-full rounded-sm" autocomplete="new-password" maxlength="128" [value]="password()"
+                         (input)="password.set($any($event.target).value)" [attr.aria-invalid]="!!shown()['password']" aria-describedby="setup-password-rules setup-password-error" />
+                  <ui-password-rules id="setup-password-rules" [password]="password()" />
+                  <p id="setup-password-error" class="mt-1 text-xs text-error empty:hidden">{{ shown()['password'] ? i18n.t(shown()['password']!) : '' }}</p>
+                </div>
+                @if (tokenRequired()) {
+                  <div>
+                    <label for="setup-token" class="mb-1 block text-sm font-medium">{{ i18n.t('setup.token') }}</label>
+                    <input id="setup-token" class="input h-11 w-full rounded-sm" autocomplete="off" spellcheck="false" maxlength="200" [value]="token()"
+                           (input)="token.set($any($event.target).value)" [attr.aria-invalid]="!!shown()['token']" aria-describedby="setup-token-help setup-token-error" />
+                    <p id="setup-token-help" class="mt-1 text-xs text-base-content/70">{{ i18n.t('setup.tokenHelp') }}</p>
+                    <p id="setup-token-error" class="mt-1 text-xs text-error empty:hidden">{{ shown()['token'] ? i18n.t(shown()['token']!) : '' }}</p>
+                  </div>
+                }
+              }
+            }
+            @case (2) {
+              <div>
+                <label for="setup-company" class="mb-1 block text-sm font-medium">{{ i18n.t('setup.companyName') }}</label>
+                <input id="setup-company" class="input h-11 w-full rounded-sm" autocomplete="organization" maxlength="100" [value]="company().name"
+                       (input)="patchCompany({ name: $any($event.target).value })" [attr.aria-invalid]="!!shown()['company']" aria-describedby="setup-company-error" />
+                <p id="setup-company-error" class="mt-1 text-xs text-error empty:hidden">{{ shown()['company'] ? i18n.t(shown()['company']!) : '' }}</p>
+              </div>
+              <div>
+                <label for="setup-vat" class="mb-1 block text-sm font-medium">{{ i18n.t('setup.vat') }} <span class="font-normal text-base-content/70">{{ i18n.t('setup.optional') }}</span></label>
+                <input id="setup-vat" class="input h-11 w-full rounded-sm" autocomplete="off" maxlength="20" [value]="company().vatNumber"
+                       (input)="patchCompany({ vatNumber: $any($event.target).value })" [attr.aria-invalid]="!!shown()['vat']" aria-describedby="setup-vat-error" />
+                <p id="setup-vat-error" class="mt-1 text-xs text-error empty:hidden">{{ shown()['vat'] ? i18n.t(shown()['vat']!) : '' }}</p>
+              </div>
+              <div>
+                <label for="setup-city" class="mb-1 block text-sm font-medium">{{ i18n.t('setup.city') }} <span class="font-normal text-base-content/70">{{ i18n.t('setup.optional') }}</span></label>
+                <input id="setup-city" class="input h-11 w-full rounded-sm" autocomplete="address-level2" maxlength="60" [value]="company().city"
+                       (input)="patchCompany({ city: $any($event.target).value })" />
+              </div>
+              <div>
+                <label for="setup-regime" class="mb-1 block text-sm font-medium">{{ i18n.t('setup.regime') }}</label>
+                <select id="setup-regime" class="select h-11 w-full rounded-sm" (change)="patchCompany({ regime: $any($event.target).value })">
+                  <option value="RF01" [selected]="company().regime === 'RF01'">{{ i18n.t('setup.regime.ordinary') }}</option>
+                  <option value="RF19" [selected]="company().regime === 'RF19'">{{ i18n.t('setup.regime.flat') }}</option>
+                  <option value="unknown" [selected]="company().regime === 'unknown'">{{ i18n.t('setup.regime.unknown') }}</option>
+                </select>
+              </div>
+            }
+            @case (3) {
+              <div [attr.data-invalid]="shown()['trade'] ? '' : null">
+                <app-choice-list name="trade" [legend]="title()" [hideLegend]="true" [choices]="trades()" [value]="draft().trade" (valueChange)="patch({ trade: $event })" />
+              </div>
+              <p class="text-sm text-error empty:hidden" role="alert">{{ shown()['trade'] ? i18n.t(shown()['trade']!) : '' }}</p>
+            }
+            @case (4) {
+              <app-work-questions [invoicing]="draft().invoicing" (invoicingChange)="patch({ invoicing: $event })" [stock]="draft().stock" (stockChange)="patch({ stock: $event })"
+                                  [withoutInvoices]="proposal()?.withoutInvoices ?? false">
+                @if (asksLastInvoice()) {
+                  <div class="mt-3">
+                    <label for="setup-last" class="mb-1 block text-sm font-medium">{{ i18n.t('setup.lastInvoice') }}</label>
+                    <input id="setup-last" inputmode="numeric" class="input h-11 w-40 rounded-sm tabular-nums" autocomplete="off" maxlength="6" [value]="draft().lastInvoice"
+                           (input)="patch({ lastInvoice: $any($event.target).value })" [attr.aria-invalid]="!!shown()['lastInvoice']" aria-describedby="setup-last-help setup-last-error" />
+                    <p id="setup-last-error" class="mt-1 text-xs text-error empty:hidden">{{ shown()['lastInvoice'] ? i18n.t(shown()['lastInvoice']!) : '' }}</p>
+                    <p id="setup-last-help" class="mt-1 text-sm text-base-content/70">
+                      {{ i18n.t('setup.lastInvoiceHelp') }}
+                      @if (nextInvoice(); as text) {
+                        <span class="block font-medium text-base-content tabular-nums">{{ text }}</span>
+                      }
+                    </p>
+                  </div>
+                }
+                @if (draft().invoicing === 'yes' && on().has('invoices')) {
+                  <p class="mt-2 text-sm text-base-content/70">{{ i18n.t('setup.invoiceFile') }}</p>
+                }
+              </app-work-questions>
+              <section aria-labelledby="setup-modules">
+                <h2 id="setup-modules" class="text-sm font-medium">{{ i18n.t('setup.modules') }}</h2>
+                <p class="mb-1.5 text-sm text-base-content/70">{{ i18n.t('setup.modulesHelp') }}</p>
+                @if (proposal(); as p) {
+                  <app-module-ticks [modules]="p.modules" [on]="on()" (toggle)="toggleModule($event)" />
+                } @else if (!proposalFailed()) {
+                  <div class="flex justify-center py-6"><ui-spinner /></div>
+                }
+                @if (proposalFailed()) {
+                  <div class="flex flex-wrap items-center gap-3 text-sm" role="alert">
+                    <span class="flex-1">{{ i18n.t('setup.modulesFailed') }}</span>
+                    <ui-button variant="ghost" [small]="true" (click)="retryProposal()">{{ i18n.t('modules.retry') }}</ui-button>
+                  </div>
+                }
+              </section>
+            }
+            @case (5) {
+              <div [attr.data-invalid]="shown()['start'] ? '' : null">
+                <app-choice-list name="start" [legend]="title()" [hideLegend]="true" [choices]="starts()" [value]="draft().start" (valueChange)="patch({ start: $any($event) })" />
+              </div>
+              <p class="text-sm text-error empty:hidden" role="alert">{{ shown()['start'] ? i18n.t(shown()['start']!) : '' }}</p>
+            }
+          }
 
-      <p class="text-xs text-base-content/60 mt-4">
-        {{ i18n.t('onboarding.haveAccount') }} <a routerLink="/login" class="link link-primary">{{ i18n.t('login.submit') }}</a>
-      </p>
+          @if (error(); as text) {
+            <div class="alert alert-error rounded-sm py-2 text-sm" role="alert">{{ text }}</div>
+          }
+
+          <div class="flex justify-between gap-2">
+            @if (step() > 1) {
+              <ui-button variant="ghost" [disabled]="busy()" (click)="back()">{{ i18n.t('common.back') }}</ui-button>
+            }
+            <ui-button type="submit" class="ml-auto" [loading]="busy() || updating()">{{ i18n.t(step() === 5 ? 'setup.finish' : 'common.continue') }}</ui-button>
+          </div>
+        </form>
+      }
     </ui-card>
-  </div>
+
+    @if (auth.user()) {
+      <p class="mt-3 flex flex-wrap items-center gap-x-1.5 text-sm text-base-content/70">
+        <button type="button" class="link min-h-11 text-base-content" (click)="later()">{{ i18n.t('setup.later.action') }}</button>
+        {{ i18n.t('setup.later.about') }}
+      </p>
+    } @else {
+      <p class="mt-3 text-sm text-base-content/70">
+        {{ i18n.t('setup.haveAccount') }} <a routerLink="/login" class="link inline-flex min-h-11 items-center text-base-content">{{ i18n.t('login.submit') }}</a>
+      </p>
+    }
+  </main>
 </div>

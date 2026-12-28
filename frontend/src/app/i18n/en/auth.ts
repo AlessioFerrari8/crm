@@ -19,19 +19,6 @@ export const authEn = {
   'login.noAccount': 'Don\'t have an account?',
   'login.createAccount': 'Create account',
 
-  'onboarding.title': 'Welcome to CRM',
-  'onboarding.step': 'Step {n} of 2 - {stage}',
-  'onboarding.stepWorkspace': 'workspace',
-  'onboarding.stepOwner': 'owner account',
-  'onboarding.workspaceName': 'Workspace name',
-  'onboarding.nameRequired': 'Name required',
-  'onboarding.min8': 'At least 8 characters',
-  'onboarding.submit': 'Create workspace',
-  'onboarding.haveAccount': 'Already have an account?',
-  'onboarding.pwWeak': 'The password does not meet all the listed requirements',
-  'onboarding.failed': 'Setup failed',
-  'onboarding.companyPh': 'Acme Inc.',
-
   'invite.title': 'Accept the invitation',
   'invite.missingToken': 'Invalid link: the invitation token is missing. Ask your administrator for a new one.',
   'invite.done': 'Account created. You can now sign in with your email and the password you chose.',
@@ -83,8 +70,4 @@ export const authEn = {
   'auth.recoveryCode': 'Recovery code',
   'auth.authCode': 'Authenticator app code',
   'auth.tooMany': 'Too many requests: try again shortly.',
-
-  'onboarding.setupToken': 'Setup code',
-  'onboarding.setupTokenHelp': 'Whoever installed the server will find it in the APP_SETUP_TOKEN variable.',
-  'onboarding.setupTokenMissing': 'Enter the setup code',
 };

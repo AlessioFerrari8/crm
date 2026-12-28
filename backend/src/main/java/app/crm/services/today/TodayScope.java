@@ -1,6 +1,6 @@
 package app.crm.services.today;
 
-import app.crm.entities.ObjectType;
+import app.crm.modules.ModuleService;
 import app.crm.repositories.ObjectTypeRepository;
 import app.crm.security.Actor;
 import app.crm.security.PermAction;
@@ -21,6 +21,7 @@ public class TodayScope {
     private final ObjectTypeRepository objectTypeRepository;
     private final RbacService rbacService;
     private final RecordAccessService recordAccess;
+    private final ModuleService moduleService;
 
     public record Scoped(UUID typeId, String key, ScopeFilter filter) {
 
@@ -46,11 +47,10 @@ public class TodayScope {
 
     private Optional<Scoped> scoped(Actor actor, String key, PermAction action) {
         RbacService.Resolution resolution = rbacService.resolve(actor.roleIds(), key, action);
-        if (!resolution.allowed()) {
+        if (!resolution.allowed() || !moduleService.isTypeEnabled(key)) {
             return Optional.empty();
         }
         return objectTypeRepository.findByKey(key)
-                .filter(ObjectType::isEnabled)
                 .map(type -> new Scoped(type.getId(), key, recordAccess.scopeFilter(actor, resolution.scope(), key)));
     }
 }

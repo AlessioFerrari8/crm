@@ -2,6 +2,7 @@ package app.crm.services;
 
 import app.crm.config.StartupGate;
 import app.crm.entities.MailboxConfig;
+import app.crm.modules.ModuleService;
 import app.crm.repositories.MailboxConfigRepository;
 import jakarta.mail.Folder;
 import jakarta.mail.FolderClosedException;
@@ -34,6 +35,7 @@ public class MailScannerService {
     private final StartupGate startupGate;
     private final OutboundGate outboundGate;
     private final TaskExecutor mailTaskExecutor;
+    private final ModuleService moduleService;
 
     // le caselle in coda o in lettura: con un server lento i giri si accumulerebbero uno dietro l'altro
     private final Set<UUID> queued = ConcurrentHashMap.newKeySet();
@@ -46,7 +48,7 @@ public class MailScannerService {
     // @EnableScheduling è già attivo (lo usa WorkflowScheduler)
     @Scheduled(fixedDelayString = "${app.mailscanner.delay-ms:120000}")
     public void scanAll() {
-        if (!startupGate.isReady() || !outboundGate.open()) return;
+        if (!startupGate.isReady() || !outboundGate.open() || !moduleService.isEnabled("channel_email")) return;
         for (MailboxConfig listed : mailboxConfigRepository.findByActiveTrue()) {
             UUID id = listed.getId();
             if (!queued.add(id)) continue;

@@ -2,6 +2,7 @@ package app.crm.services;
 
 import app.crm.config.StartupGate;
 import app.crm.entities.MailboxConfig;
+import app.crm.modules.ModuleService;
 import app.crm.repositories.MailboxConfigRepository;
 import jakarta.mail.Folder;
 import jakarta.mail.FolderClosedException;
@@ -33,6 +34,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
@@ -49,6 +51,7 @@ class MailScannerServiceTest {
 
     private final List<Long> imported = new ArrayList<>();
     @Mock private StartupGate startupGate;
+    @Mock private ModuleService modules;
     private MailScannerService service;
     private boolean gateOpen = true;
     // il thread della posta: i lavori partono quando lo dice il test
@@ -56,8 +59,9 @@ class MailScannerServiceTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        service = new MailScannerService(repository, importer, connector, startupGate, () -> gateOpen, waiting::add);
+        service = new MailScannerService(repository, importer, connector, startupGate, () -> gateOpen, waiting::add, modules);
         lenient().when(startupGate.isReady()).thenReturn(true);
+        lenient().when(modules.isEnabled("channel_email")).thenReturn(true);
         Folder folder = mock(Folder.class, withSettings().extraInterfaces(UIDFolder.class).strictness(org.mockito.quality.Strictness.LENIENT));
         UIDFolder uids = (UIDFolder) folder;
         Store store = mock(Store.class);
@@ -256,5 +260,14 @@ class MailScannerServiceTest {
         gateOpen = false;
         service.scanAll();
         assertThat(waiting).isEmpty();
+    }
+
+    @Test
+    void withTheEmailModuleOffNoMailboxIsRead() {
+        when(modules.isEnabled("channel_email")).thenReturn(false);
+
+        service.scanAll();
+
+        verifyNoInteractions(repository, connector);
     }
 }

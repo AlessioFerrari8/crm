@@ -5,14 +5,21 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
 @Table(name = "workspace")
+// menu, configurazione e dati fiscali si salvano da pagine diverse: ognuna scrive solo le sue colonne
+@DynamicUpdate
 @Getter
 @Setter
 @NoArgsConstructor
@@ -38,6 +45,28 @@ public class Workspace {
 
     @Column(nullable = false)
     private boolean onboarded = false;
+
+    // quando è finita la configurazione guidata. Null = ancora da fare
+    private Instant setupDoneAt;
+
+    // nata con la configurazione guidata. Quelle di prima hanno false, e il loro menu cambia solo se lo chiedono
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean newInstallation = false;
+
+    // il mestiere scelto, una chiave di TradePresets
+    @Column(length = 32)
+    private String trade;
+
+    // le voci in primo piano, in ordine: chiavi di tipi e di pagine. Il resto di quello che è acceso sta sotto "Altro"
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private List<String> menu;
+
+    // i "Primi passi" nascosti per sempre
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private List<String> hiddenSteps;
 
     @Override
     public boolean equals(Object o) {

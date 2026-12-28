@@ -36,14 +36,13 @@ public class ChartService {
     private final ObjectTypeRepository objectTypeRepository;
     private final RecordRepository recordRepository;
     private final PageRepository pageRepository;
-    private final RbacService rbacService;
     private final RecordAccessService recordAccess;
 
     // un grafico su un modulo che chi guarda non può leggere non si elenca: aprirlo risponderebbe solo 403
     public List<Chart> list(Actor actor) {
         return chartRepository.findAllByOrderByLabelAsc().stream()
                 .filter(chart -> chart.getQuery() == null || chart.getQuery().get("objectKey") == null
-                        || rbacService.resolve(actor.roleIds(), String.valueOf(chart.getQuery().get("objectKey")), PermAction.READ).allowed())
+                        || recordAccess.readScope(actor, String.valueOf(chart.getQuery().get("objectKey"))).isPresent())
                 .toList();
     }
 

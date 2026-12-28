@@ -1,5 +1,6 @@
 package app.crm.controllers;
 
+import app.crm.modules.RequireModule;
 
 import app.crm.dtos.NpsStats;
 import app.crm.entities.NpsSurvey;
@@ -23,6 +24,7 @@ import java.util.UUID;
 
 // resouce "campaign": l'invito NPS è una comunicazione verso i contatti, stesso livello
 @RestController
+@RequireModule("marketing")
 @RequiredArgsConstructor
 @Validated
 public class NpsController {

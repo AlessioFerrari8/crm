@@ -19,6 +19,9 @@ import { todayRoutes } from './features/today/today.routes';
 // lane: attivita
 
 // lane: moduli-avvio
+import { moduleOffRoutes } from './features/modules/modules.routes';
+
+import { onboardingGuard } from './pages/onboarding/onboarding.guard';
 
 // lane: documenti
 
@@ -68,6 +71,7 @@ export const routes: Routes = [
   {
     path: 'onboarding',
     title: 'route.onboarding',
+    canActivate: [onboardingGuard],
     loadComponent: () => import('./pages/onboarding/onboarding').then((m) => m.Onboarding)
   },
   {
@@ -116,6 +120,9 @@ export const routes: Routes = [
     path: '',
     canActivate: [authGuard],
     children: [
+      // davanti a tutte: prendono il posto di una pagina solo se il suo modulo è spento
+      ...moduleOffRoutes,
+
       ...reportsRoutes,
       ...settingsRoutes,
       ...calendarRoutes,

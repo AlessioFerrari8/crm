@@ -2,14 +2,18 @@ package app.crm.services.today;
 
 import app.crm.entities.Role;
 import app.crm.entities.User;
+import app.crm.entities.Workspace;
 import app.crm.exceptions.NotFoundException;
+import app.crm.exceptions.RbacDeniedException;
 import app.crm.repositories.RoleRepository;
 import app.crm.repositories.UserRepository;
+import app.crm.repositories.WorkspaceRepository;
 import app.crm.security.Actor;
 import app.crm.security.ActorType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -17,6 +21,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Service
@@ -32,6 +38,7 @@ public class TodayService {
     private final TodayScope scope;
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
+    private final WorkspaceRepository workspaceRepository;
 
     @Value("${app.timezone:Europe/Rome}")
     private String timezone;
@@ -79,16 +86,40 @@ public class TodayService {
 
     // null quando non c'è niente da mostrare: non è un amministratore o ha finito
     private List<TodayResponse.Step> firstSteps(Actor actor) {
-        boolean setsUp = actor.type() == ActorType.USER && roleRepository.findAllById(actor.roleIds()).stream()
-                .map(Role::getKey)
-                .anyMatch(SETUP_ROLES::contains);
-        if (!setsUp) {
+        Set<String> roles = setupRoles(actor);
+        if (roles.isEmpty()) {
             return null;
         }
+        List<String> hidden = workspaceRepository.findTopByOrderByCreatedAtAsc().map(Workspace::getHiddenSteps)
+                .orElse(List.of());
         List<TodayResponse.Step> list = steps.stream()
+                .filter(step -> !step.ownerOnly() || roles.contains("owner"))
+                .filter(step -> !hidden.contains(step.key()))
+                .filter(FirstStep::needed)
                 .sorted(Comparator.comparingInt(FirstStep::order))
                 .map(step -> new TodayResponse.Step(step.key(), step.done(), step.route()))
                 .toList();
         return list.stream().allMatch(TodayResponse.Step::done) ? null : list;
+    }
+
+    @Transactional
+    public void hideStep(Actor actor, String key) {
+        if (setupRoles(actor).isEmpty()) {
+            throw new RbacDeniedException();
+        }
+        Workspace workspace = workspaceRepository.findForUpdate()
+                .filter(w -> steps.stream().anyMatch(step -> step.key().equals(key)))
+                .orElseThrow(() -> new NotFoundException("Passo non trovato"));
+        Set<String> hidden = new TreeSet<>(Optional.ofNullable(workspace.getHiddenSteps()).orElse(List.of()));
+        hidden.add(key);
+        workspace.setHiddenSteps(List.copyOf(hidden));
+    }
+
+    private Set<String> setupRoles(Actor actor) {
+        if (actor.type() != ActorType.USER) {
+            return Set.of();
+        }
+        return roleRepository.findAllById(actor.roleIds()).stream().map(Role::getKey)
+                .filter(SETUP_ROLES::contains).collect(Collectors.toSet());
     }
 }

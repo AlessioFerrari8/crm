@@ -1,7 +1,9 @@
 package app.crm.services;
 
+import app.crm.modules.AllModulesOn;
 import app.crm.dtos.CreateLinkDto;
 import app.crm.entities.ObjectType;
+import app.crm.entities.PermScope;
 import app.crm.entities.Record;
 import app.crm.entities.RecordLink;
 import app.crm.exceptions.ApiException;
@@ -42,7 +44,7 @@ class RelationsServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new RelationsService(recordLinkRepository, new RecordAccessService(recordRepository, rbacService, List.of()));
+        service = new RelationsService(recordLinkRepository, new RecordAccessService(recordRepository, rbacService, List.of(), AllModulesOn.service()));
         actor = new Actor(UUID.randomUUID(), ActorType.USER, "u@test.com", List.of(UUID.randomUUID()));
     }
 
@@ -116,7 +118,7 @@ class RelationsServiceTest {
         RecordLink in = new RecordLink();
         in.setSource(record("company"));
         when(recordRepository.findByIdAndIsDeletedFalse(recordId)).thenReturn(Optional.of(contact));
-        when(rbacService.resolve(any(), any(), any())).thenReturn(new RbacService.Resolution(true, null));
+        when(rbacService.resolve(any(), any(), any())).thenReturn(new RbacService.Resolution(true, PermScope.ALL));
         // finder filtrati: i link verso/da record cestinati non compaiono qui (restano a DB)
         when(recordLinkRepository.findBySource_IdAndTarget_IsDeletedFalse(recordId)).thenReturn(List.of(out));
         when(recordLinkRepository.findByTarget_IdAndSource_IsDeletedFalse(recordId)).thenReturn(List.of(in));

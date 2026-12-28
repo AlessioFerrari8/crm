@@ -1,0 +1,75 @@
+<div class="max-w-2xl">
+  <div class="mb-3 flex items-baseline justify-between gap-3">
+    <h2 id="simplify-title" tabindex="-1" class="text-lg font-semibold outline-none!">{{ title() }}</h2>
+    <p id="simplify-progress" class="shrink-0 text-sm tabular-nums text-base-content/70">{{ i18n.t('setup.progress', { n: step(), total: 3 }) }}</p>
+  </div>
+
+  @if (failed()) {
+    <div class="flex flex-wrap items-center gap-3 rounded-sm border border-base-300 p-3 text-sm" role="alert">
+      <span class="flex-1">{{ i18n.t('setup.loadFailed') }}</span>
+      <ui-button variant="ghost" [small]="true" (click)="cancel.emit()">{{ i18n.t('common.cancel') }}</ui-button>
+      <ui-button variant="ghost" [small]="true" (click)="retry()">{{ i18n.t('modules.retry') }}</ui-button>
+    </div>
+  } @else if (!trades()) {
+    <div class="flex justify-center py-8"><ui-spinner /></div>
+  } @else {
+    <form class="space-y-4" aria-labelledby="simplify-title" aria-describedby="simplify-progress" (submit)="next($event)">
+      @switch (step()) {
+        @case (1) {
+          <p class="text-sm text-base-content/70">{{ i18n.t('simplify.intro') }}</p>
+          <app-choice-list name="trade" [legend]="title()" [hideLegend]="true" [choices]="choices()" [(value)]="trade" />
+          <p class="text-sm text-error empty:hidden" role="alert">{{ missing() && !trade() ? i18n.t('setup.tradeMissing') : '' }}</p>
+        }
+        @case (2) {
+          <app-work-questions [(invoicing)]="invoicing" [(stock)]="stock" />
+        }
+        @case (3) {
+          @let p = proposal()!;
+          <p class="text-sm text-base-content/70">{{ i18n.t('simplify.reviewHelp') }}</p>
+          @if (p.withoutInvoices && invoicing() !== 'no') {
+            <p class="rounded-sm border border-base-300 bg-base-200/60 px-3 py-2 text-sm">{{ i18n.t('setup.withoutInvoices') }}</p>
+          }
+          <app-module-ticks [modules]="p.modules" [on]="on()" [compare]="true" (toggle)="toggleModule($event)" />
+
+          @if (renames().length > 0) {
+            <section aria-labelledby="simplify-names">
+              <h3 id="simplify-names" class="mb-1.5 text-sm font-semibold">{{ i18n.t('simplify.names') }}</h3>
+              <table class="w-full rounded-sm border border-base-300 bg-base-100 text-sm">
+                <thead class="text-left text-base-content/70">
+                  <tr class="border-b border-base-300">
+                    <th scope="col" class="px-3 py-1.5 font-medium">{{ i18n.t('simplify.before') }}</th>
+                    <th scope="col" class="px-3 py-1.5 font-medium">{{ i18n.t('simplify.after') }}</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-base-300">
+                  @for (n of renames(); track n.type) {
+                    <tr>
+                      <td class="w-1/2 px-3 py-2">{{ n.before.many }}</td>
+                      <td class="px-3 py-2 font-medium">{{ names() ? n.after.many : n.before.many }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+              <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+                <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" [checked]="names()" (change)="names.set($any($event.target).checked)" />
+                {{ i18n.t('simplify.useNames') }}
+              </label>
+            </section>
+          }
+        }
+      }
+
+      @if (error(); as text) {
+        <div class="alert alert-error rounded-sm py-2 text-sm" role="alert">{{ text }}</div>
+      }
+
+      <div class="flex flex-wrap gap-2">
+        <ui-button type="submit" [loading]="busy()">{{ i18n.t(step() === 3 ? 'common.confirm' : 'common.continue') }}</ui-button>
+        @if (step() > 1) {
+          <ui-button variant="ghost" [disabled]="busy()" (click)="back()">{{ i18n.t('common.back') }}</ui-button>
+        }
+        <ui-button variant="ghost" [disabled]="busy()" (click)="cancel.emit()">{{ i18n.t('common.cancel') }}</ui-button>
+      </div>
+    </form>
+  }
+</div>

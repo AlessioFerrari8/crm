@@ -14,7 +14,7 @@ import { FileText, LucideAngularModule, Plus, Search } from 'lucide-angular';
 
 import { UiDialog } from '../ui/dialog';
 import { Shortcuts } from '../../core/shortcuts';
-import { NavService } from '../../core/nav';
+import { NavService, typeUsed } from '../../core/nav';
 import { Shell } from '../../core/shell';
 import { PermissionService } from '../../core/permissions';
 import { SearchResult } from '../../models/record';
@@ -107,7 +107,7 @@ export class CommandPalette {
       .filter((i) => !q || i.label.toLowerCase().includes(q));
 
     const actions = (this.objectTypeService.objects() ?? [])
-      .filter((o) => o.enabled && this.permissions.can(o.key, 'write'))
+      .filter((o) => o.enabled && this.permissions.can(o.key, 'write') && typeUsed(o.key, this.permissions))
       .map((o) => ({
         section: this.i18n.t('palette.section.actions'),
         label: this.i18n.t('palette.action.new', { label: labelOf(o) }),

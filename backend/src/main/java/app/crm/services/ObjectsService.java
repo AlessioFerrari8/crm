@@ -1,5 +1,8 @@
 package app.crm.services;
 
+import app.crm.security.PermAction;
+import app.crm.security.Actor;
+import app.crm.modules.ModuleService;
 import app.crm.config.PermissionResourceProvider;
 import app.crm.dtos.CreateObjectTypeDto;
 import app.crm.dtos.FieldDefDto;
@@ -33,7 +36,7 @@ public class ObjectsService {
 
     // nomi di risorse di permesso e di indirizzi: un tipo con la stessa chiave ne prenderebbe i permessi
     private static final Set<String> RESERVED_KEYS = Set.of("page", "chart", "workflow", "user", "apikey", "time",
-            "campaign", "module", "activity", "inbox", "payment_due", "accounting", "agent_log", "import", "stock");
+            "campaign", "module", "numbering", "activity", "inbox", "payment_due", "accounting", "agent_log", "import", "stock");
 
     private final ObjectTypeRepository objectTypeRepository;
     private final FieldDefRepository fieldDefRepository;
@@ -42,9 +45,18 @@ public class ObjectsService {
     private final ObjectProvider<PermissionResourceProvider> permissionResources;
     private final RequestLanguage language;
     private final EntityManager entityManager;
+    private final ModuleService moduleService;
+    private final RecordAccessService recordAccess;
 
     public List<ObjectType> list() {
-        return objectTypeRepository.findAllByOrderBySortOrderAsc();
+        return objectTypeRepository.findAllByOrderBySortOrderAscKeyAsc();
+    }
+
+    // solo i tipi accesi. Tutti, anche gli spenti, li chiede chi li configura
+    public List<ObjectType> list(Actor actor, boolean all) {
+        if (!all) return list().stream().filter(t -> moduleService.isTypeEnabled(t.getKey())).toList();
+        recordAccess.authorize(actor, "page", PermAction.WRITE);
+        return list();
     }
 
     public ObjectType get(String key) {
@@ -96,6 +108,7 @@ public class ObjectsService {
         if (dto.getSortOrder() != null) obj.setSortOrder(dto.getSortOrder());
         if (dto.getPublicForm() != null) obj.setPublicForm(dto.getPublicForm());
         objectTypeRepository.save(obj);
+        moduleService.refresh();
         return objectTypeOrThrow(key);
     }
 
@@ -125,6 +138,7 @@ public class ObjectsService {
         entityManager.clear();
         obj = objectTypeOrThrow(key);
         objectTypeRepository.delete(obj);
+        moduleService.refresh();
     }
 
     @Transactional

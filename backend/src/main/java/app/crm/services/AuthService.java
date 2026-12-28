@@ -1,5 +1,7 @@
 package app.crm.services;
 
+import app.crm.modules.MenuService;
+import app.crm.modules.ModuleService;
 import app.crm.dtos.*;
 import app.crm.entities.Role;
 import app.crm.entities.Session;
@@ -72,6 +74,7 @@ public class AuthService {
     private final AttemptGuard attemptGuard;
     private final RbacService rbacService;
     private final ModuleService moduleService;
+    private final MenuService menuService;
     private final UserPreferenceRepository userPreferenceRepository;
 
     // origin del frontend: finisce nel link della mail (stessa proprietà di UserService)
@@ -116,6 +119,7 @@ public class AuthService {
         Workspace workspace = new Workspace();
         workspace.setName(request.workspaceName());
         workspace.setOnboarded(true);
+        workspace.setNewInstallation(true);
         workspaceRepository.save(workspace);
 
         User user = new User();
@@ -410,7 +414,7 @@ public class AuthService {
                 roles.stream().map(Role::getKey).toList(), user.isMfaEnabled(),
                 rbacService.all(roles.stream().map(Role::getId).toList()),
                 userPreferenceRepository.findById(user.getId()).map(UserPreference::getLocale).orElse(null),
-                moduleService.disabledKeys());
+                moduleService.disabledKeys(), menuService.installation(), menuService.menu());
     }
 
     private boolean setupTokenRequired() {

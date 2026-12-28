@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.modules.ModuleService;
 import app.crm.entities.PermScope;
 import app.crm.entities.Record;
 import app.crm.exceptions.ApiException;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -26,22 +28,33 @@ public class RecordAccessService {
     private final RecordRepository recordRepository;
     private final RbacService rbacService;
     private final Map<String, List<String>> userFields;
+    private final ModuleService moduleService;
 
-    public RecordAccessService(RecordRepository recordRepository, RbacService rbacService, List<RecordAccessPolicy> policies) {
+    public RecordAccessService(RecordRepository recordRepository, RbacService rbacService, List<RecordAccessPolicy> policies,
+                               ModuleService moduleService) {
         this.recordRepository = recordRepository;
         this.rbacService = rbacService;
+        this.moduleService = moduleService;
         this.userFields = policies.stream().collect(Collectors.groupingBy(RecordAccessPolicy::objectKey,
                 Collectors.flatMapping(p -> p.userFields().stream(), Collectors.toList())));
     }
 
-    // permesso sul tipo. Lo scope che torna va applicato da chi fa una query: vedi scopeFilter
+    // permesso sul tipo, che dev'essere acceso. Lo scope che torna va applicato da chi fa una query: vedi scopeFilter
     public PermScope authorize(Actor actor, String objectKey, PermAction action) {
         RbacService.Resolution resolution = rbacService.resolve(actor.roleIds(), objectKey, action);
         if (!resolution.allowed()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "RECORD_PERMISSION_DENIED",
                     Map.of("resource", objectKey, "action", action.name()));
         }
+        moduleService.assertTypeEnabled(objectKey);
         return resolution.scope();
+    }
+
+    // per chi elenca più tipi: vuoto se il tipo è spento o l'attore non lo può leggere
+    public Optional<PermScope> readScope(Actor actor, String objectKey) {
+        RbacService.Resolution resolution = rbacService.resolve(actor.roleIds(), objectKey, PermAction.READ);
+        return resolution.allowed() && moduleService.isTypeEnabled(objectKey)
+                ? Optional.of(resolution.scope()) : Optional.empty();
     }
 
     // chi si può leggere e modificare: con scope OWN i propri record e quelli assegnati (vedi RecordAccessPolicy). Vale per
@@ -88,11 +101,11 @@ public class RecordAccessService {
 
     // per filtrare una lista: il permesso si risolve una volta per tipo, non una per record
     public Predicate<Record> readable(Actor actor) {
-        Map<String, RbacService.Resolution> byType = new HashMap<>();
+        Map<String, Optional<PermScope>> byType = new HashMap<>();
         return record -> {
-            RbacService.Resolution resolution = byType.computeIfAbsent(record.getObjectType().getKey(),
-                    key -> rbacService.resolve(actor.roleIds(), key, PermAction.READ));
-            return resolution.allowed() && scopeFilter(actor, resolution.scope(), record.getObjectType().getKey()).matches(record);
+            String key = record.getObjectType().getKey();
+            Optional<PermScope> scope = byType.computeIfAbsent(key, k -> readScope(actor, k));
+            return scope.isPresent() && scopeFilter(actor, scope.get(), key).matches(record);
         };
     }
 

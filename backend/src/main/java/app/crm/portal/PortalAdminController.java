@@ -1,5 +1,6 @@
 package app.crm.portal;
 
+import app.crm.modules.RequireModule;
 import app.crm.security.Actor;
 import app.crm.security.CurrentActor;
 import app.crm.security.PermAction;
@@ -14,6 +15,7 @@ import java.util.UUID;
 
 // lato interno: chi può gestire gli utenti può invitare e disattivare i clienti del portale
 @RestController
+@RequireModule("support")
 @RequestMapping("/api/portal-users")
 @RequiredArgsConstructor
 public class PortalAdminController {

@@ -1,108 +1,148 @@
 <div>
-  <div class="flex items-center justify-between mb-3">
-    <p class="text-sm text-base-content/60">
-      {{ i18n.t('roles.intro') }}
-    </p>
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+    <p class="text-sm text-base-content/70 max-w-2xl">{{ i18n.t('roles.intro') }}</p>
     @if (!creating()) {
-      <ui-button variant="primary" (click)="startCreate()">{{ i18n.t('roles.new') }}</ui-button>
+      <ui-button [small]="true" (click)="startCreate()">{{ i18n.t('roles.new') }}</ui-button>
     }
   </div>
 
   @if (creating()) {
-    <div class="border border-base-300 rounded-sm p-3 mb-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
-      <div>
-        <label class="block text-xs mb-1">{{ i18n.t('common.name') }}</label>
-        <input class="input input-sm rounded-sm w-full" [value]="newLabel()"
-               (input)="onLabelInput(val($event))" [placeholder]="i18n.t('roles.namePlaceholder')" />
-      </div>
-      <div>
-        <label class="block text-xs mb-1">{{ i18n.t('common.key') }}</label>
-        <input class="input input-sm rounded-sm w-full" [value]="newKey()"
-               (input)="newKey.set(val($event))" [placeholder]="i18n.t('roles.keyPlaceholder')" />
-      </div>
-      <div class="sm:col-span-2 flex justify-end gap-2">
-        <button class="btn btn-ghost btn-sm rounded-sm" (click)="creating.set(false)">{{ i18n.t('common.cancel') }}</button>
-        <button class="btn btn-primary btn-sm rounded-sm"
-                [disabled]="!newKey().trim() || !newLabel().trim()" (click)="confirmCreate()">{{ i18n.t('common.create') }}</button>
-      </div>
-    </div>
+    <form class="border border-base-300 rounded-sm p-3 mb-3 flex flex-wrap items-end gap-2" (submit)="create($event)" (keydown.escape)="creating.set(false)">
+      <label class="flex-1 min-w-48 text-sm">
+        <span class="block mb-1">{{ i18n.t('roles.newName') }}</span>
+        <input autofocus class="input rounded-sm w-full" [value]="newName()" (input)="newName.set(val($event))"
+               [placeholder]="i18n.t('roles.namePlaceholder')" />
+      </label>
+      <button type="submit" class="btn btn-primary rounded-sm" [disabled]="!newKey()">{{ i18n.t('roles.create') }}</button>
+      <button type="button" class="btn btn-ghost rounded-sm" (click)="creating.set(false)">{{ i18n.t('common.cancel') }}</button>
+    </form>
   }
 
   @if (loading()) {
     <div class="flex justify-center py-8"><ui-spinner /></div>
   } @else if (roles().length === 0) {
-    <div class="text-center py-8 text-base-content/50">{{ i18n.t('roles.empty') }}</div>
+    <p class="text-center py-8 text-base-content/60">{{ i18n.t('roles.empty') }}</p>
   } @else {
-    <div class="space-y-2">
+    <ul class="border border-base-300 rounded-sm divide-y divide-base-300">
       @for (role of roles(); track role.id) {
-        <div class="border border-base-300 rounded-sm">
-          <div class="flex items-center gap-2 p-3">
-            <span class="font-medium capitalize">{{ role.label }}</span>
-            @if (role.system) { <span class="badge badge-ghost badge-xs rounded-sm">{{ i18n.t('common.system') }}</span> }
-            <span class="text-xs text-base-content/40">{{ i18n.t('roles.permCount', { n: role.permissions.length, key: role.key }) }}</span>
-            <div class="ml-auto flex items-center gap-1">
-              <button class="btn btn-ghost btn-xs rounded-sm" (click)="toggleMatrix(role)">
-                {{ openRole() === role.id ? i18n.t('common.close') : i18n.t('roles.permissions') }}
-              </button>
-              @if (!role.system) {
-                <button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="remove(role)">{{ i18n.t('common.delete') }}</button>
-              }
+        <li (keydown.escape)="escape(role)">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2">
+            <div class="flex-1 min-w-48">
+              <h2 class="font-semibold">{{ name(role) }}</h2>
+              <p class="text-sm text-base-content/70">{{ description(role) }}</p>
             </div>
+            <span class="text-sm tabular-nums text-base-content/70">{{ people(role) }}</span>
+            <button type="button" class="btn btn-sm rounded-sm max-lg:min-h-11" [attr.data-role]="role.id"
+                    [attr.aria-expanded]="openId() === role.id" (click)="toggle(role)">
+              {{ openId() === role.id ? i18n.t('common.close') : i18n.t('roles.permissions') }}
+              <span class="sr-only">{{ name(role) }}</span>
+            </button>
           </div>
 
-          @if (openRole() === role.id) {
-            <div class="border-t border-base-300 p-3">
-              <div class="overflow-x-auto">
-                <table class="table table-xs">
-                  <thead>
-                    <tr>
-                      <th>{{ i18n.t('roles.col.resource') }}</th>
-                      <th class="text-center">R</th>
-                      <th class="text-center">W</th>
-                      <th class="text-center">X</th>
-                      <th>{{ i18n.t('roles.col.scope') }}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (res of resources(); track res) {
-                      <tr>
-                        <td class="font-medium">{{ i18n.enumLabel('resource', res) }}</td>
-                        <td class="text-center">
-                          <input type="checkbox" class="checkbox checkbox-xs rounded-sm" [disabled]="isLocked(role)"
-                                 [checked]="draftRow(res).canRead" (change)="togglePerm(res, 'canRead')" />
-                        </td>
-                        <td class="text-center">
-                          <input type="checkbox" class="checkbox checkbox-xs rounded-sm" [disabled]="isLocked(role)"
-                                 [checked]="draftRow(res).canWrite" (change)="togglePerm(res, 'canWrite')" />
-                        </td>
-                        <td class="text-center">
-                          <input type="checkbox" class="checkbox checkbox-xs rounded-sm" [disabled]="isLocked(role)"
-                                 [checked]="draftRow(res).canExecute" (change)="togglePerm(res, 'canExecute')" />
-                        </td>
-                        <td>
-                          <select class="select select-xs rounded-sm" [disabled]="isLocked(role)"
-                                  [value]="draftRow(res).scope" (change)="setScope(res, val($event))">
-                            @for (s of scopes; track s) { <option [value]="s">{{ i18n.enumLabel('scope', s) }}</option> }
+          @if (openId() === role.id) {
+            <div class="border-t border-base-300 px-3 py-3">
+              @if (lock(); as reason) {
+                <p class="text-sm mb-3" role="note">{{ i18n.enumLabel('roles.locked', reason) }}</p>
+              }
+
+              @for (group of groups; track group) {
+                <h3 class="text-sm font-semibold text-base-content/70 mt-2 mb-1">{{ i18n.enumLabel('roles.group', group) }}</h3>
+                <div class="max-w-3xl">
+                  @for (area of areasOf(group); track area.id) {
+                    <div class="grid grid-cols-2 sm:grid-cols-[1fr_15rem_11rem] items-center gap-x-2 gap-y-1 py-1 border-b border-base-200">
+                      <span class="col-span-2 sm:col-span-1 text-sm">{{ area.name }}</span>
+                      @if (lock()) {
+                        <span class="text-sm">{{ level(area) ? i18n.enumLabel('roles.level', level(area)) : i18n.t('roles.custom') }}</span>
+                        <span class="text-sm text-base-content/70">
+                          @if (area.scoped.length && level(area) !== 'none') {
+                            {{ reach(area) ? i18n.enumLabel('roles.reach', reach(area)) : i18n.t('roles.custom') }}
+                          }
+                        </span>
+                      } @else {
+                        <select class="select select-sm rounded-sm w-full max-lg:min-h-11" [attr.aria-label]="area.name"
+                                (change)="setLevel(area, val($event))">
+                          @if (!level(area)) {
+                            <option value="" disabled selected>{{ i18n.t('roles.custom') }}</option>
+                          }
+                          @for (l of levelsOf(area); track l) {
+                            <option [value]="l" [selected]="level(area) === l" [disabled]="!levelAllowed(area, l)">{{ i18n.enumLabel('roles.level', l) }}</option>
+                          }
+                        </select>
+                        @if (area.scoped.length && level(area) !== 'none') {
+                          <select class="select select-sm rounded-sm w-full max-lg:min-h-11"
+                                  [attr.aria-label]="i18n.t('roles.reachOf', { area: area.name })" (change)="setReach(area, val($event))">
+                            @if (!reach(area)) {
+                              <option value="" disabled selected>{{ i18n.t('roles.custom') }}</option>
+                            }
+                            @for (s of reaches; track s) {
+                              <option [value]="s" [selected]="reach(area) === s" [disabled]="!reachAllowed(area, s)">{{ i18n.enumLabel('roles.reach', s) }}</option>
+                            }
                           </select>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-              @if (isLocked(role)) {
-                <p class="mt-3 text-xs text-base-content/50">
-                  {{ i18n.t('roles.ownerLocked') }}
-                </p>
-              } @else {
-                <button class="btn btn-primary btn-sm rounded-sm mt-3" [disabled]="saving()" (click)="saveMatrix(role)">
-                  {{ i18n.t('roles.savePermissions') }}
+                        }
+                      }
+                    </div>
+                  }
+                </div>
+              }
+
+              <details class="mt-4">
+                <summary class="cursor-pointer text-sm font-medium py-2 max-lg:min-h-11">{{ i18n.t('roles.advanced') }}</summary>
+                <p class="text-sm text-base-content/70 mb-2">{{ i18n.t('roles.advancedHint') }}</p>
+                <div class="max-w-3xl">
+                  @for (res of resources(); track res.key) {
+                    <fieldset class="flex flex-wrap items-center gap-x-4 border-b border-base-200 py-1" [disabled]="!!lock()">
+                      <legend class="sr-only">{{ res.name }}</legend>
+                      <span class="w-full sm:w-52 text-sm" aria-hidden="true">{{ res.name }}</span>
+                      @for (flag of flags; track flag) {
+                        <label class="flex items-center gap-1.5 text-sm max-lg:min-h-11">
+                          <input type="checkbox" class="checkbox checkbox-sm rounded-sm" [checked]="row(res.key)[flag]"
+                                 [disabled]="!flagAllowed(res.key, flag)" (change)="toggleFlag(res.key, flag)" />
+                          {{ i18n.enumLabel('roles.flag', flag) }}
+                        </label>
+                      }
+                      <select class="select select-sm rounded-sm w-40 sm:ml-auto max-lg:min-h-11"
+                              [attr.aria-label]="i18n.t('roles.reachOf', { area: res.name })" (change)="setScope(res.key, val($event))">
+                        <option value="ALL" [selected]="row(res.key).scope === 'ALL'" [disabled]="!scopeAllowed(res.key, 'ALL')">{{ i18n.t('roles.reach.all') }}</option>
+                        @if (row(res.key).scope === 'TEAM') {
+                          <option value="TEAM" selected>{{ i18n.t('scope.TEAM') }}</option>
+                        }
+                        <option value="OWN" [selected]="row(res.key).scope === 'OWN'">{{ i18n.t('roles.reach.own') }}</option>
+                      </select>
+                    </fieldset>
+                  }
+                </div>
+              </details>
+
+              @if (!role.system && !lock()) {
+                <button type="button" class="btn btn-ghost btn-sm text-error rounded-sm mt-3 max-lg:min-h-11" (click)="remove(role)">
+                  {{ i18n.t('roles.delete') }}
                 </button>
+              }
+
+              @if (!lock()) {
+                <div class="sticky bottom-0 max-lg:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] bg-base-100 border-t border-base-300 mt-3 py-2" aria-live="polite">
+                  @if (changes().length) {
+                    <ul class="text-sm mb-2 max-h-32 overflow-y-auto">
+                      @for (line of changes(); track line) {
+                        <li>{{ line }}</li>
+                      }
+                    </ul>
+                  }
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" class="btn btn-primary btn-sm rounded-sm max-lg:min-h-11"
+                            [disabled]="saving() || !changes().length" (click)="save()">
+                      {{ changes().length === 1 ? i18n.t('roles.save.one') : changes().length ? i18n.t('roles.save.many', { n: changes().length }) : i18n.t('roles.save.none') }}
+                    </button>
+                    @if (changes().length) {
+                      <button type="button" class="btn btn-ghost btn-sm rounded-sm max-lg:min-h-11" (click)="discard()">{{ i18n.t('common.cancel') }}</button>
+                    }
+                  </div>
+                </div>
               }
             </div>
           }
-        </div>
+        </li>
       }
-    </div>
+    </ul>
   }
 </div>

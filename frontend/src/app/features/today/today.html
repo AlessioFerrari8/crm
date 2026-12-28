@@ -84,16 +84,18 @@
           </section>
         }
 
-        @if (page.firstSteps && !stepsHidden()) {
+        @if (steps().length > 0) {
           <section class="order-5 rounded-sm border border-base-300 bg-base-100 lg:order-none">
             <div class="flex items-center justify-between border-b border-base-300 px-3 py-1">
               <h2 class="text-sm font-semibold">{{ i18n.t('today.steps') }}</h2>
-              <button type="button" class="btn btn-ghost btn-sm min-h-11 rounded-sm sm:min-h-0" (click)="hideSteps()">
-                {{ i18n.t('today.hide') }}
-              </button>
+              @if (canHideSteps()) {
+                <button type="button" class="btn btn-ghost btn-sm min-h-11 rounded-sm sm:min-h-0" (click)="hideSteps()">
+                  {{ i18n.t('today.hide') }}
+                </button>
+              }
             </div>
             <ul class="divide-y divide-base-200 text-sm">
-              @for (step of page.firstSteps; track step.key) {
+              @for (step of steps(); track step.key) {
                 <li>
                   @if (step.done) {
                     <div class="flex min-h-11 items-center justify-between gap-2 px-3 text-base-content/60 sm:min-h-9">
@@ -101,9 +103,15 @@
                       <span class="text-xs">{{ i18n.t('today.stepDone') }}</span>
                     </div>
                   } @else {
-                    <a class="link flex min-h-11 items-center px-3 sm:min-h-9" [routerLink]="router.parseUrl(step.route)">
-                      {{ stepLabel(step.key) }}
-                    </a>
+                    <div class="flex items-center">
+                      <a class="link flex min-h-11 flex-1 items-center px-3 sm:min-h-9" [routerLink]="router.parseUrl(step.route)">
+                        {{ stepLabel(step.key) }}
+                      </a>
+                      @if (isSetup(step.key)) {
+                        <button type="button" class="btn btn-ghost btn-sm mr-3 min-h-11 rounded-sm font-normal sm:min-h-0"
+                          [attr.aria-label]="i18n.t('today.hideStep', { name: stepLabel(step.key) })" (click)="hideStep(step.key)">{{ i18n.t('today.hide') }}</button>
+                      }
+                    </div>
                   }
                 </li>
               }

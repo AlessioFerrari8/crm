@@ -17,7 +17,7 @@ describe('routes', () => {
 
   // il router prende la prima che combacia: dopo o/:objectKey una pagina come o/invoice/new non si aprirebbe mai
   it('keep the generic record routes after all the others', () => {
-    const guarded = routes.find((r) => r.canActivate)!.children!.map((r) => r.path);
+    const guarded = routes.find((r) => r.path === '')!.children!.map((r) => r.path);
     expect(guarded.slice(-2)).toEqual(['o/:objectKey', 'o/:objectKey/:id']);
   });
 });

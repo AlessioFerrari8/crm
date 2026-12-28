@@ -1,5 +1,6 @@
 package app.crm.security;
 
+import app.crm.modules.ModuleService;
 import app.crm.entities.ApiKey;
 import app.crm.entities.User;
 import app.crm.repositories.ApiKeyRepository;
@@ -36,6 +37,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final UserDetailsService userDetailsService;
     private final UserRoleRepository userRoleRepository;
     private final ApiKeyRepository apiKeyRepository;
+    private final ModuleService moduleService;
 
     @Override
     protected void doFilterInternal(
@@ -130,6 +132,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     // Spring Security è minimale (solo per soddisfare l'autenticazione "tecnica"), mentre
     // l'Actor (type=APIKEY) è ciò che la logica RBAC custom usa davvero.
     private void authenticateViaApiKey(HttpServletRequest request, String rawKey) {
+        // spento il modulo, le chiavi già date non aprono più niente: restano, e tornano valide riaccendendolo
+        if (!moduleService.isEnabled("agents")) return;
         ApiKey apiKey = apiKeyRepository.findByKeyHash(HashUtil.sha256Hex(rawKey)).orElse(null);
         if (apiKey == null || apiKey.getRevokedAt() != null
                 || (apiKey.getExpiresAt() != null && apiKey.getExpiresAt().isBefore(Instant.now()))) {

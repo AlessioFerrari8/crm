@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { ChevronDown, ChevronRight, LucideAngularModule, PanelLeftClose, Settings, Sun } from 'lucide-angular';
 
-import { NavGroup, NavService } from '../../core/nav';
+import { NavEntry, NavSection, NavService } from '../../core/nav';
 import { Shell } from '../../core/shell';
 import { AuthService } from '../../services/auth.service';
 import { I18nService } from '../../services/i18n';
@@ -42,8 +42,13 @@ export class Sidebar {
   protected readonly ClosedIcon = ChevronRight;
   protected readonly entryClass = 'flex items-center gap-2 rounded-sm px-2 min-h-11 lg:min-h-8 text-sm hover:bg-base-200';
 
+  // il nome del pulsante lo leggono solo gli screen reader: nella riga c'è già quello della voce
+  protected readonly moveClass =
+    'flex size-11 items-center justify-center rounded-sm cursor-pointer text-base-content/60 hover:bg-base-300 [&>span]:sr-only ' +
+    'lg:size-8 lg:opacity-0 lg:group-hover/entry:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100';
+
   // gruppi aperti o chiusi a mano; gli altri stanno aperti, tranne "Altro"
-  private readonly groups = signal<Partial<Record<NavGroup, boolean>>>(readGroups());
+  private readonly groups = signal<Partial<Record<NavSection['id'], boolean>>>(readGroups());
 
   protected readonly userMenu = computed<MenuItem[]>(() => {
     const t = this.i18n;
@@ -64,11 +69,11 @@ export class Sidebar {
     inject(ObjectTypeService).load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
-  protected isOpen(id: NavGroup): boolean {
+  protected isOpen(id: NavSection['id']): boolean {
     return this.groups()[id] ?? id !== 'other';
   }
 
-  protected toggle(id: NavGroup): void {
+  protected toggle(id: NavSection['id']): void {
     this.groups.update((g) => ({ ...g, [id]: !this.isOpen(id) }));
     localStorage.setItem(GROUPS_KEY, JSON.stringify(this.groups()));
   }
@@ -76,6 +81,13 @@ export class Sidebar {
   // sul telefono, scelta una voce, il pannello si richiude
   protected closeOnNavigate(event: Event): void {
     if ((event.target as HTMLElement).closest('a')) this.shell.drawer.set(false);
+  }
+
+  // l'unica scelta possibile da dove la voce sta adesso
+  protected moveMenu(entry: NavEntry, section: NavSection['id']): MenuItem[] {
+    const first = section !== 'first';
+    // se il server rifiuta, il motivo lo dice l'avviso comune
+    return [{ label: this.i18n.t(first ? 'nav.moveFirst' : 'nav.moveOther'), run: () => this.nav.move(entry.id, first).subscribe({ error: () => undefined }) }];
   }
 
   private open(url: string): void {
@@ -96,7 +108,7 @@ export class Sidebar {
   }
 }
 
-function readGroups(): Partial<Record<NavGroup, boolean>> {
+function readGroups(): Partial<Record<NavSection['id'], boolean>> {
   try {
     return JSON.parse(localStorage.getItem(GROUPS_KEY) ?? '{}') ?? {};
   } catch {
