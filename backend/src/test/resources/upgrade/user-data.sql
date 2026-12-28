@@ -22,6 +22,8 @@ FROM (VALUES
     ('00000000-0000-0000-0000-000000000023', 'quote', '2026-2 (rev)', 'created', '{"number": "2026-2_2", "status": "created", "total": 100, "sentAt": "2026-02-02T10:00:00Z", "acceptedAt": "2026-02-03T10:00:00Z", "acceptIp": "10.0.0.1", "acceptNote": "ok", "previousVersion": "00000000-0000-0000-0000-000000000022"}', false),
     ('00000000-0000-0000-0000-000000000024', 'quote', '2026-3 (rev)', 'created', '{"number": "2026-3_2", "status": "created", "acceptToken": "abc", "sentAt": "2026-03-05T10:00:00Z"}', false),
     -- fatture: solo l'importo a mano, importo e totale delle righe
+    -- il promemoria di un rinnovo, di quando i promemoria non dicevano da quale automazione venivano
+    ('00000000-0000-0000-0000-000000000041', 'reminder', 'Rinnovo contratto Affitto', NULL, '{"title": "Rinnovo contratto Affitto", "dueAt": "2027-03-03T00:00:00Z", "sourceId": "00000000-0000-0000-0000-000000000040", "sourceObject": "contract"}', false),
     ('00000000-0000-0000-0000-000000000031', 'invoice', 'FT-1', 'sent', '{"number": "FT-1", "status": "sent", "amount": 250.5}', false),
     ('00000000-0000-0000-0000-000000000032', 'invoice', 'FT-2', 'sent', '{"number": "FT-2", "status": "sent", "amount": 1, "total": 122}', false)
 ) AS r(id, type, title, status, data, deleted);
@@ -45,6 +47,7 @@ VALUES (gen_random_uuid(), 'boat', 'Barca', 'Barche', 99, true, false, false, no
 UPDATE page SET layout = '{"columns": ["lastName"]}' WHERE key = 'contact:list';
 
 -- un'automazione rinominata, una cancellata, una cambiata, un report e un pagamento tolti, un'aliquota rinominata
+UPDATE workflow SET is_active = false, updated_at = created_at + interval '1 day' WHERE name = 'Rinnovo abbonamento tra 7 giorni';
 UPDATE workflow SET name = 'Urgenze al capo' WHERE name = 'Ticket urgente → escalation';
 DELETE FROM workflow WHERE name = 'Opportunità persa → analisi';
 UPDATE workflow SET actions = actions || '[{"type": "notify_user", "target": "owner", "title": "Firmato"}]'

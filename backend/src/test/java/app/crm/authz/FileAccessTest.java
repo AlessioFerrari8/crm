@@ -46,7 +46,7 @@ class FileAccessTest extends AbstractAuthzTest {
 
         mvc.perform(get("/api/files").param("recordId", lead.getId().toString()).with(as(sameModuleOtherOwner))).andExpect(status().isNotFound());
         mvc.perform(get("/api/files/{id}", file).with(as(sameModuleOtherOwner))).andExpect(status().isNotFound());
-        upload(sameModuleOtherOwner, lead.getId()).andExpect(status().isForbidden());
+        upload(sameModuleOtherOwner, lead.getId()).andExpect(status().isNotFound());
 
         mvc.perform(get("/api/files").param("recordId", lead.getId().toString()).with(as(noPermission))).andExpect(status().isForbidden());
         mvc.perform(get("/api/files/{id}", file).with(as(noPermission))).andExpect(status().isForbidden());

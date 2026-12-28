@@ -9,10 +9,31 @@ import org.springframework.stereotype.Component;
 @Component
 public class QuietScheduledWorkflows implements DataMigration {
 
-    private static final String UNCHANGED = """
+    static final String UNCHANGED = """
              WHERE seed_key = ? AND coalesce(graph -> 'nodes', '[]') = '[]'
                AND trigger = ?::jsonb AND conditions = ?::jsonb AND actions = ?::jsonb
             """;
+
+    // come erano nati: chiave, trigger, condizioni, azioni
+    static final Object[] CONTRACT_EXPIRING = {
+            "contract-expiring",
+            """
+            {"type": "schedule", "cron": "0 7 * * *", "objectKey": "contract"}""",
+            """
+            {"all": [{"op": "in_days", "field": "endDate", "value": 30}]}""",
+            """
+            [{"type": "create_reminder", "title": "Rinnovo contratto {{record.title}}", "dueField": "endDate",
+              "offsetDays": 7, "_objectKey": "contract"}]"""};
+
+    static final Object[] SUBSCRIPTION_RENEWAL = {
+            "subscription-renewal",
+            """
+            {"type": "schedule", "cron": "0 7 * * *", "objectKey": "subscription"}""",
+            """
+            {"all": [{"op": "in_days", "field": "renewalDate", "value": 7}]}""",
+            """
+            [{"type": "create_reminder", "title": "Rinnovo {{record.name}}", "dueField": "renewalDate",
+              "_objectKey": "subscription"}]"""};
 
     @Override
     public String key() {
@@ -31,22 +52,8 @@ public class QuietScheduledWorkflows implements DataMigration {
 
     @Override
     public void run(JdbcTemplate jdbc) {
-        jdbc.update("UPDATE workflow SET is_active = false" + UNCHANGED, "contract-expiring",
-                """
-                {"type": "schedule", "cron": "0 7 * * *", "objectKey": "contract"}""",
-                """
-                {"all": [{"op": "in_days", "field": "endDate", "value": 30}]}""",
-                """
-                [{"type": "create_reminder", "title": "Rinnovo contratto {{record.title}}", "dueField": "endDate",
-                  "offsetDays": 7, "_objectKey": "contract"}]""");
-        jdbc.update("UPDATE workflow SET is_active = false" + UNCHANGED, "subscription-renewal",
-                """
-                {"type": "schedule", "cron": "0 7 * * *", "objectKey": "subscription"}""",
-                """
-                {"all": [{"op": "in_days", "field": "renewalDate", "value": 7}]}""",
-                """
-                [{"type": "create_reminder", "title": "Rinnovo {{record.name}}", "dueField": "renewalDate",
-                  "_objectKey": "subscription"}]""");
+        jdbc.update("UPDATE workflow SET is_active = false" + UNCHANGED, CONTRACT_EXPIRING);
+        jdbc.update("UPDATE workflow SET is_active = false" + UNCHANGED, SUBSCRIPTION_RENEWAL);
         jdbc.update("""
                 UPDATE workflow SET conditions = '{"all": [{"op": "eq", "field": "status", "value": "sent"},
                                                            {"op": "lt", "field": "dueDate", "value": "today"}]}',

@@ -86,8 +86,9 @@ public class ChartService {
         String aggregate = query.get("aggregate") != null ? String.valueOf(query.get("aggregate")) : null;
         String field = query.get("field") != null ? String.valueOf(query.get("field")) : null;
 
+        ScopeFilter mine = recordAccess.scopeFilter(actor, scope, obj.getKey());
         List<Record> records = recordRepository.findByObjectType_IdAndIsDeletedFalse(obj.getId()).stream()
-                .filter(r -> RecordAccessService.inScope(actor, scope, r)).toList();
+                .filter(r -> mine.matches(r)).toList();
 
         Map<String, Double> buckets = new LinkedHashMap<>();
         boolean sum = "sum".equalsIgnoreCase(aggregate) && field != null;

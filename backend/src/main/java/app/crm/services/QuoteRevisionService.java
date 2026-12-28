@@ -1,6 +1,5 @@
 package app.crm.services;
 
-import app.crm.dtos.UpsertRecordDto;
 import app.crm.entities.Record;
 import app.crm.exceptions.NotFoundException;
 import app.crm.repositories.RecordRepository;
@@ -9,7 +8,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -20,7 +21,7 @@ public class QuoteRevisionService {
 
     private final RecordRepository recordRepository;
     private final RecordAccessService recordAccess;
-    private final RecordsService recordsService;
+    private final RecordWriter recordWriter;
     private final DocumentLineService documentLineService;
 
     // la revisione è una bozza da modificare e mandare di nuovo: del padre porta il contenuto e le righe, non il link,
@@ -31,6 +32,7 @@ public class QuoteRevisionService {
                 .filter(r -> "quote".equals(r.getObjectType().getKey()))
                 .orElseThrow(() -> new NotFoundException("Preventivo non trovato"));
         recordAccess.assertWritable(actor, quoteId);
+        recordWriter.lock(List.of(parent));
 
         // un preventivo appena creato e mai compilato ha data null
         Map<String, Object> parentData = parent.getData() != null ? parent.getData() : Map.of();
@@ -47,17 +49,14 @@ public class QuoteRevisionService {
             data.put("number", parentNumber + "_" + (existing + 2));
         }
 
-        UpsertRecordDto dto = new UpsertRecordDto();
-        dto.setOwnerId(actor.id());
-        dto.setData(data);
-        // create scarta i campi di sola lettura: una revisione senza righe perderebbe i totali
-        Record revision = recordsService.createInternal(actor, "quote", dto, null);
-        documentLineService.copyLines(parent.getId(), revision.getId());
+        // SYSTEM: da fuori i campi di sola lettura si scartano, e una revisione senza righe perderebbe i totali
+        Record revision = recordWriter.create(actor, parent.getObjectType(), data,
+                new WriteOptions(null, null, parent.getOwnerId(), null, WriteOrigin.SYSTEM, true));
+        documentLineService.copyLines(actor, parent.getId(), revision.getId());
 
-        RecordStatus.write(parent, DocumentLockGuard.SUPERSEDED);
-        // il link già mandato non deve più accettare: write ha appena messo in data una mappa nuova
-        parent.getData().remove("acceptToken");
-        recordRepository.save(parent);
+        // il link già mandato non deve più accettare
+        recordWriter.update(actor, parent, Collections.singletonMap("acceptToken", null),
+                new WriteOptions(null, DocumentLockGuard.SUPERSEDED, null, null, WriteOrigin.SYSTEM, true));
         return revision;
     }
 }

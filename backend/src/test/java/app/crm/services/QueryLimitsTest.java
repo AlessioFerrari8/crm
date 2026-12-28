@@ -3,7 +3,6 @@ package app.crm.services;
 import app.crm.AbstractIntegrationTest;
 import app.crm.dtos.QueryRecordsDto;
 import app.crm.entities.ObjectType;
-import app.crm.entities.PermScope;
 import app.crm.entities.Record;
 import app.crm.repositories.ObjectTypeRepository;
 import app.crm.repositories.RecordRepository;
@@ -54,7 +53,7 @@ class QueryLimitsTest extends AbstractIntegrationTest {
         QueryRecordsDto q = new QueryRecordsDto();
         q.setPageSize(-5);
 
-        var result = recordQueryService.query(type, q, PermScope.ALL, null);
+        var result = recordQueryService.query(type, q, ScopeFilter.ALL, null);
 
         assertThat(result.items()).hasSize(1);
         assertThat(result.total()).isEqualTo(3);
@@ -62,8 +61,8 @@ class QueryLimitsTest extends AbstractIntegrationTest {
 
     @Test
     void i_duplicati_sono_i_titoli_che_si_somigliano() {
-        assertThat(recordRepository.findDuplicates(type.getId(), 0.6, null)).singleElement()
-                .satisfies(p -> assertThat(p.getScore()).isGreaterThan(0.6));
+        assertThat(recordQueryService.duplicates(type.getId(), 0.6, ScopeFilter.ALL)).singleElement()
+                .satisfies(p -> assertThat(p.score()).isGreaterThan(0.6));
     }
 
     @Test

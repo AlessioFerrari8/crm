@@ -66,7 +66,7 @@ class RecordRoutesTest extends AbstractAuthzTest {
         String body = "{\"recordId\":\"%s\"}";
 
         assertEquals(200, send(post("/api/workflows/{id}/run", workflow), as(me), body.formatted(contact(me).getId())).getStatus());
-        assertEquals(403, send(post("/api/workflows/{id}/run", workflow), as(me), body.formatted(contact(user()).getId())).getStatus());
+        assertEquals(404, send(post("/api/workflows/{id}/run", workflow), as(me), body.formatted(contact(user()).getId())).getStatus());
         assertEquals(403, send(post("/api/workflows/{id}/run", workflow), as(me),
                 body.formatted(record("lead", me, "name", "Sola lettura").getId())).getStatus());
     }

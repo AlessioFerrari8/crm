@@ -7,14 +7,12 @@ import app.crm.entities.FieldDef;
 import app.crm.entities.FieldType;
 import app.crm.entities.ObjectType;
 import app.crm.entities.Record;
-import app.crm.events.RecordCreatedEvent;
 import app.crm.exceptions.NotFoundException;
 import app.crm.repositories.ObjectTypeRepository;
-import app.crm.repositories.RecordRepository;
+import app.crm.security.Actor;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,9 +40,7 @@ public class PublicFormService {
     );
 
     private final ObjectTypeRepository objectTypeRepository;
-    private final RecordRepository recordRepository;
-    private final RecordValidator recordValidator;
-    private final ApplicationEventPublisher events;
+    private final RecordWriter recordWriter;
     private final ModuleService moduleService;
 
     public PublicFormResponse definition(String key) {
@@ -69,17 +65,7 @@ public class PublicFormService {
             if (allowedKeys.contains(k)) filtered.put(k, v);
         });
 
-        Map<String, Object> data = recordValidator.validate(type.getFields(), filtered);
-
-        Record record = new Record();
-        record.setObjectType(type);
-        record.setTitle(recordValidator.deriveTitle(type.getFields(), data));
-        record.setStatus(recordValidator.deriveStatus(type.getFields(), data));
-        record.setData(data);
-        recordRepository.save(record);
-
-        // i workflow (es. "Benvenuto nuovo lead") devono scattare come per una creazione normale
-        events.publishEvent(new RecordCreatedEvent(key, record));
+        Record record = recordWriter.create(Actor.SYSTEM, type, filtered, WriteOptions.of(WriteOrigin.FORM, null));
         log.info("Form pubblico '{}': creato record {}", key, record.getId());
         return Map.of("ok", true);
     }

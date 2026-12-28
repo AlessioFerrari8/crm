@@ -5,6 +5,7 @@ import app.crm.dtos.SortSpec;
 import app.crm.entities.FieldDef;
 import app.crm.entities.FieldType;
 import app.crm.entities.ObjectType;
+import app.crm.exceptions.ApiException;
 import app.crm.exceptions.BadRequestException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -20,6 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RecordFilterCompilerTest {
+
+    private static final UUID ME = UUID.randomUUID();
 
     private RecordFilterCompiler compiler;
     private ObjectType obj;
@@ -32,7 +36,8 @@ class RecordFilterCompilerTest {
                 field("amount", FieldType.NUMBER),
                 field("dueDate", FieldType.DATE),
                 field("active", FieldType.BOOLEAN),
-                field("name", FieldType.TEXT)
+                field("name", FieldType.TEXT),
+                field("assignee", FieldType.USER)
         ));
     }
 
@@ -70,16 +75,16 @@ class RecordFilterCompilerTest {
         Object[] conditions = java.util.stream.IntStream.range(0, 2_000).mapToObj(i -> cond("name", "contains", "x" + i)).toArray();
         List<Integer> values = java.util.stream.IntStream.range(0, 50_000).boxed().toList();
 
-        assertThrows(BadRequestException.class, () -> compiler.compileWhere(group("or", conditions), obj, new ArrayList<>()));
-        assertThrows(BadRequestException.class, () -> compiler.compileWhere(group("and", cond("amount", "in", values)), obj, new ArrayList<>()));
+        assertThrows(BadRequestException.class, () -> compiler.compileWhere(group("or", conditions), obj, ME, new ArrayList<>()));
+        assertThrows(BadRequestException.class, () -> compiler.compileWhere(group("and", cond("amount", "in", values)), obj, ME, new ArrayList<>()));
         // una selezione grande ma sensata passa
-        assertTrue(compiler.compileWhere(group("and", cond("amount", "in", values.subList(0, 500))), obj, new ArrayList<>()).contains(" IN ("));
+        assertTrue(compiler.compileWhere(group("and", cond("amount", "in", values.subList(0, 500))), obj, ME, new ArrayList<>()).contains(" IN ("));
     }
 
     @Test
     void eqOnDynamicNumericFieldAppliesNumericCast() {
         List<Object> params = new ArrayList<>();
-        String sql = compiler.compileWhere(group("and", cond("amount", "eq", 500)), obj, params);
+        String sql = compiler.compileWhere(group("and", cond("amount", "eq", 500)), obj, ME, params);
 
         assertTrue(sql.contains("(data->>'amount')::numeric = ?::numeric"));
         assertEquals(List.of(500), params);
@@ -88,7 +93,7 @@ class RecordFilterCompilerTest {
     @Test
     void dateFieldUsesTimestamptzCast() {
         List<Object> params = new ArrayList<>();
-        String sql = compiler.compileWhere(group("and", cond("dueDate", "gt", "2026-01-01")), obj, params);
+        String sql = compiler.compileWhere(group("and", cond("dueDate", "gt", "2026-01-01")), obj, ME, params);
 
         assertTrue(sql.contains("::timestamptz"));
     }
@@ -96,7 +101,7 @@ class RecordFilterCompilerTest {
     @Test
     void booleanFieldUsesBooleanCast() {
         List<Object> params = new ArrayList<>();
-        String sql = compiler.compileWhere(group("and", cond("active", "eq", true)), obj, params);
+        String sql = compiler.compileWhere(group("and", cond("active", "eq", true)), obj, ME, params);
 
         assertTrue(sql.contains("::boolean"));
     }
@@ -104,7 +109,7 @@ class RecordFilterCompilerTest {
     @Test
     void textFieldHasNoCast() {
         List<Object> params = new ArrayList<>();
-        String sql = compiler.compileWhere(group("and", cond("name", "eq", "Acme")), obj, params);
+        String sql = compiler.compileWhere(group("and", cond("name", "eq", "Acme")), obj, ME, params);
 
         assertTrue(sql.contains("(data->>'name') = ?"));
         assertFalse(sql.contains("(data->>'name')::"));
@@ -113,9 +118,9 @@ class RecordFilterCompilerTest {
     @Test
     void nativeColumnConditionUsesColumnDirectlyNoCast() {
         List<Object> params = new ArrayList<>();
-        String sql = compiler.compileWhere(group("and", cond("ownerId", "eq", "user-1")), obj, params);
+        String sql = compiler.compileWhere(group("and", cond("ownerId", "eq", "user-1")), obj, ME, params);
 
-        assertTrue(sql.contains("owner_id = ?"));
+        assertTrue(sql.contains("owner_id::text = ?"));
         assertFalse(sql.contains("data->>"));
     }
 
@@ -132,7 +137,7 @@ class RecordFilterCompilerTest {
         );
         for (Case c : cases) {
             List<Object> params = new ArrayList<>();
-            String sql = compiler.compileWhere(group("and", cond("amount", c.op(), 10)), obj, params);
+            String sql = compiler.compileWhere(group("and", cond("amount", c.op(), 10)), obj, ME, params);
             assertTrue(sql.contains(c.expectedFragment()), "operator " + c.op() + " -> " + sql);
             assertEquals(List.of(10), params);
         }
@@ -141,7 +146,7 @@ class RecordFilterCompilerTest {
     @Test
     void betweenBindsBothValuesAndsTwoComparisons() {
         List<Object> params = new ArrayList<>();
-        String sql = compiler.compileWhere(group("and", condBetween("amount", 10, 100)), obj, params);
+        String sql = compiler.compileWhere(group("and", condBetween("amount", 10, 100)), obj, ME, params);
 
         assertTrue(sql.contains(">= ?::numeric"));
         assertTrue(sql.contains("<= ?::numeric"));
@@ -152,7 +157,7 @@ class RecordFilterCompilerTest {
     @Test
     void inBindsEachValueAsPlaceholder() {
         List<Object> params = new ArrayList<>();
-        String sql = compiler.compileWhere(group("and", cond("amount", "in", List.of(1, 2, 3))), obj, params);
+        String sql = compiler.compileWhere(group("and", cond("amount", "in", List.of(1, 2, 3))), obj, ME, params);
 
         assertTrue(sql.contains("IN (?::numeric, ?::numeric, ?::numeric)"));
         assertEquals(List.of(1, 2, 3), params);
@@ -161,7 +166,7 @@ class RecordFilterCompilerTest {
     @Test
     void ninWrapsInNot() {
         List<Object> params = new ArrayList<>();
-        String sql = compiler.compileWhere(group("and", cond("amount", "nin", List.of(1, 2))), obj, params);
+        String sql = compiler.compileWhere(group("and", cond("amount", "nin", List.of(1, 2))), obj, ME, params);
 
         assertTrue(sql.contains("NOT ("));
         assertTrue(sql.contains("IN (?::numeric, ?::numeric)"));
@@ -170,29 +175,29 @@ class RecordFilterCompilerTest {
     @Test
     void containsStartsWithEndsWithUseEscapedIlike() {
         List<Object> params1 = new ArrayList<>();
-        String containsSql = compiler.compileWhere(group("and", cond("name", "contains", "100%_off")), obj, params1);
+        String containsSql = compiler.compileWhere(group("and", cond("name", "contains", "100%_off")), obj, ME, params1);
         assertTrue(containsSql.contains("ILIKE ? ESCAPE '\\'"));
         assertEquals("%100\\%\\_off%", params1.get(0));
 
         List<Object> params2 = new ArrayList<>();
-        String startsSql = compiler.compileWhere(group("and", cond("name", "startsWith", "Acme")), obj, params2);
+        String startsSql = compiler.compileWhere(group("and", cond("name", "startsWith", "Acme")), obj, ME, params2);
         assertEquals("Acme%", params2.get(0));
         assertTrue(startsSql.contains("ILIKE"));
 
         List<Object> params3 = new ArrayList<>();
-        String endsSql = compiler.compileWhere(group("and", cond("name", "endsWith", "Corp")), obj, params3);
+        String endsSql = compiler.compileWhere(group("and", cond("name", "endsWith", "Corp")), obj, ME, params3);
         assertEquals("%Corp", params3.get(0));
     }
 
     @Test
     void isEmptyAndIsNotEmptyAddNoParams() {
         List<Object> params = new ArrayList<>();
-        String sql = compiler.compileWhere(group("and", cond("name", "isEmpty", null)), obj, params);
+        String sql = compiler.compileWhere(group("and", cond("name", "isEmpty", null)), obj, ME, params);
         assertTrue(sql.contains("IS NULL"));
         assertTrue(params.isEmpty());
 
         List<Object> params2 = new ArrayList<>();
-        String sql2 = compiler.compileWhere(group("and", cond("name", "isNotEmpty", null)), obj, params2);
+        String sql2 = compiler.compileWhere(group("and", cond("name", "isNotEmpty", null)), obj, ME, params2);
         assertTrue(sql2.contains("IS NOT NULL"));
         assertTrue(params2.isEmpty());
     }
@@ -205,7 +210,7 @@ class RecordFilterCompilerTest {
         );
         List<Object> params = new ArrayList<>();
         String sql = compiler.compileWhere(
-                group("or", cond("name", "eq", "Acme"), nestedAnd), obj, params);
+                group("or", cond("name", "eq", "Acme"), nestedAnd), obj, ME, params);
 
         assertTrue(sql.contains(" OR "));
         assertTrue(sql.contains(" AND "));
@@ -214,37 +219,46 @@ class RecordFilterCompilerTest {
         assertEquals(List.of("Acme", 100, true), params);
     }
 
+    // ignorarla allargherebbe la lista senza dirlo
     @Test
-    void unsafeFieldNameIsDropped() {
-        List<Object> params = new ArrayList<>();
-        String sql = compiler.compileWhere(group("and", cond("amount'; DROP TABLE record;--", "eq", 1)), obj, params);
-
-        // la condizione viene scartata silenziosamente: nessuna clausola, nessun parametro
-        assertNull(sql);
-        assertTrue(params.isEmpty());
+    void unknownFieldsAreRefusedByName() {
+        for (String field : List.of("doesNotExist", "amount field", "amount'; DROP TABLE record;--")) {
+            ApiException e = assertThrows(ApiException.class, () -> compiler.compileWhere(
+                    group("and", group("or", cond(field, "eq", 1))), obj, ME, new ArrayList<>()));
+            assertEquals("FILTER_FIELD_UNKNOWN", e.getCode());
+            assertEquals(Map.of("field", field), e.getParams());
+        }
     }
 
     @Test
-    void unsafeFieldNameWithSpaceIsDropped() {
-        List<Object> params = new ArrayList<>();
-        String sql = compiler.compileWhere(group("and", cond("amount field", "eq", 1)), obj, params);
-
-        assertNull(sql);
+    void unknownOperatorsAreRefused() {
+        for (String field : List.of("name", "assignee", "status")) {
+            ApiException e = assertThrows(ApiException.class, () -> compiler.compileWhere(
+                    group("and", cond(field, "like", "x")), obj, ME, new ArrayList<>()));
+            assertEquals("FILTER_OPERATOR_UNKNOWN", e.getCode());
+            assertEquals(Map.of("field", field, "operator", "like"), e.getParams());
+        }
     }
 
     @Test
-    void unknownFieldNotInObjectTypeIsDropped() {
-        List<Object> params = new ArrayList<>();
-        String sql = compiler.compileWhere(group("and", cond("doesNotExist", "eq", 1)), obj, params);
+    void theOperatorsOfWorkflowsAreAccepted() {
+        assertEquals(compiler.compileWhere(group("and", cond("amount", "ne", 1), cond("name", "isEmpty", null)), obj, ME, new ArrayList<>()),
+                compiler.compileWhere(group("and", cond("amount", "neq", 1), cond("name", "is_empty", null)), obj, ME, new ArrayList<>()));
+    }
 
-        assertNull(sql);
-        assertTrue(params.isEmpty());
+    @Test
+    void meIsWhoIsLooking() {
+        List<Object> params = new ArrayList<>();
+        compiler.compileWhere(group("or", cond("assignee", "eq", "$me"), cond("ownerId", "in", List.of("$me", "x")),
+                cond("name", "eq", "$me")), obj, ME, params);
+
+        assertEquals(List.of(ME.toString(), ME.toString(), "x", "$me"), params);
     }
 
     @Test
     void nullFilterCompilesToNoClause() {
         List<Object> params = new ArrayList<>();
-        String sql = compiler.compileWhere(null, obj, params);
+        String sql = compiler.compileWhere(null, obj, ME, params);
 
         assertNull(sql);
     }

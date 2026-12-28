@@ -100,7 +100,7 @@ public class ReportService {
     // "product" fuori e "lead" dentro la query, il controllo passava sul primo e il motore leggeva il secondo
     private ReportResult execute(Actor actor, ReportQuery query) {
         PermScope scope = recordAccess.authorize(actor, query.objectKey(), PermAction.READ);
-        return reportEngine.run(query, RecordAccessService.ownerFilter(actor, scope));
+        return reportEngine.run(query, recordAccess.scopeFilter(actor, scope, query.objectKey()), actor.id());
     }
 
     // export/import, il JSON della definizione. Serve a portarsi i report da un'installazione

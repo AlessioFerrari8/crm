@@ -8,26 +8,33 @@ import app.crm.repositories.ObjectTypeRepository;
 import app.crm.repositories.RecordLinkRepository;
 import app.crm.repositories.RecordRepository;
 import org.junit.jupiter.api.BeforeEach;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -50,6 +57,7 @@ class WorkflowActionExecutorTest {
     private SafeHttpClient safeHttpClient;
 
     private WorkflowActionExecutor executor;
+    private boolean gateOpen = true;
 
     @BeforeEach
     void setUp() {
@@ -69,8 +77,42 @@ class WorkflowActionExecutorTest {
     private WorkflowActionExecutor executorWith(SafeHttpClient http) {
         return new WorkflowActionExecutor(
                 objectTypeRepository, recordRepository, recordLinkRepository,
-                new RecordValidator(), new ConditionEvaluator(), http, JsonMapper.builder().build(),
-                emailService, notificationService, npsService);
+                writer(), new ConditionEvaluator(), http, JsonMapper.builder().build(),
+                emailService, notificationService, npsService, () -> gateOpen);
+    }
+
+    private Map<String, Object> execute(Map<String, Object> action, Record source) {
+        return execute(executor, action, source);
+    }
+
+    private static Map<String, Object> execute(WorkflowActionExecutor executor, Map<String, Object> action, Record source) {
+        return executor.execute(action, source, WorkflowExecution.of(UUID.randomUUID(), null, WorkflowChain.from(WriteOrigin.USER)));
+    }
+
+    // quello vero, con attorno il minimo: le azioni devono passare dalla validazione
+    @SuppressWarnings("unchecked")
+    private RecordWriter writer() {
+        ObjectProvider<RecordHook> hooks = mock(ObjectProvider.class);
+        lenient().when(hooks.orderedStream()).thenAnswer(inv -> Stream.empty());
+        return new RecordWriter(mock(EntityManager.class), recordRepository, recordLinkRepository, new RecordValidator(), mock(RecordQueryService.class),
+                mock(AuditService.class), mock(ApplicationEventPublisher.class), mock(DocumentNumberService.class),
+                new DocumentLockGuard(List.of()), mock(RecordAccessService.class), hooks);
+    }
+
+    private ObjectType seeded(String key) {
+        return switch (key) {
+            case "reminder" -> objectType(key, field("title", FieldType.TEXT), field("dueAt", FieldType.DATETIME),
+                    field("done", FieldType.BOOLEAN), field("sourceId", FieldType.TEXT));
+            case "task" -> objectType(key, field("title", FieldType.TEXT), field("status", FieldType.STATUS),
+                    field("dueDate", FieldType.DATETIME));
+            default -> objectType(key, field("title", FieldType.TEXT), field("start", FieldType.DATETIME),
+                    field("end", FieldType.DATETIME));
+        };
+    }
+
+    private Record stored(Record r) {
+        when(recordRepository.findById(r.getId())).thenReturn(Optional.of(r));
+        return r;
     }
 
     private ObjectType objectType(String key, FieldDef... fields) {
@@ -91,13 +133,15 @@ class WorkflowActionExecutorTest {
     private Record record(Map<String, Object> data) {
         Record r = new Record();
         r.setId(UUID.randomUUID());
+        r.setObjectType(objectType("project"));
         r.setData(data);
+        lenient().when(recordRepository.findById(r.getId())).thenReturn(Optional.of(r));
         return r;
     }
 
     @Test
     void updateRecordSkipsWhenRecordNull() {
-        Map<String, Object> result = executor.execute(Map.of("type", "update_record", "set", Map.of("stage", "won")), null);
+        Map<String, Object> result = execute(Map.of("type", "update_record", "set", Map.of("stage", "won")), null);
         assertEquals(true, result.get("skipped"));
     }
 
@@ -106,7 +150,7 @@ class WorkflowActionExecutorTest {
         Record r = record(new java.util.LinkedHashMap<>(Map.of("stage", "prospect")));
         r.setObjectType(objectType("deal", field("stage", FieldType.TEXT), field("status", FieldType.STATUS)));
         Map<String, Object> action = Map.of("type", "update_record", "set", Map.of("status", "won"));
-        executor.execute(action, r);
+        execute(action, stored(r));
         verify(recordRepository).save(r);
         assertEquals("won", r.getStatus());
         assertEquals("won", r.getData().get("status"));
@@ -122,7 +166,7 @@ class WorkflowActionExecutorTest {
 
         Map<String, Object> action = Map.of("type", "create_record", "objectKey", "opportunity",
                 "map", Map.of("name", "Opp. da {{record.name}}"));
-        Map<String, Object> result = executor.execute(action, source);
+        Map<String, Object> result = execute(action, source);
 
         assertNotNull(result.get("created"));
         verify(recordRepository).save(any(Record.class));
@@ -133,22 +177,22 @@ class WorkflowActionExecutorTest {
         ObjectType invoice = objectType("invoice", field("amount", FieldType.CURRENCY), field("total", FieldType.CURRENCY));
         when(objectTypeRepository.findByKey("invoice")).thenReturn(Optional.of(invoice));
 
-        executor.execute(Map.of("type", "create_record", "objectKey", "invoice", "map", Map.of("amount", "{{record.amount}}")),
+        execute(Map.of("type", "create_record", "objectKey", "invoice", "map", Map.of("amount", "{{record.amount}}")),
                 record(Map.of("amount", 5000)));
 
-        verify(recordRepository).save(org.mockito.ArgumentMatchers.<Record>argThat(r -> "5000".equals(r.getData().get("total"))));
+        verify(recordRepository).save(org.mockito.ArgumentMatchers.<Record>argThat(r -> new BigDecimal("5000.00").equals(r.getData().get("total"))));
     }
 
     @Test
     void createRecordReturnsErrorForUnknownObjectKey() {
         when(objectTypeRepository.findByKey("nope")).thenReturn(Optional.empty());
-        Map<String, Object> result = executor.execute(Map.of("type", "create_record", "objectKey", "nope", "map", Map.of()), null);
+        Map<String, Object> result = execute(Map.of("type", "create_record", "objectKey", "nope", "map", Map.of()), null);
         assertEquals("object inesistente", result.get("error"));
     }
 
     @Test
     void createLinkSkipsWhenNoTargetId() {
-        Map<String, Object> result = executor.execute(Map.of("type", "create_link"), record(Map.of()));
+        Map<String, Object> result = execute(Map.of("type", "create_link"), record(Map.of()));
         assertEquals(true, result.get("skipped"));
     }
 
@@ -158,21 +202,21 @@ class WorkflowActionExecutorTest {
         Record target = record(Map.of());
         when(recordRepository.getReferenceById(targetId)).thenReturn(target);
         Map<String, Object> action = Map.of("type", "create_link", "_targetId", targetId.toString(), "relationKey", "contact.company");
-        Map<String, Object> result = executor.execute(action, record(Map.of()));
+        Map<String, Object> result = execute(action, record(Map.of()));
         assertEquals(true, result.get("linked"));
         verify(recordLinkRepository).save(any());
     }
 
     @Test
     void createReminderUsesDueFieldWithOffsetDays() {
-        ObjectType reminderType = objectType("reminder");
+        ObjectType reminderType = seeded("reminder");
         when(objectTypeRepository.findByKey("reminder")).thenReturn(Optional.of(reminderType));
         Instant deadline = Instant.now().plus(10, ChronoUnit.DAYS);
         Record source = record(Map.of("deadline", deadline.toString()));
 
         Map<String, Object> action = Map.of("type", "create_reminder", "title", "Scadenza {{record.deadline}}",
                 "dueField", "deadline", "offsetDays", 3, "_objectKey", "project");
-        executor.execute(action, source);
+        execute(action, source);
 
         org.mockito.ArgumentCaptor<Record> captor = org.mockito.ArgumentCaptor.forClass(Record.class);
         verify(recordRepository).save(captor.capture());
@@ -184,12 +228,12 @@ class WorkflowActionExecutorTest {
 
     @Test
     void createTaskFallsBackToDelayHoursWhenNoDueField() {
-        ObjectType taskType = objectType("task");
+        ObjectType taskType = seeded("task");
         when(objectTypeRepository.findByKey("task")).thenReturn(Optional.of(taskType));
         Record source = record(Map.of());
 
         Map<String, Object> action = Map.of("type", "create_task", "title", "Analisi", "delayHours", 48);
-        executor.execute(action, source);
+        execute(action, source);
 
         org.mockito.ArgumentCaptor<Record> captor = org.mockito.ArgumentCaptor.forClass(Record.class);
         verify(recordRepository).save(captor.capture());
@@ -200,13 +244,13 @@ class WorkflowActionExecutorTest {
 
     @Test
     void createCalendarEventComputesStartAndEnd() {
-        ObjectType calType = objectType("calendar_event");
+        ObjectType calType = seeded("calendar_event");
         when(objectTypeRepository.findByKey("calendar_event")).thenReturn(Optional.of(calType));
         Instant due = Instant.now().plus(2, ChronoUnit.DAYS);
         Record source = record(Map.of("dueDate", due.toString()));
 
         Map<String, Object> action = Map.of("type", "create_calendar_event", "title", "Evento", "startField", "dueDate");
-        executor.execute(action, source);
+        execute(action, source);
 
         org.mockito.ArgumentCaptor<Record> captor = org.mockito.ArgumentCaptor.forClass(Record.class);
         verify(recordRepository).save(captor.capture());
@@ -221,31 +265,31 @@ class WorkflowActionExecutorTest {
     // il salvataggio del record che aveva fatto partire il workflow
     @Test
     void createReminderAcceptsADateOnlyField() {
-        when(objectTypeRepository.findByKey("reminder")).thenReturn(Optional.of(objectType("reminder")));
+        when(objectTypeRepository.findByKey("reminder")).thenReturn(Optional.of(seeded("reminder")));
         Map<String, Object> action = Map.of("type", "create_reminder", "title", "Rinnovo", "dueField", "endDate", "offsetDays", 7);
 
-        executor.execute(action, record(Map.of("endDate", "2027-03-10")));
+        execute(action, record(Map.of("endDate", "2027-03-10")));
 
-        assertEquals("2027-03-03T00:00:00Z", savedRecord().getData().get("dueAt"));
+        assertEquals("2027-03-02T23:00:00Z", savedRecord().getData().get("dueAt"));
     }
 
     @Test
     void createCalendarEventAcceptsADateOnlyField() {
-        when(objectTypeRepository.findByKey("calendar_event")).thenReturn(Optional.of(objectType("calendar_event")));
+        when(objectTypeRepository.findByKey("calendar_event")).thenReturn(Optional.of(seeded("calendar_event")));
         Map<String, Object> action = Map.of("type", "create_calendar_event", "title", "Evento", "startField", "dueDate");
 
-        executor.execute(action, record(Map.of("dueDate", "2027-03-10")));
+        execute(action, record(Map.of("dueDate", "2027-03-10")));
 
-        assertEquals("2027-03-10T00:00:00Z", savedRecord().getData().get("start"));
+        assertEquals("2027-03-09T23:00:00Z", savedRecord().getData().get("start"));
     }
 
     @Test
     void unreadableDateSkipsTheActionInsteadOfFailing() {
-        lenient().when(objectTypeRepository.findByKey(anyString())).thenAnswer(inv -> Optional.of(objectType(inv.getArgument(0))));
+        lenient().when(objectTypeRepository.findByKey(anyString())).thenAnswer(inv -> Optional.of(seeded(inv.getArgument(0))));
         Record source = record(Map.of("dueDate", "domani"));
 
-        Map<String, Object> reminder = executor.execute(Map.of("type", "create_reminder", "dueField", "dueDate"), source);
-        Map<String, Object> event = executor.execute(Map.of("type", "create_calendar_event", "startField", "dueDate"), source);
+        Map<String, Object> reminder = execute(Map.of("type", "create_reminder", "dueField", "dueDate"), source);
+        Map<String, Object> event = execute(Map.of("type", "create_calendar_event", "startField", "dueDate"), source);
 
         assertTrue(reminder.containsKey("skipped"));
         assertTrue(event.containsKey("skipped"));
@@ -260,7 +304,7 @@ class WorkflowActionExecutorTest {
 
     @Test
     void notifyUserSkipsWhenNoUserId() {
-        Map<String, Object> result = executor.execute(Map.of("type", "notify_user"), record(Map.of()));
+        Map<String, Object> result = execute(Map.of("type", "notify_user"), record(Map.of()));
         assertEquals(true, result.get("skipped"));
     }
 
@@ -272,21 +316,28 @@ class WorkflowActionExecutorTest {
         Record r = record(Map.of());
         r.setOwnerId(ownerId);
         Map<String, Object> action = Map.of("type", "notify_user", "target", "owner", "title", "Ciao");
-        Map<String, Object> result = executor.execute(action, r);
+        Map<String, Object> result = execute(action, r);
         assertEquals(ownerId, result.get("notified"));
         verify(notificationService).create(eq(ownerId), eq("Ciao"), isNull(), isNull());
     }
 
     @Test
     void sendWebhookSkippedWhenUrlMissing() {
-        Map<String, Object> result = executor.execute(Map.of("type", "send_webhook"), record(Map.of()));
+        Map<String, Object> result = execute(Map.of("type", "send_webhook"), record(Map.of()));
         assertEquals(true, result.get("skipped"));
+    }
+
+    @Test
+    void sendWebhookWaitsWhileOutgoingCommunicationIsPaused() {
+        gateOpen = false;
+        assertTrue(execute(Map.of("type", "send_webhook", "url", "https://example.test/"), null).containsKey("skipped"));
+        verifyNoInteractions(safeHttpClient);
     }
 
     @Test
     void sendWebhookBlockedBySsrfGuard() {
         Map<String, Object> action = Map.of("type", "send_webhook", "url", "http://169.254.169.254/latest/meta-data");
-        Map<String, Object> result = executorWith(new SafeHttpClient("Test CRM")).execute(action, record(Map.of()));
+        Map<String, Object> result = execute(executorWith(new SafeHttpClient("Test CRM")), action, record(Map.of()));
         assertEquals("url non consentito (SSRF)", result.get("skipped"));
     }
 
@@ -294,7 +345,7 @@ class WorkflowActionExecutorTest {
     @Test
     void sendWebhookReportsAnUnreachableTargetInsteadOfFailing() throws Exception {
         when(safeHttpClient.send(any(), any(), any(), any())).thenThrow(new java.net.ConnectException("refused"));
-        Map<String, Object> result = executor.execute(Map.of("type", "send_webhook", "url", "https://hooks.example.test/x"), record(Map.of()));
+        Map<String, Object> result = execute(Map.of("type", "send_webhook", "url", "https://hooks.example.test/x"), record(Map.of()));
         assertEquals("destinatario non raggiungibile", result.get("error"));
     }
 
@@ -304,7 +355,7 @@ class WorkflowActionExecutorTest {
         Map<String, Object> action = Map.of("type", "call_api", "url", "https://hooks.example.test/x", "method", "put", "secret", "s3cret");
 
         // record null: trigger schedulato senza tipo
-        assertEquals(200, executor.execute(action, null).get("status"));
+        assertEquals(200, execute(action, null).get("status"));
 
         org.mockito.ArgumentCaptor<String> body = org.mockito.ArgumentCaptor.forClass(String.class);
         org.mockito.ArgumentCaptor<Map<String, String>> headers = org.mockito.ArgumentCaptor.captor();
@@ -315,14 +366,14 @@ class WorkflowActionExecutorTest {
     @Test
     void sendEmailSkippedWhenNotConfigured() {
         Map<String, Object> action = Map.of("type", "send_email", "to", "a@b.com");
-        Map<String, Object> result = executor.execute(action, record(Map.of()));
+        Map<String, Object> result = execute(action, record(Map.of()));
         assertEquals("no key/to", result.get("skipped"));
     }
 
     @Test
     void delayActionDoesNotSleepAndReturnsMs() {
         long start = System.currentTimeMillis();
-        Map<String, Object> result = executor.execute(Map.of("type", "delay", "ms", 5000), null);
+        Map<String, Object> result = execute(Map.of("type", "delay", "ms", 5000), null);
         long elapsed = System.currentTimeMillis() - start;
         assertEquals(5000, result.get("delayed"));
         assertTrue(elapsed < 1000, "delay action non deve dormire davvero (vestigiale, fedele all'originale)");
@@ -330,7 +381,7 @@ class WorkflowActionExecutorTest {
 
     @Test
     void unknownActionTypeReturnsUnknown() {
-        Map<String, Object> result = executor.execute(Map.of("type", "frobnicate"), null);
+        Map<String, Object> result = execute(Map.of("type", "frobnicate"), null);
         assertEquals("frobnicate", result.get("unknown"));
     }
 
@@ -342,7 +393,7 @@ class WorkflowActionExecutorTest {
         Map<String, Object> action = Map.of("type", "send_email", "to", "a@b.com",
                 "subject", "Nuovo lead: {{record.name}}", "html", "<p title=\"{{record.name}}\">{{record.name}}</p>");
 
-        executor.execute(action, source);
+        execute(action, source);
 
         org.mockito.ArgumentCaptor<String> subject = org.mockito.ArgumentCaptor.captor();
         org.mockito.ArgumentCaptor<String> html = org.mockito.ArgumentCaptor.captor();
@@ -362,7 +413,7 @@ class WorkflowActionExecutorTest {
                 "type", "send_email", "to", "a@b.com", "subject", "Oggetto", "html", "<p>Hi!</p>"
         );
 
-        Map<String, Object> result = executor.execute(action, record(Map.of()));
+        Map<String, Object> result = execute(action, record(Map.of()));
 
         assertEquals(Boolean.TRUE, result.get("email"));
         verify(emailService).send(isNull(), eq("a@b.com"), eq("Oggetto"), eq("<p>Hi!</p>"));
@@ -376,7 +427,7 @@ class WorkflowActionExecutorTest {
             r.setStatus("prospect");
             r.setObjectType(objectType("opportunity", field("stage", FieldType.STATUS)));
 
-            executor.execute(Map.of("type", "update_record", "set", Map.of(key, "won")), r);
+            execute(Map.of("type", "update_record", "set", Map.of(key, "won")), stored(r));
 
             assertEquals("won", r.getStatus());
             assertEquals(Map.of("stage", "won"), r.getData());
@@ -389,7 +440,7 @@ class WorkflowActionExecutorTest {
         r.setStatus("prospect");
         r.setObjectType(objectType("opportunity", field("stage", FieldType.STATUS), field("name", FieldType.TEXT)));
 
-        executor.execute(Map.of("type", "update_record", "set", Map.of("name", "Tetto")), r);
+        execute(Map.of("type", "update_record", "set", Map.of("name", "Tetto")), stored(r));
 
         assertEquals("prospect", r.getStatus());
         assertEquals(Map.of("stage", "prospect", "name", "Tetto"), r.getData());
@@ -400,7 +451,7 @@ class WorkflowActionExecutorTest {
         when(objectTypeRepository.findByKey("opportunity"))
                 .thenReturn(Optional.of(objectType("opportunity", field("stage", FieldType.STATUS))));
 
-        executor.execute(Map.of("type", "create_record", "objectKey", "opportunity", "map", Map.of("status", "won")), null);
+        execute(Map.of("type", "create_record", "objectKey", "opportunity", "map", Map.of("status", "won")), null);
 
         org.mockito.ArgumentCaptor<Record> created = org.mockito.ArgumentCaptor.forClass(Record.class);
         verify(recordRepository).save(created.capture());

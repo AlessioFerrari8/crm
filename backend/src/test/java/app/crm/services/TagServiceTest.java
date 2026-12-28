@@ -18,7 +18,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import javax.swing.text.html.Option;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -47,7 +46,7 @@ class TagServiceTest {
     @BeforeEach
     void setUp() {
         tagService = new TagService(tagRepository, recordTagRepository, objectTypeRepository, rbacService,
-                new RecordAccessService(recordRepository, rbacService, AllModulesOn.service()));
+                new RecordAccessService(recordRepository, rbacService, List.of(), AllModulesOn.service()));
         ObjectType type = new ObjectType();
         type.setKey("ticket");
 

@@ -72,9 +72,8 @@ used as HMAC-SHA256 keys), `JWT_PORTAL_SECRET`, `QUOTE_ACCEPT_SECRET`, `MFA_SECR
 
 Optional env vars for the workflow engine's `send_email` action (Phase 5): `RESEND_API_KEY`,
 `RESEND_FROM_EMAIL` — both default to empty, in which case the action just skips (see the
-Workflow engine section below for why there's no hardcoded default). `WORKFLOW_EXECUTOR_*`
-(core/max pool size, queue capacity) tune the dedicated `@Async` thread pool, sensible defaults
-provided. `UPLOAD_DIR` (Phase 6, Files module) — local disk directory for uploaded files,
+Workflow engine section below for why there's no hardcoded default). `WORKFLOW_EXECUTOR_CORE_POOL_SIZE`
+(default 4) is the number of threads of the dedicated `@Async` pool; its queue has no limit. `UPLOAD_DIR` (Phase 6, Files module) — local disk directory for uploaded files,
 defaults to `./uploads`, created automatically if missing.
 
 Note: the design plan (`00-OVERVIEW.md`) calls for MySQL (for native `JSON_EXTRACT` path

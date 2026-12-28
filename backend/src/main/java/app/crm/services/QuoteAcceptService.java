@@ -1,7 +1,6 @@
 package app.crm.services;
 
 import app.crm.entities.Record;
-import app.crm.events.RecordUpdatedEvent;
 import app.crm.exceptions.BadRequestException;
 import app.crm.exceptions.NotFoundException;
 import app.crm.repositories.DocumentLineRepository;
@@ -9,7 +8,6 @@ import app.crm.repositories.RecordRepository;
 import app.crm.security.Actor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +17,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -38,7 +37,7 @@ public class QuoteAcceptService {
     private final DocumentLockGuard documentLockGuard;
     private final RecordAccessService recordAccess;
     private final AuditService auditService;
-    private final ApplicationEventPublisher events;
+    private final RecordWriter recordWriter;
 
     @Value("${app.quote.accept-secret}")
     private String secret;
@@ -83,14 +82,12 @@ public class QuoteAcceptService {
     public String createLink(Actor actor, UUID quoteId) {
         Record quote = recordsService.findOne(actor, "quote", quoteId).record();
         recordAccess.assertWritable(actor, quoteId);
-        documentLockGuard.assertEditable("quote", quoteId);
+        documentLockGuard.assertUnlocked(quote);
         String token = CampaignService.randomToken();
-        Map<String, Object> data = new LinkedHashMap<>(data(quote));
-        data.put("acceptToken", token);
-        data.put("sentAt", Instant.now().toString());
-        quote.setData(data);
         // si accetta solo un preventivo inviato: rimandarne uno rifiutato lo riapre
-        if (!"accepted".equals(quote.getStatus())) RecordStatus.write(quote, "sent");
+        String status = "accepted".equals(quote.getStatus()) ? null : "sent";
+        recordWriter.update(actor, quote, Map.of("acceptToken", token, "sentAt", Instant.now().toString()),
+                new WriteOptions(null, status, null, null, WriteOrigin.SYSTEM, true));
         auditService.log(actor, "quote.link", "quote", quoteId.toString(), null, null);
         return frontendBaseUrl + "/q/" + quoteId + "?t=" + token + "&s=" + sign(quoteId, token);
     }
@@ -112,13 +109,14 @@ public class QuoteAcceptService {
     // un click, timestamp, IP. Poi partono i workflow che esistono già (conversione in ordine, notifiche)
     @Transactional
     public void accept(UUID id, String token, String sig, String note, String ip) {
-        accept(load(id, token, sig), note, ip);
+        accept(Actor.SYSTEM, load(id, token, sig), note, ip);
     }
 
     // stessa accettazione dal portale clienti: lì l'appartenenza l'ha già verificata PortalAccessService.assertOwned, qui
     // non si ricontrolla
     @Transactional
-    public void accept(Record q, String note, String ip) {
+    public void accept(Actor actor, Record q, String note, String ip) {
+        recordWriter.lock(List.of(q));
         if (data(q).get("acceptedAt") != null) return; // doppio click: idempotente, non un errore
         // il link vecchio resta nella posta del cliente: non deve accettare un'offerta già sostituita
         if (DocumentLockGuard.SUPERSEDED.equals(q.getStatus())) {
@@ -126,18 +124,12 @@ public class QuoteAcceptService {
         }
         if (expired(q)) throw new BadRequestException("Il preventivo è scaduto: chiedi un'offerta aggiornata");
         if (!acceptable(q)) throw new BadRequestException("Questo preventivo non si può più accettare");
-        Map<String, Object> before = data(q);
-        String beforeStatus = q.getStatus();
-        Map<String, Object> data = new LinkedHashMap<>(before);
+        Map<String, Object> data = new LinkedHashMap<>();
         data.put("acceptedAt", Instant.now().toString());
         data.put("acceptIp", ip);
         if (note != null && !note.isBlank()) data.put("acceptNote", note.strip().substring(0, Math.min(note.strip().length(), 1000)));
-        data.remove("acceptToken"); // il link ha fatto il suo lavoro
-        q.setData(data);
-        RecordStatus.write(q, "accepted");
-        recordRepository.save(q);
-        // lo stesso evento di RecordsService.update: è quello che fa scattare i workflow su field.changed
-        events.publishEvent(new RecordUpdatedEvent("quote", q, before, beforeStatus));
+        data.put("acceptToken", null); // il link ha fatto il suo lavoro
+        recordWriter.update(actor, q, data, new WriteOptions(null, "accepted", null, ip, WriteOrigin.PORTAL, true));
     }
 
     // 404 per tutto: token sbagliato, firma sbagliata, record inesistente. Un 403 confermerebbe che esiste

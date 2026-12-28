@@ -23,14 +23,11 @@ public class WorkflowSeeder implements ApplicationRunner {
 
         // solo avvisi interni: tutto quello che scrive a un cliente o crea documenti lo accende l'utente
         boolean startsActive() {
-            return !REPEATING.contains(seedKey) && actions.stream().allMatch(a -> INTERNAL_ACTIONS.contains(String.valueOf(a.get("type"))));
+            return actions.stream().allMatch(a -> INTERNAL_ACTIONS.contains(String.valueOf(a.get("type"))));
         }
     }
 
     private static final Set<String> INTERNAL_ACTIONS = Set.of("notify_user", "create_reminder");
-    // "in_days" vale ogni giorno dell'intervallo e lo scheduler gira ogni ora: finché il motore non riconosce i doppioni
-    // creerebbero un promemoria all'ora per lo stesso contratto
-    private static final Set<String> REPEATING = Set.of("contract-expiring", "subscription-renewal");
 
     private static Map<String, Object> rule(String field, String op, Object value) {
         return Map.of("field", field, "op", op, "value", value);

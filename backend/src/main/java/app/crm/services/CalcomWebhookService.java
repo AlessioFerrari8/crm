@@ -1,6 +1,5 @@
 package app.crm.services;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import app.crm.entities.ObjectType;
 import app.crm.entities.Record;
 import app.crm.entities.RecordNote;
@@ -11,6 +10,8 @@ import app.crm.repositories.ObjectTypeRepository;
 import app.crm.repositories.RecordNoteRepository;
 import app.crm.repositories.RecordRepository;
 import app.crm.repositories.WebhookDeliveryRepository;
+import app.crm.security.Actor;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,7 +24,6 @@ import java.security.MessageDigest;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 // Integrazione Cal.com: riceve i webhook di prenotazione (BOOKING_CREATED/RESCHEDULED/CANCELLED)
@@ -41,6 +41,7 @@ public class CalcomWebhookService {
 
     private final ObjectTypeRepository objectTypeRepository;
     private final RecordRepository recordRepository;
+    private final RecordWriter recordWriter;
     private final RecordNoteRepository recordNoteRepository;
     private final RecordQueryService recordQueryService;
     private final WebhookDeliveryRepository deliveryRepository;
@@ -88,30 +89,22 @@ public class CalcomWebhookService {
         String uid = str(payload.get("uid"));
         String title = str(payload.get("title"));
 
-        Record record = (uid != null
-                ? recordQueryService.findIdByFieldValue(type.getId(), "externalId", uid)
-                        .flatMap(recordRepository::findById)
-                : java.util.Optional.<Record>empty())
-                .orElseGet(() -> {
-                    Record r = new Record();
-                    r.setObjectType(type);
-                    return r;
-                });
-        boolean isNew = record.getId() == null;
+        Record existing = uid == null ? null : recordQueryService.findIdByFieldValue(type.getId(), "externalId", uid)
+                .flatMap(recordRepository::findById).orElse(null);
 
-        Map<String, Object> data = new LinkedHashMap<>(record.getData() != null ? record.getData() : Map.of());
+        Map<String, Object> data = new LinkedHashMap<>();
         data.put("title", title != null ? title : "Prenotazione Cal.com");
         if (payload.get("startTime") != null) data.put("start", str(payload.get("startTime")));
         if (payload.get("endTime") != null) data.put("end", str(payload.get("endTime")));
         if (payload.get("location") instanceof String loc && !loc.isBlank()) data.put("location", loc);
         if (uid != null) data.put("externalId", uid);
 
-        record.setTitle(String.valueOf(data.get("title")));
-        record.setData(data);
-        recordRepository.save(record);
+        WriteOptions options = WriteOptions.of(WriteOrigin.SYSTEM, null);
+        Record record = existing == null ? recordWriter.create(Actor.SYSTEM, type, data, options)
+                : recordWriter.update(Actor.SYSTEM, existing, data, options);
 
         // nota con i partecipanti sulla timeline dell'evento (solo alla prima creazione)
-        if (isNew) {
+        if (existing == null) {
             String attendees = attendeeSummary(payload);
             if (!attendees.isBlank()) {
                 RecordNote note = new RecordNote();
@@ -131,8 +124,7 @@ public class CalcomWebhookService {
         recordQueryService.findIdByFieldValue(type.getId(), "externalId", uid)
                 .flatMap(recordRepository::findById)
                 .ifPresent(r -> {
-                    r.setDeleted(true);
-                    recordRepository.save(r);
+                    recordWriter.delete(Actor.SYSTEM, r, WriteOptions.of(WriteOrigin.SYSTEM, null));
                     log.info("Cal.com booking {} cancellato: calendar_event {} rimosso", uid, r.getId());
                 });
     }

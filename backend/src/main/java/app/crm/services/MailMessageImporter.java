@@ -1,6 +1,5 @@
 package app.crm.services;
 
-import jakarta.mail.FolderClosedException;
 import app.crm.dtos.UpsertRecordDto;
 import app.crm.entities.MailboxConfig;
 import app.crm.entities.Record;
@@ -11,13 +10,13 @@ import app.crm.repositories.UserRepository;
 import app.crm.repositories.UserRoleRepository;
 import app.crm.security.Actor;
 import app.crm.security.ActorType;
+import jakarta.mail.FolderClosedException;
 import jakarta.mail.Message;
 import jakarta.mail.MessagingException;
 import jakarta.mail.Multipart;
 import jakarta.mail.Part;
 import jakarta.mail.StoreClosedException;
 import jakarta.mail.internet.InternetAddress;
-import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeUtility;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +29,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.List;
+import java.util.Objects;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -40,6 +41,7 @@ import java.util.regex.Pattern;
 public class MailMessageImporter {
 
     private final RecordsService recordsService;
+    private final RecordWriter recordWriter;
     private final RecordRepository recordRepository;
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
@@ -115,7 +117,7 @@ public class MailMessageImporter {
         dto.setData(data);
         dto.setOwnerId(box.getDefaultOwnerId());
 
-        Record created = recordsService.createInternal(actor, box.getTargetObjectKey(), dto, "mailscanner");
+        Record created = recordsService.createInternal(actor, box.getTargetObjectKey(), dto, "mailscanner", WriteOrigin.MAIL);
 
         store(attachments, created.getId(), box.getDefaultOwnerId(), true);
     }
@@ -287,8 +289,8 @@ public class MailMessageImporter {
         note.setBody(text.length() > 4000 ? text.substring(0, 3990) + "\n[...]" : text );
         boolean fromRequester = notesService.createFromMail(actor, ticket, from, note).isCustomerVisible();
         if ("closed".equals(ticket.getStatus())) {
-            RecordStatus.write(ticket, "open");
-            recordRepository.save(ticket);
+            recordWriter.update(actor, ticket, Map.of(),
+                    new WriteOptions(null, "open", null, "mailscanner", WriteOrigin.MAIL, true));
         }
         return fromRequester;
     }

@@ -5,11 +5,10 @@ import app.crm.dtos.ObjectTypeView;
 import app.crm.dtos.QueryRecordsDto;
 import app.crm.dtos.RecordQueryResponse;
 import app.crm.dtos.UpsertRecordDto;
-import app.crm.entities.FieldDef;
-import app.crm.entities.ObjectType;
 import app.crm.entities.Record;
 import app.crm.exceptions.BadRequestException;
 import app.crm.exceptions.NotFoundException;
+import app.crm.exceptions.ApiException;
 import app.crm.exceptions.RbacDeniedException;
 import app.crm.repositories.ApiKeyRepository;
 import app.crm.repositories.ObjectTypeRepository;
@@ -18,6 +17,7 @@ import app.crm.security.Actor;
 import app.crm.security.ActorType;
 import app.crm.security.PermAction;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 
@@ -80,7 +80,7 @@ public class McpTools {
             throw new RbacDeniedException("Chiave in sola lettura per MCP: per scrivere ne serve una creata con la scrittura abilitata");
         }
         return switch (name) {
-            case "list_objects" -> objectTypeRepository.findAllByOrderBySortOrderAsc().stream()
+            case "list_objects" -> objectTypeRepository.findAllByOrderBySortOrderAscKeyAsc().stream()
                     .filter(t -> can(actor, t.getKey()))
                     .map(t -> Map.of("key", t.getKey(), "label", objectTypeViews.of(t, true).label()))
                     .toList();
@@ -90,11 +90,11 @@ public class McpTools {
                 Record r = recordsService.findOne(actor, keyOf(uuid(args, "recordId")), uuid(args, "recordId")).record();
                 yield full(r);
             }
-            // McpOrigin: i workflow partono, ma senza send_email, send_webhook e gli altri invii verso l'esterno
-            case "create_record" -> full(McpOrigin.call(() -> recordsService.create(actor, str(args, "objectKey"), dto(args), "mcp")));
+            // MCP: i workflow partono, ma senza send_email, send_webhook e gli altri invii verso l'esterno
+            case "create_record" -> full(recordsService.createInternal(actor, str(args, "objectKey"), dto(args), "mcp", WriteOrigin.MCP));
             case "update_record" -> {
                 UUID id = uuid(args, "recordId");
-                yield full(McpOrigin.call(() -> recordsService.update(actor, keyOf(id), id, dto(args), "mcp")));
+                yield full(recordsService.updateInternal(actor, keyOf(id), id, dto(args), "mcp", WriteOrigin.MCP));
             }
             case "run_report" -> reportService.run(actor, uuid(args, "reportId"));
             default -> throw new BadRequestException("Tool sconosciuto: " + name);
@@ -161,7 +161,7 @@ public class McpTools {
     private String keyOf(UUID id) {
         return recordRepository.findByIdAndIsDeletedFalse(id)
                 .map(r -> r.getObjectType().getKey())
-                .orElseThrow(() -> new NotFoundException("Record non trovato"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "RECORD_NOT_FOUND"));
     }
 
     // solo le chiavi hanno questo limite: chi arriva col suo utente ha già gli stessi permessi dall'interfaccia

@@ -77,7 +77,7 @@ public class MenuService {
     // names: i nomi che i tipi stanno per prendere, per mostrare il menu prima di confermarlo
     MenuView view(List<String> chosen, ModuleState state, Map<String, String> names) {
         Map<String, MenuView.Entry> entries = new LinkedHashMap<>();
-        for (ObjectType type : objectTypes.findAllByOrderBySortOrderAsc()) {
+        for (ObjectType type : objectTypes.findAllByOrderBySortOrderAscKeyAsc()) {
             if (isShown(type, state)) {
                 String name = names.getOrDefault(type.getKey(), ObjectTypeView.pluralLabel(type, language.current()));
                 entries.put(type.getKey(), new MenuView.Entry(type.getKey(), name));

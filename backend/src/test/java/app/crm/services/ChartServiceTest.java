@@ -52,7 +52,7 @@ class ChartServiceTest {
     @BeforeEach
     void setUp() {
         chartService = new ChartService(chartRepository, objectTypeRepository, recordRepository, pageRepository,
-                new RecordAccessService(recordRepository, rbacService, AllModulesOn.service()));
+                new RecordAccessService(recordRepository, rbacService, List.of(), AllModulesOn.service()));
         lenient().when(rbacService.resolve(any(), any(), any())).thenReturn(new RbacService.Resolution(true, PermScope.ALL));
         obj = new ObjectType();
         obj.setId(UUID.randomUUID());

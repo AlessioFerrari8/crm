@@ -39,6 +39,20 @@ class RecordValidatorTest {
         assertThrows(RecordValidationException.class, () -> validator.validate(List.of(f), Map.of()));
     }
 
+    // chi legge l'errore deve sapere quale campo, in quale lingua e con quale limite
+    @Test
+    void errorsCarryACodeTheFieldAndTheLimit() {
+        FieldDef amount = field("amount", FieldType.NUMBER);
+        amount.setLabel("Importo");
+        amount.setMax(1000f);
+
+        RecordValidationException e = assertThrows(RecordValidationException.class,
+                () -> validator.validate(List.of(amount), Map.of("amount", 1001)));
+
+        assertEquals("FIELD_VALUE_TOO_BIG", e.getCode());
+        assertEquals(Map.of("key", "amount", "field", "Importo", "limit", "1000"), e.getParams());
+    }
+
     @Test
     void defaultValueAppliedWhenMissing() {
         FieldDef f = field("priority", FieldType.TEXT);

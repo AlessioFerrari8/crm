@@ -20,13 +20,25 @@ class CampaignSenderTest {
     @Mock private CampaignRecipientRepository recipients;
     @Mock private CampaignDelivery delivery;
     @Mock private StartupGate startupGate;
+    @Mock private OutboundGate outboundGate;
     @Mock private ModuleService modules;
     @InjectMocks private CampaignSender sender;
 
     @Test
     void withTheModuleOffNothingLeaves() {
         when(startupGate.isReady()).thenReturn(true);
+        when(outboundGate.open()).thenReturn(true);
         when(modules.isEnabled("marketing")).thenReturn(false);
+
+        sender.tick();
+
+        verifyNoInteractions(campaigns, recipients, delivery);
+    }
+
+    @Test
+    void withOutgoingCommunicationPausedNothingLeaves() {
+        when(startupGate.isReady()).thenReturn(true);
+        when(outboundGate.open()).thenReturn(false);
 
         sender.tick();
 

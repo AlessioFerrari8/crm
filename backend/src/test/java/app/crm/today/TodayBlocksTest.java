@@ -110,6 +110,22 @@ class TodayBlocksTest extends WebTestBase {
         assertEquals(8, today.list("late", actor(me), at("2033-02-01T09:00:00")).items().size());
     }
 
+    // con "Solo i propri" quello che mi hanno assegnato è lavoro mio, e lo posso chiudere
+    @Test
+    void ownScopeShowsTheWorkAssignedToMe() {
+        User me = user("Marco", work(PermScope.OWN));
+        User other = user("Altro");
+        String mine = me.getId().toString();
+        record("task", other, "title", "Attività passata a me", "dueDate", "2033-05-04T09:00:00Z", "assignee", mine);
+        record("calendar_event", other, "title", "Evento per me", "start", "2033-05-04T09:00:00Z", "assignee", mine);
+
+        TodayResponse response = load(me, at("2033-05-04T08:00:00"));
+
+        assertEquals(List.of("Attività passata a me"), titles(response, "today"));
+        assertTrue(block(response, "today").items().getFirst().canComplete());
+        assertEquals(List.of("Evento per me"), titles(response, "appointments"));
+    }
+
     @Test
     void ownScopeNeverShowsRecordsOfOthers() {
         User me = user("Marco", work(PermScope.OWN));

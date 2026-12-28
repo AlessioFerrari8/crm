@@ -41,7 +41,7 @@ public class NumberingController {
     @GetMapping
     @RequirePerm(resource = NumberingPermission.RESOURCE, action = PermAction.READ)
     public List<NumberingView> list() {
-        return objectTypes.findAllByOrderBySortOrderAsc().stream()
+        return objectTypes.findAllByOrderBySortOrderAscKeyAsc().stream()
                 .filter(t -> t.getNumberingField() != null && moduleService.isTypeEnabled(t.getKey()))
                 .map(numbers::view)
                 .toList();

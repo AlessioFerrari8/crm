@@ -46,7 +46,7 @@ public class RecordValidator {
             }
             if (isEmpty(v)) {
                 if (f.isRequired()) {
-                    throw new RecordValidationException("Campo obbligatorio mancante: " + f.getLabel());
+                    throw new RecordValidationException("FIELD_VALUE_REQUIRED", f);
                 }
                 continue;
             }
@@ -89,6 +89,17 @@ public class RecordValidator {
         return RecordStatus.field(fields).map(f -> data.get(f.getKey())).map(String::valueOf).orElse(null);
     }
 
+    // lo stesso valore, anche scritto in un altro modo: "1.234,56" e 1234.56, un campo vuoto e uno che non c'è
+    boolean sameValue(FieldDef f, Object stored, Object valid) {
+        if (isEmpty(stored) || isEmpty(valid)) return isEmpty(stored) && isEmpty(valid);
+        if (ConditionEvaluator.sameValue(stored, valid)) return true;
+        try {
+            return ConditionEvaluator.sameValue(coerce(f, stored), valid);
+        } catch (RecordValidationException e) {
+            return false;
+        }
+    }
+
     private boolean isEmpty(Object v) {
         return v == null || (v instanceof String s && s.isEmpty());
     }
@@ -128,19 +139,24 @@ public class RecordValidator {
     private Long integerNum(FieldDef f, Object v) {
         BigDecimal n = parseNumber(f, v, false);
         if (n.stripTrailingZeros().scale() > 0) {
-            throw new RecordValidationException(f.getLabel() + ": deve essere intero");
+            throw new RecordValidationException("FIELD_VALUE_NOT_INTEGER", f);
         }
         return bounded(f, n).longValue();
     }
 
     private BigDecimal bounded(FieldDef f, BigDecimal n) {
         if (f.getMin() != null && n.compareTo(new BigDecimal(f.getMin().toString())) < 0) {
-            throw new RecordValidationException(f.getLabel() + ": minimo " + f.getMin());
+            throw new RecordValidationException("FIELD_VALUE_TOO_SMALL", f, limit(f.getMin()));
         }
         if (f.getMax() != null && n.compareTo(new BigDecimal(f.getMax().toString())) > 0) {
-            throw new RecordValidationException(f.getLabel() + ": massimo " + f.getMax());
+            throw new RecordValidationException("FIELD_VALUE_TOO_BIG", f, limit(f.getMax()));
         }
         return n;
+    }
+
+    // 10 e non 10.0
+    private static Map<String, Object> limit(Number n) {
+        return Map.of("limit", new BigDecimal(n.toString()).stripTrailingZeros().toPlainString());
     }
 
     private BigDecimal parseNumber(FieldDef f, Object v, boolean money) {
@@ -154,7 +170,7 @@ public class RecordValidator {
         } catch (NumberFormatException ignored) {
             // stesso esito di un numero troppo grande
         }
-        throw new RecordValidationException(f.getLabel() + ": numero non valido");
+        throw new RecordValidationException("FIELD_VALUE_NOT_NUMBER", f);
     }
 
     // riporta a 1234.56 i modi in cui una persona scrive un numero. Le migliaia valgono solo a gruppi di tre: una data
@@ -177,14 +193,14 @@ public class RecordValidator {
     private String str(FieldDef f, Object v) {
         String s = String.valueOf(v);
         if (f.getMin() != null && s.length() < f.getMin()) {
-            throw new RecordValidationException(f.getLabel() + ": min " + f.getMin().intValue() + " caratteri");
+            throw new RecordValidationException("FIELD_VALUE_TOO_SHORT", f, limit(f.getMin()));
         }
         if (f.getMax() != null && s.length() > f.getMax()) {
-            throw new RecordValidationException(f.getLabel() + ": max " + f.getMax().intValue() + " caratteri");
+            throw new RecordValidationException("FIELD_VALUE_TOO_LONG", f, limit(f.getMax()));
         }
         // SafeRegex: match con deadline, una regex admin patologica (ReDoS) non blocca il thread
         if (f.getPattern() != null && !SafeRegex.find(f.getPattern(), s)) {
-            throw new RecordValidationException(f.getLabel() + ": formato non valido");
+            throw new RecordValidationException("FIELD_VALUE_BAD_FORMAT", f);
         }
         return s;
     }
@@ -192,7 +208,7 @@ public class RecordValidator {
     private String coerceColor(FieldDef f, Object v) {
         String s = String.valueOf(v);
         if (!s.matches("^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")) {
-            throw new RecordValidationException(f.getLabel() + ": colore hex non valido");
+            throw new RecordValidationException("FIELD_VALUE_NOT_COLOR", f);
         }
         return s;
     }
@@ -213,7 +229,7 @@ public class RecordValidator {
     private String coerceEmail(FieldDef f, Object v) {
         String s = String.valueOf(v);
         if (!s.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
-            throw new RecordValidationException(f.getLabel() + ": email non valida");
+            throw new RecordValidationException("FIELD_VALUE_NOT_EMAIL", f);
         }
         return s.toLowerCase();
     }
@@ -226,7 +242,7 @@ public class RecordValidator {
                 throw new URISyntaxException(s, "manca lo schema");
             }
         } catch (URISyntaxException e) {
-            throw new RecordValidationException(f.getLabel() + ": URL non valido");
+            throw new RecordValidationException("FIELD_VALUE_NOT_URL", f);
         }
         return s;
     }
@@ -237,7 +253,7 @@ public class RecordValidator {
             boolean found = opts.stream()
                     .anyMatch(opt -> String.valueOf(opt.get("value")).equals(String.valueOf(v)));
             if (!found) {
-                throw new RecordValidationException(f.getLabel() + ": valore non ammesso");
+                throw new RecordValidationException("FIELD_VALUE_NOT_ALLOWED", f);
             }
         }
         return v;
@@ -268,7 +284,7 @@ public class RecordValidator {
                 default -> parseDateTime(s);
             };
         } catch (DateTimeException e) {
-            throw new RecordValidationException(f.getLabel() + ": data non valida");
+            throw new RecordValidationException("FIELD_VALUE_NOT_DATE", f);
         }
     }
 
@@ -292,12 +308,12 @@ public class RecordValidator {
 
     private Map<String, Object> coerceGeo(FieldDef f, Object v) {
         if (!(v instanceof Map<?, ?> m)) {
-            throw new RecordValidationException(f.getLabel() + ": coordinate {lat,lng} richieste");
+            throw new RecordValidationException("FIELD_VALUE_NOT_PLACE", f);
         }
         Object lat = m.get("lat");
         Object lng = m.get("lng");
         if (!(lat instanceof Number) || !(lng instanceof Number)) {
-            throw new RecordValidationException(f.getLabel() + ": coordinate {lat,lng} richieste");
+            throw new RecordValidationException("FIELD_VALUE_NOT_PLACE", f);
         }
         return Map.of("lat", ((Number) lat).doubleValue(), "lng", ((Number) lng).doubleValue());
     }

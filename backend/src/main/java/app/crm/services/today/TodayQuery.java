@@ -27,6 +27,7 @@ public class TodayQuery {
 
     public static final int ROWS = 5;
     public static final int ALL_ROWS = 200;
+    private static final Set<String> COMPLETABLE = Set.of("task", "reminder");
 
     private final NamedParameterJdbcTemplate jdbc;
     private final TodayScope scope;
@@ -38,7 +39,7 @@ public class TodayQuery {
         }
     }
 
-    private record Row(UUID id, String objectKey, String title, String status, UUID ownerId, String at, String day,
+    private record Row(UUID id, String objectKey, String title, String status, boolean completable, String at, String day,
                        BigDecimal amount, String subtitle, String company, String contact, long total) {
     }
 
@@ -64,10 +65,13 @@ public class TodayQuery {
             Part part = parts.get(i);
             bound.put("type" + i, part.type().typeId());
             bound.put("key" + i, part.type().key());
+            // solo attività e promemoria si chiudono con la spunta, e solo da chi li può modificare
+            String completable = COMPLETABLE.contains(part.type().key())
+                    ? scope.write(actor, part.type().key()).map(w -> w.condition("r", "me")).orElse("FALSE") : "FALSE";
             if (part.type().owner() != null) {
                 bound.put("owner" + i, part.type().owner());
             }
-            selects.add("SELECT r.id, CAST(:key" + i + " AS text) AS object_key, r.title, r.status, r.owner_id, "
+            selects.add("SELECT r.id, CAST(:key" + i + " AS text) AS object_key, r.title, r.status, " + completable + " AS completable, "
                     + part.at() + " AS at, " + part.amount() + " AS amount, " + part.subtitle() + " AS subtitle, "
                     + "r.data->>'company' AS company, r.data->>'contact' AS contact "
                     + "FROM record r WHERE r.object_type_id = :type" + i + " AND r.is_deleted = false AND "
@@ -81,12 +85,10 @@ public class TodayQuery {
         Map<UUID, TodayItem.Customer> customers = customers(actor, rows.stream()
                 .flatMap(r -> Stream.of(r.company(), r.contact())).toList());
         String today = String.valueOf(params.get("today"));
-        // il permesso di scrittura si chiede una volta per tipo, non per riga
-        Map<String, Optional<TodayScope.Scoped>> writable = new HashMap<>();
         return rows.stream()
                 .map(r -> new TodayItem(r.id(), r.objectKey(), r.title(), r.subtitle(), r.at(), r.amount(),
                         customer(customers, r.company(), r.contact()),
-                        r.day() != null && r.day().compareTo(today) < 0, completable(actor, r, writable), r.status()))
+                        r.day() != null && r.day().compareTo(today) < 0, r.completable(), r.status()))
                 .toList();
     }
 
@@ -107,16 +109,15 @@ public class TodayQuery {
             return found;
         }
         for (String key : List.of("company", "contact")) {
-            scope.read(actor, key).ifPresent(type -> jdbc.query(
-                    "SELECT id, title, owner_id FROM record WHERE object_type_id = :type AND is_deleted = false "
-                            + "AND id IN (:ids)",
-                    Map.of("type", type.typeId(), "ids", ids),
-                    rs -> {
-                        if (type.covers(rs.getObject("owner_id", UUID.class))) {
-                            UUID id = rs.getObject("id", UUID.class);
-                            found.put(id, new TodayItem.Customer(id, key, rs.getString("title")));
-                        }
-                    }));
+            scope.read(actor, key).ifPresent(type -> {
+                Map<String, Object> params = new HashMap<>(Map.of("type", type.typeId(), "ids", ids));
+                params.put("owner", type.owner());
+                jdbc.query("SELECT r.id, r.title FROM record r WHERE r.object_type_id = :type AND r.is_deleted = false "
+                        + "AND r.id IN (:ids) AND " + type.condition("r", "owner"), params, rs -> {
+                    UUID id = rs.getObject("id", UUID.class);
+                    found.put(id, new TodayItem.Customer(id, key, rs.getString("title")));
+                });
+            });
         }
         return found;
     }
@@ -126,19 +127,9 @@ public class TodayQuery {
         return customer != null ? customer : found.get(uuid(contact));
     }
 
-    // solo attività e promemoria ancora aperti si chiudono con la spunta
-    private boolean completable(Actor actor, Row row, Map<String, Optional<TodayScope.Scoped>> writable) {
-        if (!"task".equals(row.objectKey()) && !"reminder".equals(row.objectKey())) {
-            return false;
-        }
-        return writable.computeIfAbsent(row.objectKey(), key -> scope.write(actor, key))
-                .map(s -> s.covers(row.ownerId()))
-                .orElse(false);
-    }
-
     private static Row row(ResultSet rs) throws SQLException {
         return new Row(rs.getObject("id", UUID.class), rs.getString("object_key"), rs.getString("title"),
-                rs.getString("status"), rs.getObject("owner_id", UUID.class), rs.getString("at"), rs.getString("day"),
+                rs.getString("status"), rs.getBoolean("completable"), rs.getString("at"), rs.getString("day"),
                 rs.getBigDecimal("amount"), rs.getString("subtitle"), rs.getString("company"),
                 rs.getString("contact"), rs.getLong("total"));
     }

@@ -5,12 +5,17 @@ import app.crm.dtos.SortSpec;
 import app.crm.entities.FieldDef;
 import app.crm.entities.FieldType;
 import app.crm.entities.ObjectType;
+import app.crm.exceptions.ApiException;
 import app.crm.exceptions.BadRequestException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -33,6 +38,13 @@ public class RecordFilterCompiler {
     private static final int MAX_WHERE = 20_000;
     private static final int MAX_SORTS = 5;
 
+    // il valore che in un campo utente, o sul proprietario, vuol dire "chi sta guardando"
+    private static final String ME = "$me";
+
+    // più valori in una lista, o uno solo: si confrontano per contenimento, che vale per tutti e due
+    private static final Set<FieldType> CONTAINED = Set.of(FieldType.RELATION, FieldType.LOOKUP, FieldType.USER,
+            FieldType.MULTISELECT, FieldType.TAGS);
+
     private static final Map<String, String> NATIVE_COLUMNS = Map.of(
             "title", "title",
             "status", "status",
@@ -41,11 +53,13 @@ public class RecordFilterCompiler {
             "updatedAt", "updated_at"
     );
 
-    public String compileWhere(FilterGroup filter, ObjectType obj, List<Object> params) {
+    // me: chi sta guardando. Un campo o un operatore che non esiste è un errore: ignorare la condizione vorrebbe dire
+    // rispondere con più righe di quelle chieste, e a una campagna con più destinatari
+    public String compileWhere(FilterGroup filter, ObjectType obj, UUID me, List<Object> params) {
         if (filter == null) {
             return null;
         }
-        String where = compileGroup(filter, obj, params);
+        String where = compileGroup(filter, obj, me, params);
         if (where != null && where.length() > MAX_WHERE) {
             throw new BadRequestException("Il filtro ha troppe condizioni: riducilo");
         }
@@ -83,15 +97,15 @@ public class RecordFilterCompiler {
     }
 
     @SuppressWarnings("unchecked")
-    private String compileGroup(Object node, ObjectType obj, List<Object> params) {
+    private String compileGroup(Object node, ObjectType obj, UUID me, List<Object> params) {
         String combinator = extractCombinator(node);
         List<Object> conditions = (List<Object>) extractConditions(node);
-        if (combinator == null || conditions == null || conditions.isEmpty()) {
+        if (conditions == null || conditions.isEmpty()) {
             return null;
         }
         List<String> parts = new ArrayList<>();
         for (Object c : conditions) {
-            String compiled = isGroup(c) ? compileGroup(c, obj, params) : compileSingleCondition(c, obj, params);
+            String compiled = isGroup(c) ? compileGroup(c, obj, me, params) : compileSingleCondition(c, obj, me, params);
             if (compiled != null && !compiled.isBlank()) {
                 parts.add(compiled);
             }
@@ -103,7 +117,7 @@ public class RecordFilterCompiler {
         return "(" + String.join(joiner, parts) + ")";
     }
 
-    private boolean isGroup(Object node) {
+    static boolean isGroup(Object node) {
         if (node instanceof FilterGroup) {
             return true;
         }
@@ -131,37 +145,36 @@ public class RecordFilterCompiler {
         return null;
     }
 
-    private String compileSingleCondition(Object node, ObjectType obj, List<Object> params) {
-        if (!(node instanceof Map<?, ?> m)) {
-            return null;
+    private String compileSingleCondition(Object node, ObjectType obj, UUID me, List<Object> params) {
+        Map<?, ?> m = node instanceof Map<?, ?> map ? map : Map.of();
+        String field = String.valueOf(m.get("field"));
+        if (!knows(obj, field)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "FILTER_FIELD_UNKNOWN", Map.of("field", field));
         }
-        Object field = m.get("field");
-        Object op = m.get("op");
-        Object value = m.get("value");
-        Object value2 = m.get("value2");
-        if (!(field instanceof String f) || !(op instanceof String o)) {
-            return null;
-        }
-        return compileCondition(f, o, value, value2, obj, params);
+        return compileCondition(field, String.valueOf(m.get("op")), m.get("value"), m.get("value2"), obj, me, params);
     }
 
-    private String compileCondition(String field, String op, Object value, Object value2, ObjectType obj, List<Object> params) {
-        if (!SAFE_KEY.matcher(field).matches()) {
-            return null;
-        }
+    boolean knows(ObjectType obj, String field) {
+        return SAFE_KEY.matcher(field).matches() && (NATIVE_COLUMNS.containsKey(field) || findField(obj, field) != null);
+    }
+
+    private String compileCondition(String field, String op, Object rawValue, Object value2, ObjectType obj, UUID me,
+                                    List<Object> params) {
         String nativeColumn = NATIVE_COLUMNS.get(field);
-        String textExpr;
-        String cast;
+        FieldType type = nativeColumn != null ? null : findField(obj, field).getType();
+        String textExpr = "(data->>'" + field + "')";
+        String cast = type == null ? "" : castFor(type);
         if (nativeColumn != null) {
-            textExpr = nativeColumn;
-            cast = "";
-        } else {
-            FieldDef fieldDef = findField(obj, field);
-            if (fieldDef == null) {
-                return null;
+            // un uuid e una data non si confrontano con un testo
+            textExpr = "ownerId".equals(field) ? nativeColumn + "::text" : nativeColumn;
+            cast = field.endsWith("At") ? "::timestamptz" : "";
+        }
+        Object value = "ownerId".equals(field) || type == FieldType.USER ? resolveMe(rawValue, me) : rawValue;
+        if (type != null && CONTAINED.contains(type)) {
+            String contained = compileContained(field, op, value, params);
+            if (contained != null) {
+                return contained;
             }
-            textExpr = "(data->>'" + field + "')";
-            cast = castFor(fieldDef.getType());
         }
         String typedExpr = textExpr + cast;
 
@@ -170,7 +183,8 @@ public class RecordFilterCompiler {
                 params.add(value);
                 yield typedExpr + " = ?" + cast;
             }
-            case "ne" -> {
+            // neq e is_empty: come li scrivono le automazioni e gli assistenti
+            case "ne", "neq" -> {
                 params.add(value);
                 yield typedExpr + " <> ?" + cast;
             }
@@ -209,10 +223,36 @@ public class RecordFilterCompiler {
             }
             case "in" -> buildInClause(typedExpr, cast, value, params, false);
             case "nin" -> buildInClause(typedExpr, cast, value, params, true);
-            case "isEmpty" -> textExpr + " IS NULL";
+            case "isEmpty", "is_empty" -> textExpr + " IS NULL";
             case "isNotEmpty" -> textExpr + " IS NOT NULL";
-            default -> null;
+            default -> throw new ApiException(HttpStatus.BAD_REQUEST, "FILTER_OPERATOR_UNKNOWN",
+                    Map.of("operator", op, "field", field));
         };
+    }
+
+    // null per gli operatori che non confrontano il valore intero
+    private String compileContained(String field, String op, Object value, List<Object> params) {
+        List<?> values = value instanceof List<?> l ? l : Collections.singletonList(value);
+        boolean single = "eq".equals(op) || "ne".equals(op) || "neq".equals(op);
+        if (!single && !"in".equals(op) && !"nin".equals(op)) {
+            return null;
+        }
+        boolean negate = !"eq".equals(op) && !"in".equals(op);
+        if (values.isEmpty()) {
+            return negate ? "TRUE" : "FALSE";
+        }
+        String any = values.stream().map(v -> {
+            params.add(v == null ? null : String.valueOf(v));
+            return "(data->'" + field + "') @> to_jsonb(?::text)";
+        }).collect(Collectors.joining(" OR "));
+        return negate ? "NOT (" + any + ")" : "(" + any + ")";
+    }
+
+    private static Object resolveMe(Object value, UUID me) {
+        if (value instanceof List<?> list) {
+            return list.stream().map(v -> resolveMe(v, me)).toList();
+        }
+        return ME.equals(value) && me != null ? me.toString() : value;
     }
 
     private String buildInClause(String typedExpr, String cast, Object value, List<Object> params, boolean negate) {

@@ -34,6 +34,7 @@ public class DocumentLineService {
 
     private final DocumentLineRepository documentLineRepository;
     private final RecordRepository recordRepository;
+    private final RecordWriter recordWriter;
     private final DocumentLineCalculator documentLineCalculator;
     private final RecordAccessService recordAccess;
     private final DocumentTotalService documentTotalService;
@@ -52,8 +53,9 @@ public class DocumentLineService {
             throw new BadRequestException("Questo tipo di record non ha righe");
         }
 
+        recordWriter.lock(List.of(document));
         // le righe sono la fattura quanto la testata: bloccare solo RecordsService lascerebbe la porta aperta
-        documentLockGuard.assertEditable(document.getObjectType().getKey(), documentId);
+        documentLockGuard.assertUnlocked(document);
 
         // cancella e riscrive: il diff per riga costerebbe più codice di quanto valga
         // e le righe di un documento sono poche decine
@@ -93,7 +95,7 @@ public class DocumentLineService {
         }
 
         List<DocumentLine> saved = documentLineRepository.findByDocumentIdOrderByLineNo(documentId);
-        writeTotals(document, saved);
+        writeTotals(actor, document, saved, true);
         return saved;
     }
 
@@ -101,26 +103,24 @@ public class DocumentLineService {
     // e, domani, nell'XML della fattura elettronica. Qui si persistono soltanto dentro Record.data,
     // per avere colonne di lista filtrabili e ordinabili ("Totale parziale", "Sub totale").
     // Ricalcolati a ogni salvataggio delle righe
-    private void writeTotals(Record document, List<DocumentLine> lines) {
+    private void writeTotals(Actor actor, Record document, List<DocumentLine> lines, boolean workflows) {
         DocumentTotals totals = documentTotalService.compute(document, lines);
 
-        Map<String, Object> data = new LinkedHashMap<>(
-                document.getData() != null ? document.getData() : Map.of());
-
+        Map<String, Object> data = new LinkedHashMap<>();
         data.put("subtotal", totals.linesNet());
         data.put("vatTotal", totals.vat());
         data.put("total", totals.total());
         // il vecchio importo della fattura è nascosto, ma report, esportazioni e workflow possono ancora leggerlo
         if ("invoice".equals(document.getObjectType().getKey())) data.put("amount", totals.total());
 
-        document.setData(data);
-        recordRepository.save(document);
+        recordWriter.update(actor, document, data,
+                new WriteOptions(null, null, null, null, WriteOrigin.SYSTEM, workflows));
     }
 
     // usata dalle revisioni e dalla conversione preventivo
     @Transactional
-    public void copyLines(UUID fromDocumentId, UUID toDocumentId) {
-        Record target = recordRepository.getReferenceById(toDocumentId);
+    public void copyLines(Actor actor, UUID fromDocumentId, UUID toDocumentId) {
+        Record target = recordRepository.findById(toDocumentId).orElseThrow();
         List<DocumentLine> source = documentLineRepository.findByDocumentIdOrderByLineNo(fromDocumentId);
         // un documento importato senza righe ha solo i totali: ricalcolarli da zero righe li azzererebbe
         if (source.isEmpty() && target.getData() != null && target.getData().get("total") != null) return;
@@ -143,7 +143,8 @@ public class DocumentLineService {
             copy.setGrossTotal(original.getGrossTotal());
             documentLineRepository.save(copy);
         }
-        writeTotals(target, documentLineRepository.findByDocumentIdOrderByLineNo(toDocumentId));
+        // il documento è appena nato: per le automazioni è una creazione sola, non anche una modifica
+        writeTotals(actor, target, documentLineRepository.findByDocumentIdOrderByLineNo(toDocumentId), false);
     }
 
     // l'articolo o l'aliquota di una riga dev'essere del tipo giusto e visibile a chi scrive: il titolo dell'articolo torna

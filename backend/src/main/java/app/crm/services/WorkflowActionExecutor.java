@@ -7,10 +7,12 @@ import app.crm.entities.RecordLink;
 import app.crm.repositories.ObjectTypeRepository;
 import app.crm.repositories.RecordLinkRepository;
 import app.crm.repositories.RecordRepository;
+import app.crm.security.Actor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
@@ -26,25 +28,20 @@ import java.util.Set;
 import java.util.UUID;
 
 // Porting di WorkflowEngine.execute() (workflow.engine.ts): un'azione di workflow alla volta,
-// invocata sia dall'esecutore lineare (WorkflowEngine) sia dal GraphWorkflowRunner per i nodi
-// "action". Niente RecordValidator.validate() sui record creati da workflow (l'originale non
-// valida, fedelmente non lo facciamo nemmeno qui); niente RecordsService per i create (i record
-// creati da un'azione NON pubblicano RecordCreatedEvent e non vengono audit-loggati, esattamente
-// come l'originale che scrive via Prisma diretto invece che tramite il service applicativo - un
-// workflow non fa scatenare a cascata altri workflow sullo stesso evento, limite consapevole
-// dell'originale, non un bug del porting).
+// invocata sia da WorkflowRunner sia dal GraphWorkflowRunner per i nodi
+// "action". I record li scrive RecordWriter come per chiunque altro, a nome del sistema.
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class WorkflowActionExecutor {
 
-    // azioni che portano dati fuori dal CRM: saltate se il record è stato scritto via MCP (vedi McpOrigin)
+    // azioni che portano dati fuori dal CRM: saltate se il record è stato scritto via MCP (vedi WorkflowChain)
     private static final Set<String> OUTBOUND = Set.of("send_email", "send_webhook", "call_api", "create_nps_response");
 
     private final ObjectTypeRepository objectTypeRepository;
     private final RecordRepository recordRepository;
     private final RecordLinkRepository recordLinkRepository;
-    private final RecordValidator recordValidator;
+    private final RecordWriter recordWriter;
     private final ConditionEvaluator conditionEvaluator;
     // niente ApplicationEventPublisher qui: NotifyEvent lo pubblica NotificationService.create()
     private final SafeHttpClient safeHttpClient;
@@ -52,23 +49,29 @@ public class WorkflowActionExecutor {
     private final EmailService emailService;
     private final NotificationService notificationService;
     private final NpsService npsService;
+    private final OutboundGate outboundGate;
 
     @Value("${app.name}")
     private String appName;
 
-    @Transactional
-    public Map<String, Object> execute(Map<String, Object> action, Record record) {
+    // given: quello che ha in mano chi esegue i passi, letto fuori da questa transazione
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public Map<String, Object> execute(Map<String, Object> action, Record given, WorkflowExecution execution) {
         String type = String.valueOf(action.get("type"));
-        if (McpOrigin.isActive() && OUTBOUND.contains(type)) {
+        if (execution.chain().startedByAssistant() && OUTBOUND.contains(type)) {
             return Map.of("skipped", "record scritto via MCP: nessun invio all'esterno");
         }
+        Record record = given == null ? null : recordRepository.findById(given.getId()).orElse(null);
+        if (given != null && record == null) {
+            return Map.of("skipped", "record eliminato");
+        }
         return switch (type) {
-            case "update_record" -> updateRecord(action, record);
-            case "create_record" -> createRecord(action, record);
+            case "update_record" -> updateRecord(action, record, given, execution);
+            case "create_record" -> createRecord(action, record, execution);
             case "create_link" -> createLink(action, record);
-            case "create_task" -> createTaskOrReminder("task", action, record);
-            case "create_reminder" -> createTaskOrReminder("reminder", action, record);
-            case "create_calendar_event" -> createCalendarEvent(action, record);
+            case "create_task" -> createTaskOrReminder("task", action, record, execution);
+            case "create_reminder" -> createTaskOrReminder("reminder", action, record, execution);
+            case "create_calendar_event" -> createCalendarEvent(action, record, execution);
             case "notify_user" -> notifyUser(action, record);
             case "send_email" -> sendEmail(action, record);
             case "create_nps_response" -> createNpsResponse(action, record);
@@ -81,24 +84,22 @@ public class WorkflowActionExecutor {
     }
 
     @SuppressWarnings("unchecked")
-    private Map<String, Object> updateRecord(Map<String, Object> action, Record record) {
+    private Map<String, Object> updateRecord(Map<String, Object> action, Record record, Record given, WorkflowExecution execution) {
         if (record == null) {
             return Map.of("skipped", true);
         }
         Map<String, Object> set = (Map<String, Object>) action.getOrDefault("set", Map.of());
-        Map<String, Object> data = new LinkedHashMap<>(record.getData() != null ? record.getData() : Map.of());
-        data.putAll(set);
-        record.setData(data);
-        // un workflow a orario passa un record letto fuori da questa transazione: i campi del suo tipo non si possono più leggere
-        objectTypeRepository.findById(record.getObjectType().getId()).ifPresent(record::setObjectType);
-        InvoiceAmount.align(record.getObjectType(), data);
-        writeStatus(record, set);
-        recordRepository.save(record);
+        recordWriter.update(Actor.SYSTEM, record, set, new WriteOptions(null, statusAlias(record.getObjectType(), set),
+                null, null, WriteOrigin.WORKFLOW, true, execution.chain()));
+        // le condizioni dei passi successivi guardano ancora quello
+        given.setTitle(record.getTitle());
+        given.setStatus(record.getStatus());
+        given.setData(record.getData());
         return Map.of("updated", record.getId());
     }
 
     @SuppressWarnings("unchecked")
-    private Map<String, Object> createRecord(Map<String, Object> action, Record record) {
+    private Map<String, Object> createRecord(Map<String, Object> action, Record record, WorkflowExecution execution) {
         ObjectType obj = objectTypeRepository.findByKey(String.valueOf(action.get("objectKey"))).orElse(null);
         if (obj == null) {
             return Map.of("error", "object inesistente");
@@ -108,26 +109,24 @@ public class WorkflowActionExecutor {
         for (Map.Entry<String, Object> e : map.entrySet()) {
             data.put(e.getKey(), e.getValue() instanceof String tpl ? conditionEvaluator.interpolate(tpl, record) : e.getValue());
         }
-        InvoiceAmount.align(obj, data);
-        Record created = new Record();
-        created.setObjectType(obj);
-        created.setTitle(recordValidator.deriveTitle(obj.getFields(), data));
-        created.setData(data);
-        writeStatus(created, data);
-        recordRepository.save(created);
-        return Map.of("created", created.getId());
+        return Map.of("created", create(obj, data, statusAlias(obj, data), record, execution).getId());
+    }
+
+    // chi possiede il record di partenza segue anche quello che ne nasce
+    private Record create(ObjectType type, Map<String, Object> data, String status, Record source, WorkflowExecution execution) {
+        return recordWriter.create(Actor.SYSTEM, type, data, new WriteOptions(null, status,
+                source != null ? source.getOwnerId() : null, null, WriteOrigin.WORKFLOW, true, execution.chain()));
     }
 
     // "status" nell'azione vale per il campo di stato del tipo, che può avere un'altra chiave (stage, nelle opportunità).
     // Se il tipo ha anche un campo "status" suo, ognuno resta quello che è
-    private static void writeStatus(Record record, Map<String, Object> written) {
-        List<FieldDef> fields = record.getObjectType().getFields();
+    private static String statusAlias(ObjectType type, Map<String, Object> written) {
+        List<FieldDef> fields = type.getFields();
         String key = RecordStatus.field(fields).map(FieldDef::getKey).orElse("status");
-        boolean alias = fields.stream().noneMatch(f -> "status".equals(f.getKey()));
-        Object status = written.get(alias && !written.containsKey(key) ? "status" : key);
-        if (status == null) return;
-        if (alias && !"status".equals(key)) record.getData().remove("status");
-        RecordStatus.write(record, String.valueOf(status));
+        if (written.containsKey(key) && !"status".equals(key)) return null;
+        if (!"status".equals(key) && fields.stream().anyMatch(f -> "status".equals(f.getKey()))) return null;
+        Object status = written.get("status");
+        return status == null || status.toString().isBlank() ? null : status.toString();
     }
 
     private Map<String, Object> createLink(Map<String, Object> action, Record record) {
@@ -143,7 +142,8 @@ public class WorkflowActionExecutor {
         return Map.of("linked", true);
     }
 
-    private Map<String, Object> createTaskOrReminder(String key, Map<String, Object> action, Record record) {
+    private Map<String, Object> createTaskOrReminder(String key, Map<String, Object> action, Record record,
+                                                     WorkflowExecution execution) {
         ObjectType obj = objectTypeRepository.findByKey(key).orElse(null);
         if (obj == null) {
             return Map.of("error", "object inesistente");
@@ -154,11 +154,14 @@ public class WorkflowActionExecutor {
         Object fromField = dueFieldName != null && record != null && record.getData() != null
                 ? record.getData().get(String.valueOf(dueFieldName)) : null;
         Instant due;
+        // il giorno da cui nasce il promemoria, non l'ora: rimandare di un'ora un appuntamento non ne vuole un altro
+        String sourceDue;
         if (fromField != null) {
-            due = ConditionEvaluator.parseDate(fromField);
+            due = conditionEvaluator.parseDate(fromField);
             if (due == null) {
                 return Map.of("skipped", "data non leggibile in " + dueFieldName);
             }
+            sourceDue = conditionEvaluator.dayOf(due).toString();
             Object offsetDays = action.get("offsetDays");
             if (offsetDays != null) {
                 due = due.minus(((Number) offsetDays).longValue(), ChronoUnit.DAYS);
@@ -166,34 +169,41 @@ public class WorkflowActionExecutor {
         } else {
             long delayHours = action.get("delayHours") != null ? ((Number) action.get("delayHours")).longValue() : 24;
             due = Instant.now().plus(delayHours, ChronoUnit.HOURS);
+            sourceDue = conditionEvaluator.dayOf(due).toString();
         }
         String dueAt = due.toString();
 
-        Map<String, Object> data;
-        String status = null;
-        if ("reminder".equals(key)) {
-            Map<String, Object> d = new LinkedHashMap<>();
-            d.put("title", title);
-            d.put("dueAt", dueAt);
-            d.put("done", false);
-            d.put("sourceId", record != null ? record.getId() : null);
-            d.put("sourceObject", action.get("_objectKey"));
-            data = d;
-        } else {
-            status = "todo";
-            data = Map.of("title", title, "status", "todo", "dueDate", dueAt);
+        String workflow = execution.workflowId().toString();
+        String sourceObject = record != null ? record.getObjectType().getKey() : null;
+        String sourceId = record != null ? record.getId().toString() : null;
+        if (record != null) {
+            // due esecuzioni insieme sullo stesso record: la seconda aspetta qui, e poi trova quello che ha creato la prima
+            recordRepository.lockAll(List.of(record.getId()));
+            Set<UUID> mine = execution.created().isEmpty() ? Set.of(new UUID(0, 0)) : execution.created();
+            if (recordRepository.existsFromWorkflow(obj.getId(), workflow, sourceObject, sourceId, sourceDue, mine)) {
+                return Map.of("skipped", "già creato per la scadenza del " + sourceDue);
+            }
         }
 
-        Record created = new Record();
-        created.setObjectType(obj);
-        created.setTitle(title);
-        created.setData(data);
-        if (status != null) RecordStatus.write(created, status);
-        recordRepository.save(created);
-        return Map.of("created", created.getId());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("title", title);
+        data.put("sourceWorkflow", workflow);
+        data.put("sourceObject", sourceObject);
+        data.put("sourceId", sourceId);
+        data.put("sourceDue", sourceDue);
+        if ("reminder".equals(key)) {
+            data.put("dueAt", dueAt);
+            data.put("done", false);
+        } else {
+            data.put("status", "todo");
+            data.put("dueDate", dueAt);
+        }
+        UUID id = create(obj, data, null, record, execution).getId();
+        execution.created().add(id);
+        return Map.of("created", id);
     }
 
-    private Map<String, Object> createCalendarEvent(Map<String, Object> action, Record record) {
+    private Map<String, Object> createCalendarEvent(Map<String, Object> action, Record record, WorkflowExecution execution) {
         ObjectType obj = objectTypeRepository.findByKey("calendar_event").orElse(null);
         if (obj == null) {
             return Map.of("error", "object inesistente");
@@ -202,18 +212,14 @@ public class WorkflowActionExecutor {
         Object startFieldName = action.get("startField");
         Object fromField = startFieldName != null && record != null && record.getData() != null
                 ? record.getData().get(String.valueOf(startFieldName)) : null;
-        Instant start = fromField != null ? ConditionEvaluator.parseDate(fromField) : Instant.now().plus(1, ChronoUnit.DAYS);
+        Instant start = fromField != null ? conditionEvaluator.parseDate(fromField) : Instant.now().plus(1, ChronoUnit.DAYS);
         if (start == null) {
             return Map.of("skipped", "data non leggibile in " + startFieldName);
         }
         Instant end = start.plus(1, ChronoUnit.HOURS);
 
-        Record created = new Record();
-        created.setObjectType(obj);
-        created.setTitle(title);
-        created.setData(Map.of("title", title, "start", start.toString(), "end", end.toString()));
-        recordRepository.save(created);
-        return Map.of("created", created.getId());
+        Map<String, Object> data = Map.of("title", title, "start", start.toString(), "end", end.toString());
+        return Map.of("created", create(obj, data, null, record, execution).getId());
     }
 
     private Map<String, Object> notifyUser(Map<String, Object> action, Record record) {
@@ -269,6 +275,9 @@ public class WorkflowActionExecutor {
         if (url == null) {
             return Map.of("skipped", true);
         }
+        if (!outboundGate.open()) {
+            return Map.of("skipped", "invii verso l'esterno sospesi");
+        }
         // non Map.of: con un trigger schedulato senza tipo il record è null
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("event", action.getOrDefault("event", "workflow"));
@@ -283,8 +292,7 @@ public class WorkflowActionExecutor {
         } catch (SafeUrlValidator.BlockedUrlException e) {
             return Map.of("skipped", "url non consentito (SSRF)");
         } catch (IOException e) {
-            // non si rilancia: l'azione gira nella transazione di chi sta salvando il record, e un destinatario spento
-            // impedirebbe di salvarlo
+            // non si rilancia: un destinatario spento non deve fermare i passi dopo
             log.warn("Webhook di un workflow non consegnato: {}", e.toString());
             return Map.of("error", "destinatario non raggiungibile");
         }

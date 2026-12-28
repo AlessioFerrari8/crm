@@ -4,11 +4,13 @@ import java.time.Instant;
 import app.crm.entities.FileObject;
 import app.crm.entities.PermScope;
 import app.crm.entities.Record;
+import app.crm.entities.RecordLink;
 import app.crm.entities.TimeEntry;
 import app.crm.entities.User;
 import app.crm.portal.PortalUser;
 import app.crm.portal.PortalUserRepository;
 import app.crm.repositories.FileObjectRepository;
+import app.crm.repositories.RecordLinkRepository;
 import app.crm.repositories.TimeEntryRepository;
 import app.crm.security.Actor;
 import app.crm.services.MergeService;
@@ -38,6 +40,7 @@ class MergeAccessTest extends AbstractAuthzTest {
     @Autowired private FileObjectRepository files;
     @Autowired private TimeEntryRepository timeEntries;
     @Autowired private PortalUserRepository portalUsers;
+    @Autowired private RecordLinkRepository links;
 
     private MockHttpServletResponse merge(User who, Record winner, Record loser, String fields) throws Exception {
         return mvc.perform(post("/api/records/{w}/merge/{l}", winner.getId(), loser.getId()).with(as(who))
@@ -51,8 +54,8 @@ class MergeAccessTest extends AbstractAuthzTest {
         Record second = record("contact", me, "firstName", "Mia 2", "type", "private");
         Record theirs = record("contact", user(), "firstName", "Altrui", "type", "private", "phone", "045 1");
 
-        assertEquals(403, merge(me, mine, theirs, "[\"phone\"]").getStatus());
-        assertEquals(403, merge(me, theirs, mine, "[]").getStatus());
+        assertEquals(404, merge(me, mine, theirs, "[\"phone\"]").getStatus());
+        assertEquals(404, merge(me, theirs, mine, "[]").getStatus());
         assertFalse(reload(theirs).isDeleted());
         assertFalse(reload(mine).isDeleted());
         assertEquals(200, merge(me, mine, second, "[]").getStatus());
@@ -115,6 +118,44 @@ class MergeAccessTest extends AbstractAuthzTest {
         assertEquals(winner.getId(), portalUsers.findById(customer.getId()).orElseThrow().getContactRecordId());
     }
 
+    // chi collega entrambi, in un verso o nell'altro, resta con un collegamento solo
+    @Test
+    void linksToTheSameRecordBecomeOne() throws Exception {
+        User me = user(role(rw("contact", PermScope.ALL)));
+        Record winner = record("contact", me, "firstName", "Ada", "type", "private");
+        Record loser = record("contact", me, "firstName", "Ada L.", "type", "private");
+        Record company = record("company", me, "name", "Acme");
+        link(winner, company, "company");
+        link(loser, company, "company");
+        link(company, winner, "contacts");
+        link(company, loser, "contacts");
+
+        assertEquals(200, merge(me, winner, loser, "[]").getStatus());
+
+        assertEquals(1, links.findBySource_Id(winner.getId()).size());
+        assertEquals(1, links.findByTarget_Id(winner.getId()).size());
+        assertEquals(0, links.findBySource_Id(loser.getId()).size() + links.findByTarget_Id(loser.getId()).size());
+    }
+
+    private void link(Record source, Record target, String key) {
+        RecordLink link = new RecordLink();
+        link.setSource(source);
+        link.setTarget(target);
+        link.setRelationKey(key);
+        links.save(link);
+    }
+
+    @Test
+    void aRecordInTheTrashCannotBeMerged() throws Exception {
+        User me = user(role(rw("contact", PermScope.ALL)));
+        Record winner = record("contact", me, "firstName", "Ada", "type", "private");
+        Record trashed = record("contact", me, "firstName", "Ada L.", "type", "private");
+        trashed.setDeleted(true);
+        records.save(trashed);
+
+        assertEquals(404, merge(me, winner, trashed, "[]").getStatus());
+    }
+
     // A dentro B e B dentro A nello stesso istante: senza lock finivano entrambi nel cestino
     @Test
     void twoOppositeMergesLeaveOneRecord() throws Exception {
@@ -140,7 +181,8 @@ class MergeAccessTest extends AbstractAuthzTest {
         try {
             mergeService.merge(actor, winner.getId(), loser.getId(), List.of());
             return true;
-        } catch (app.crm.exceptions.NotFoundException e) {
+        } catch (app.crm.exceptions.ApiException e) {
+            assertEquals("RECORD_NOT_FOUND", e.getCode());
             return false;
         }
     }

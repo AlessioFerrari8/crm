@@ -74,9 +74,9 @@ public class ReportEngine {
         };
     }
 
-    // ownerId limita ai record di un proprietario (scope OWN), null = nessun limite. È un parametro obbligatorio apposta:
+    // scope: a quali record limitarsi, me: chi sta guardando. È un parametro obbligatorio apposta:
     // chi chiama deve decidere, un totale su tutti i record è comunque un dato sui record degli altri
-    public ReportResult run(ReportQuery query, UUID ownerId) {
+    public ReportResult run(ReportQuery query, ScopeFilter scope, UUID me) {
         ObjectType obj = objectTypeRepository.findByKey(query.objectKey())
                 .orElseThrow(() -> new NotFoundException("Object type not found: " + query.objectKey()));
 
@@ -116,14 +116,11 @@ public class ReportEngine {
         // rispondono diverso.
         // Il compilatore emette colonne non qualificate (data ->>'x', status): qui la from ha una tabella sola
         // quindi si risolvono comunque su r
-        String filterSql = filterCompiler.compileWhere(query.filter(), obj, params);
+        String filterSql = filterCompiler.compileWhere(query.filter(), obj, me, params);
         if (filterSql != null && !filterSql.isBlank()) {
             sql.append(" and ").append(filterSql);
         }
-        if (ownerId != null) {
-            sql.append(" and r.owner_id = ?");
-            params.add(ownerId);
-        }
+        sql.append(" and ").append(scope.toSql("r", params));
 
         if (!groups.isEmpty()) {
             sql.append(" group by ").append(String.join(", ", groups));

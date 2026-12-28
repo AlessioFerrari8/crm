@@ -63,7 +63,7 @@ class RecordPathsTest extends AbstractAuthzTest {
 
         mvc.perform(get("/api/records/{id}/notes", theirs.getId()).with(as(me))).andExpect(status().isNotFound());
         mvc.perform(json(post("/api/records/{id}/notes", theirs.getId()), "{\"body\":\"ciao\"}").with(as(me)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
         mvc.perform(json(post("/api/records/{id}/notes", mine.getId()), "{\"body\":\"ciao\"}").with(as(me)))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/records/{id}/notes", mine.getId()).with(as(me))).andExpect(jsonPath("$", hasSize(1)));
@@ -81,7 +81,7 @@ class RecordPathsTest extends AbstractAuthzTest {
         lead.setOwnerId(user().getId());
         records.save(lead);
         mvc.perform(delete("/api/records/{id}/notes/{note}", lead.getId(), note).with(csrf()).with(as(me)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
 
         lead.setOwnerId(me.getId());
         records.save(lead);
@@ -119,8 +119,8 @@ class RecordPathsTest extends AbstractAuthzTest {
         }
 
         mvc.perform(get("/api/records/{id}/tags", theirs.getId()).with(as(me))).andExpect(status().isNotFound());
-        mvc.perform(put("/api/records/{id}/tags/{tag}", theirs.getId(), tag.getId()).with(as(me))).andExpect(status().isForbidden());
-        mvc.perform(delete("/api/records/{id}/tags/{tag}", theirs.getId(), tag.getId()).with(as(me))).andExpect(status().isForbidden());
+        mvc.perform(put("/api/records/{id}/tags/{tag}", theirs.getId(), tag.getId()).with(as(me))).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/records/{id}/tags/{tag}", theirs.getId(), tag.getId()).with(as(me))).andExpect(status().isNotFound());
         mvc.perform(get("/api/tags/{id}/records", tag.getId()).with(as(me)))
                 .andExpect(jsonPath("$[*].id", containsInAnyOrder(mine.getId().toString())));
         mvc.perform(get("/api/records/tags").param("ids", mine.getId().toString(), theirs.getId().toString()).with(as(me)))
@@ -155,7 +155,7 @@ class RecordPathsTest extends AbstractAuthzTest {
         String plain = line.formatted("null", "null");
 
         mvc.perform(get("/api/records/{id}/lines", theirs.getId()).with(as(me))).andExpect(status().isNotFound());
-        mvc.perform(json(put("/api/records/{id}/lines", theirs.getId()), plain).with(as(me))).andExpect(status().isForbidden());
+        mvc.perform(json(put("/api/records/{id}/lines", theirs.getId()), plain).with(as(me))).andExpect(status().isNotFound());
         mvc.perform(json(put("/api/records/{id}/lines", lead.getId()), plain).with(as(me))).andExpect(status().isBadRequest());
         assertNull(reload(lead).getData().get("total"));
 
@@ -289,5 +289,33 @@ class RecordPathsTest extends AbstractAuthzTest {
         mvc.perform(post("/api/records/quote/{id}/convert-to-order", another.getId()).with(withKey(key))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.ownerId").value(me.getId().toString()));
         assertEquals(me.getId(), reload(another).getOwnerId());
+    }
+
+    // con "solo i propri" un ordine intestato al collega non si potrebbe aprire
+    @Test
+    void whoConvertsAQuoteCanOpenTheOrder() throws Exception {
+        User colleague = user();
+        Record quote = record("quote", colleague, "subject", "Sito", "number", "2026-1");
+        Record other = record("quote", colleague, "subject", "Negozio", "number", "2026-2");
+
+        User mineOnly = user(role(ro("quote", PermScope.ALL), rw("sales_order", PermScope.OWN)));
+        assertEquals(mineOnly.getId(), records.findById(convert(quote, mineOnly)).orElseThrow().getOwnerId());
+        User everything = user(role(ro("quote", PermScope.ALL), rw("sales_order", PermScope.ALL)));
+        assertEquals(colleague.getId(), records.findById(convert(other, everything)).orElseThrow().getOwnerId());
+    }
+
+    private UUID convert(Record quote, User who) throws Exception {
+        String order = mvc.perform(post("/api/records/quote/{id}/convert-to-order", quote.getId()).with(csrf()).with(as(who)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        UUID id = UUID.fromString(JsonPath.read(order, "$.id"));
+        mvc.perform(get("/api/records/sales_order/{id}", id).with(as(who))).andExpect(status().isOk());
+        return id;
+    }
+
+    @Test
+    void aNewViewSaysWhenItWasCreated() throws Exception {
+        User me = user(role(rw("task", PermScope.OWN)));
+        mvc.perform(json(post("/api/views"), "{\"objectKey\":\"task\",\"name\":\"v\",\"config\":{}}").with(as(me)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.createdAt").isNotEmpty());
     }
 }

@@ -1,7 +1,10 @@
 package app.crm.services;
 
-
+import app.crm.entities.FieldDef;
+import app.crm.entities.FieldType;
 import app.crm.entities.ObjectType;
+import app.crm.entities.PermScope;
+import app.crm.entities.Record;
 import app.crm.exceptions.BadRequestException;
 import app.crm.exceptions.NotFoundException;
 import app.crm.repositories.ObjectTypeRepository;
@@ -11,15 +14,14 @@ import app.crm.security.PermAction;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import app.crm.entities.Record;
-import app.crm.entities.ObjectType;
-import app.crm.security.ActorType;
 
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -28,7 +30,7 @@ public class DocumentConversionService {
     private final RecordRepository recordRepository;
     private final ObjectTypeRepository objectTypeRepository;
     private final DocumentLineService documentLineService;
-    private final DocumentNumberService documentNumberService;
+    private final RecordWriter recordWriter;
     private final RecordAccessService recordAccess;
     private final RecordQueryService recordQueryService;
 
@@ -46,12 +48,13 @@ public class DocumentConversionService {
         if (!"quote".equals(quote.getObjectType().getKey())) {
             throw new BadRequestException("Not a quote");
         }
+        recordWriter.lock(List.of(quote));
 
         if (DocumentLockGuard.SUPERSEDED.equals(quote.getStatus())) {
             throw new BadRequestException("Preventivo superato da una revisione: converti quella", "QUOTE_SUPERSEDED");
         }
 
-        recordAccess.authorize(actor, "sales_order", PermAction.WRITE);
+        PermScope scope = recordAccess.authorize(actor, "sales_order", PermAction.WRITE);
 
         ObjectType orderType = objectTypeRepository.findByKey("sales_order")
                 .orElseThrow(() -> new NotFoundException("Object type not found: sales_order"));
@@ -63,29 +66,35 @@ public class DocumentConversionService {
         Map<String, Object> data = new LinkedHashMap<>();
         Map<String, Object> quoteData = quote.getData() != null ? quote.getData() : Map.of();
 
+        Set<String> relations = orderType.getFields().stream()
+                .filter(f -> f.getType() == FieldType.RELATION).map(FieldDef::getKey).collect(Collectors.toSet());
         CARRIED.forEach(key -> {
-            if (quoteData.containsKey(key)) data.put(key, quoteData.get(key));
+            Object value = quoteData.get(key);
+            // un contatto finito nel cestino non si collega più, ma non deve impedire la conversione
+            if (value != null && (!relations.contains(key) || exists(value))) data.put(key, value);
         });
 
         data.put("quote", quote.getId().toString()); // link della conversione
         data.put("orderDate", LocalDate.now().toString());
 
-        String number = documentNumberService.next(orderType);
-        if (number != null) data.put("number", number);
-
-        Record order = new Record();
-        order.setObjectType(orderType);
-        // una API key non è una persona: l'ordine resta a chi aveva il preventivo
-        order.setOwnerId(actor.type() == ActorType.USER ? actor.id() : quote.getOwnerId());
-        order.setTitle(String.valueOf(data.getOrDefault("subject", "Ordine")));
-        order.setData(data);
-        RecordStatus.write(order, "created");
-        recordRepository.save(order);
+        // l'ordine resta a chi segue il preventivo, chiunque lo converta. Tranne chi vede solo i propri, che non lo
+        // potrebbe aprire: null = chi scrive
+        UUID ownerId = scope == PermScope.OWN ? null : quote.getOwnerId();
+        Record order = recordWriter.create(actor, orderType, data,
+                new WriteOptions(null, "created", ownerId, null, WriteOrigin.SYSTEM, true));
 
         // le righe si copiano identiche: è il senso della conversione
-        documentLineService.copyLines(quote.getId(), order.getId());
+        documentLineService.copyLines(actor, quote.getId(), order.getId());
 
         return order;
+    }
+
+    private boolean exists(Object id) {
+        try {
+            return recordRepository.findByIdAndIsDeletedFalse(UUID.fromString(id.toString())).isPresent();
+        } catch (IllegalArgumentException e) {
+            return false; // importato male: un nome al posto dell'id
+        }
     }
 
 }

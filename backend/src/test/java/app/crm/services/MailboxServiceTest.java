@@ -37,7 +37,7 @@ class MailboxServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new MailboxService(repository, cipher, scanner, connector);
+        service = new MailboxService(repository, cipher, scanner, () -> true, connector);
         saved = new MailboxConfig();
         saved.setId(UUID.randomUUID());
         saved.setHost("imap.example.test");

@@ -49,7 +49,7 @@ public class ObjectsService {
     private final RecordAccessService recordAccess;
 
     public List<ObjectType> list() {
-        return objectTypeRepository.findAllByOrderBySortOrderAsc();
+        return objectTypeRepository.findAllByOrderBySortOrderAscKeyAsc();
     }
 
     // solo i tipi accesi. Tutti, anche gli spenti, li chiede chi li configura

@@ -1,5 +1,7 @@
 package app.crm.entities;
 
+import app.crm.services.WorkflowJob;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -40,11 +42,22 @@ public class WorkflowRun {
     @Column(columnDefinition = "jsonb")
     private Map<String, Object> input;
 
+    // solo finché non è finita: da qui riparte dopo un riavvio
+    @JsonIgnore
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private WorkflowJob job;
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private List<Map<String, Object>> steps;
 
     private String error;
+
+    // solo per un giro a orario: quanti record ha guardato, quanti rispettavano le condizioni e su quanti qualcosa è andato storto
+    private Integer checkedRecords;
+    private Integer matchedRecords;
+    private Integer failedRecords;
 
     @Column(nullable = false)
     private Instant startedAt;

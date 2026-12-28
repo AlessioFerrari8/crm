@@ -2,8 +2,10 @@ package app.crm.services;
 
 import app.crm.AbstractWebTest;
 import app.crm.dtos.CreateWebhookDto;
+import app.crm.entities.AuditLog;
 import app.crm.entities.Webhook;
 import app.crm.entities.WebhookDirection;
+import app.crm.repositories.AuditLogRepository;
 import app.crm.repositories.ObjectTypeRepository;
 import app.crm.repositories.WebhookRepository;
 import jakarta.persistence.EntityManager;
@@ -35,6 +37,7 @@ class WebhookReplayTest extends AbstractWebTest {
     @Autowired private WebhookRepository webhookRepository;
     @Autowired private ObjectTypeRepository objectTypeRepository;
     @Autowired private RecordQueryService recordQueryService;
+    @Autowired private AuditLogRepository audit;
     @Autowired private EntityManager entityManager;
 
     private final String uid = UUID.randomUUID().toString();
@@ -73,6 +76,26 @@ class WebhookReplayTest extends AbstractWebTest {
         booking("BOOKING_CREATED", "2026-12-26T10:00:00Z").andExpect(jsonPath("$.duplicate").value(true));
 
         assertThat(booked()).isFalse();
+    }
+
+    @Test
+    void la_prenotazione_lascia_una_storia_e_spostarla_non_ne_crea_un_altra() throws Exception {
+        booking("BOOKING_CREATED", "2026-12-26T10:00:00Z");
+        UUID id = event();
+        booking("BOOKING_RESCHEDULED", "2026-12-26T11:00:00Z");
+        assertThat(event()).isEqualTo(id);
+        booking("BOOKING_CANCELLED", "2026-12-26T12:00:00Z");
+        entityManager.flush();
+
+        // rimandare gli stessi dati non è una modifica
+        assertThat(audit.findTop100ByResourceAndResourceIdOrderByCreatedAtDesc("calendar_event", id.toString()))
+                .extracting(AuditLog::getAction).containsExactlyInAnyOrder("create", "delete");
+    }
+
+    private UUID event() {
+        entityManager.flush();
+        return recordQueryService.findIdByFieldValue(objectTypeRepository.findByKey("calendar_event").orElseThrow().getId(), "externalId", uid)
+                .orElseThrow();
     }
 
     @Test

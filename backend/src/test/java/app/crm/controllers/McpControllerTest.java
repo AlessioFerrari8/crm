@@ -1,6 +1,9 @@
 package app.crm.controllers;
 
+import app.crm.exceptions.ApiException;
 import app.crm.exceptions.BadRequestException;
+import app.crm.i18n.Messages;
+import app.crm.i18n.RequestLanguage;
 import app.crm.security.Actor;
 import app.crm.security.ActorType;
 import app.crm.services.McpTools;
@@ -9,12 +12,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -34,8 +39,8 @@ class McpControllerTest {
     private final Actor actor = new Actor(UUID.randomUUID(), ActorType.APIKEY, null, List.of());
 
     @BeforeEach
-    void setUp() {
-        controller = new McpController(tools, JsonMapper.builder().build(), null, null);
+    void setUp() throws IOException {
+        controller = new McpController(tools, JsonMapper.builder().build(), new Messages(), new RequestLanguage(null));
         ReflectionTestUtils.setField(controller, "appName", "Test CRM");
         ReflectionTestUtils.setField(controller, "allowedOrigins", List.of("http://localhost:4200"));
     }
@@ -48,6 +53,13 @@ class McpControllerTest {
 
         assertThat(result).containsEntry("isError", true).containsKey("content");
         assertThat(text(result)).isEqualTo("`recordId` non e' un UUID valido");
+    }
+
+    @Test
+    void un_errore_con_codice_torna_come_frase() {
+        when(tools.call(any(), any(), any())).thenThrow(new ApiException(HttpStatus.NOT_FOUND, "RECORD_NOT_FOUND"));
+
+        assertThat(text(callTool("get_record"))).isEqualTo("Record non trovato.");
     }
 
     // il messaggio di un'eccezione imprevista può contenere SQL, host interni o valori di altri record
