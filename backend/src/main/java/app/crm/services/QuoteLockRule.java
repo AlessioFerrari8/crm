@@ -12,7 +12,8 @@ import java.util.Set;
 class QuoteLockRule implements DocumentLockRule {
 
     private static final Set<String> FREE = Set.of("notes", "ownerId");
-    private static final Lock SUPERSEDED = new Lock("QUOTE_SUPERSEDED", FREE, Set.of("status"));
+    // nemmeno lo stato: riaperto, si potrebbero accettare tutte e due le versioni
+    private static final Lock SUPERSEDED = new Lock("QUOTE_SUPERSEDED", FREE, Set.of());
     private static final Lock ACCEPTED = new Lock("QUOTE_ACCEPTED", FREE, Set.of("status"));
 
     @Override
