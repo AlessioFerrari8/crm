@@ -37,6 +37,7 @@
               <table class="w-full rounded-sm border border-base-300 bg-base-100 text-sm">
                 <thead class="text-left text-base-content/70">
                   <tr class="border-b border-base-300">
+                    <th scope="col" class="w-10 px-3 py-1.5 font-medium"><span class="sr-only">{{ i18n.t('simplify.useNames') }}</span></th>
                     <th scope="col" class="px-3 py-1.5 font-medium">{{ i18n.t('simplify.before') }}</th>
                     <th scope="col" class="px-3 py-1.5 font-medium">{{ i18n.t('simplify.after') }}</th>
                   </tr>
@@ -44,16 +45,22 @@
                 <tbody class="divide-y divide-base-300">
                   @for (n of renames(); track n.type) {
                     <tr>
-                      <td class="w-1/2 px-3 py-2">{{ n.before.many }}</td>
-                      <td class="px-3 py-2 font-medium">{{ names() ? n.after.many : n.before.many }}</td>
+                      <td class="px-3 py-2">
+                        <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" [checked]="chosenNames().has(n.type)"
+                               [attr.aria-label]="i18n.t('simplify.useName', { name: n.after.many })" (change)="toggleName(n.type)" />
+                      </td>
+                      <td class="w-1/2 px-3 py-2">
+                        @if (n.custom) {
+                          <span class="block">{{ i18n.t('simplify.yourName', { name: n.before.many }) }}</span>
+                        } @else {
+                          <span class="block">{{ n.before.many }}</span>
+                        }
+                      </td>
+                      <td class="px-3 py-2 font-medium">{{ n.after.many }}</td>
                     </tr>
                   }
                 </tbody>
               </table>
-              <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-                <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" [checked]="names()" (change)="names.set($any($event.target).checked)" />
-                {{ i18n.t('simplify.useNames') }}
-              </label>
             </section>
           }
         }

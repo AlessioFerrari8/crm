@@ -69,6 +69,8 @@ export const setupIt = {
   'simplify.before': 'Adesso',
   'simplify.after': 'Dopo',
   'simplify.useNames': 'Usa i nomi del vostro lavoro',
+  'simplify.useName': 'Usa «{name}»',
+  'simplify.yourName': 'Lo hai chiamato tu: {name}',
   'simplify.done': 'Il menu ora è più semplice.',
   'simplify.undo': 'Annulla tutto'
 };

@@ -13,6 +13,8 @@ export interface SetupAnswers {
   modules?: string[];
   lastInvoice?: number;
   names?: boolean;
+  // i tipi da rinominare fra quelli del mestiere; senza, tutti
+  renameTypes?: string[];
   sample?: boolean;
 }
 
@@ -44,7 +46,8 @@ export interface TypeNames {
 export interface SetupProposal {
   modules: AppModule[];
   on: string[];
-  names: { type: string; before: TypeNames; after: TypeNames }[];
+  // custom: il nome di adesso non è quello di serie del tipo, l'ha scelto l'utente
+  names: { type: string; before: TypeNames; after: TypeNames; custom: boolean }[];
   // bollo, ritenuta e cassa non sono gestiti, e a questo lavoro servono
   withoutInvoices: boolean;
 }

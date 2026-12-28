@@ -69,6 +69,8 @@ export const setupEn = {
   'simplify.before': 'Now',
   'simplify.after': 'After',
   'simplify.useNames': 'Use the names of your trade',
+  'simplify.useName': 'Use "{name}"',
+  'simplify.yourName': 'You named it: {name}',
   'simplify.done': 'The menu is simpler now.',
   'simplify.undo': 'Undo everything'
 };

@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 
 import { API_BASE_URL } from '../../core/api-config';
 import { AuthService } from '../../services/auth.service';
+import { I18nService } from '../../services/i18n';
 import { SetupService } from '../setup/setup.service';
 import { Simplify } from './simplify';
 
@@ -16,6 +17,7 @@ describe('simplify the menu', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { load: () => of(null) } }]
     });
+    TestBed.inject(I18nService).use('it');
     const http = TestBed.inject(HttpTestingController);
     const page = TestBed.createComponent(Simplify);
     const done = vi.fn();
@@ -41,13 +43,23 @@ describe('simplify the menu', () => {
     await next();
     await answer('/api/setup/proposal', {
       modules: [module('quotes', 42), module('marketing', 0)], on: ['quotes'], withoutInvoices: false,
-      names: [{ type: 'asset', before: { one: 'Asset', many: 'Asset' }, after: { one: 'Impianto', many: 'Impianti' } }]
+      names: [
+        { type: 'asset', before: { one: 'Asset', many: 'Asset' }, after: { one: 'Impianto', many: 'Impianti' }, custom: false },
+        { type: 'visit_report', before: { one: 'Uscita', many: 'Uscite' }, after: { one: 'Intervento', many: 'Interventi' }, custom: true }
+      ]
     });
     expect(root.textContent).toContain('42');
     expect(root.textContent).toContain('Impianti');
+    expect(root.textContent).toContain('Lo hai chiamato tu: Uscite');
+    const nameBox = (label: string) => root.querySelector<HTMLInputElement>(`input[type=checkbox][aria-label="${label}"]`)!;
+    expect(nameBox('Usa «Impianti»').checked).toBe(true);
+    expect(nameBox('Usa «Interventi»').checked).toBe(false);
+    nameBox('Usa «Impianti»').click();
+    nameBox('Usa «Interventi»').click();
+    await page.whenStable();
     await next();
     const sent = await answer('/api/setup/simplify', { undoToken: 't', undoExpiresAt: new Date(Date.now() + 60_000).toISOString() });
-    expect(sent).toEqual({ trade: 'installers', modules: ['quotes'], names: true });
+    expect(sent).toEqual({ trade: 'installers', modules: ['quotes'], names: true, renameTypes: ['visit_report'] });
     await answer('/api/objects', []);
     expect(done).toHaveBeenCalledOnce();
     expect(TestBed.inject(SetupService).undoable()?.undoToken).toBe('t');
