@@ -5,8 +5,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
-import java.util.concurrent.ThreadPoolExecutor;
-
 // magari passare direttamente a redis
 @Configuration
 public class AsyncConfig {
@@ -14,16 +12,14 @@ public class AsyncConfig {
     // l'idea è quella di sostituire un redis, salvando in ram
     @Bean(name = "workflowTaskExecutor")
     public ThreadPoolTaskExecutor workflowTaskExecutor(
-            // 2 thread base, massimo di coda 100, mentre thread extra, 8
-            @Value("${app.workflow.executor.core-pool-size:2}") int corePoolSize,
-            @Value("${app.workflow.executor.max-pool-size:8}") int maxPoolSize,
-            @Value("${app.workflow.executor.queue-capacity:100}") int queueCapacity) {
+            @Value("${app.workflow.executor.core-pool-size:4}") int corePoolSize) {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(corePoolSize);
-        executor.setMaxPoolSize(maxPoolSize);
-        executor.setQueueCapacity(queueCapacity);
-        // coda piena: lavora chi stava consegnando, invece di perdere il lavoro
-        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
+        executor.setMaxPoolSize(corePoolSize);
+        // la coda non ha limite: tiene solo gli id di esecuzioni già scritte. Chi salva non deve mai mettersi a lavorarle, con
+        // la sua connessione ancora in mano. Chi si ferma finisce quello che può, il resto riparte all'avvio
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(20);
         executor.setThreadNamePrefix("workflow-");
         executor.setDaemon(true);
         executor.initialize();

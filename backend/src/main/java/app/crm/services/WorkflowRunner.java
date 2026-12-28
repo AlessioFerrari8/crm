@@ -6,32 +6,39 @@ import app.crm.entities.Workflow;
 import app.crm.entities.WorkflowRun;
 import app.crm.entities.WorkflowRunStatus;
 import app.crm.i18n.Messages;
+import app.crm.i18n.RequestLanguage;
 import app.crm.repositories.ObjectTypeRepository;
 import app.crm.repositories.RecordRepository;
 import app.crm.repositories.WorkflowRepository;
 import app.crm.repositories.WorkflowRunRepository;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Supplier;
 
 // esegue le automazioni, fuori dal salvataggio di chi le ha fatte partire. Riceve id e rilegge: fra l'evento e il suo turno il
 // record può essere cambiato o sparito. Ogni azione ha la sua transazione, e lo stato dell'esecuzione resta scritto anche se
 // un'azione torna indietro
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class WorkflowRunner {
 
     static final int PAGE = 200;
@@ -48,48 +55,80 @@ public class WorkflowRunner {
     private final GraphWorkflowRunner graphWorkflowRunner;
     private final WorkflowActionExecutor workflowActionExecutor;
     private final Messages messages;
-    // sempre una transazione nuova: con la coda piena si lavora nel thread di chi ha appena salvato, dove quella vecchia è già
-    // chiusa ma ancora agganciata, e quello che si scrive lì andrebbe perso
-    private final TransactionTemplate fresh;
+    private final TransactionTemplate tx;
+    private final ApplicationEventPublisher events;
 
     private final Set<UUID> passes = ConcurrentHashMap.newKeySet();
+    // quello che è cominciato prima l'ha lasciato a metà il programma che c'era prima
+    private final Instant startedUp = Instant.now();
 
-    public WorkflowRunner(WorkflowRepository workflowRepository, WorkflowRunRepository workflowRunRepository,
-                          ObjectTypeRepository objectTypeRepository, RecordRepository recordRepository,
-                          ConditionEvaluator conditionEvaluator, GraphWorkflowRunner graphWorkflowRunner,
-                          WorkflowActionExecutor workflowActionExecutor, Messages messages,
-                          PlatformTransactionManager transactions) {
-        this.messages = messages;
-        this.workflowRepository = workflowRepository;
-        this.workflowRunRepository = workflowRunRepository;
-        this.objectTypeRepository = objectTypeRepository;
-        this.recordRepository = recordRepository;
-        this.conditionEvaluator = conditionEvaluator;
-        this.graphWorkflowRunner = graphWorkflowRunner;
-        this.workflowActionExecutor = workflowActionExecutor;
-        this.fresh = new TransactionTemplate(transactions);
-        this.fresh.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    public record Queued(UUID runId) {
     }
 
-    /** Un'automazione su un record, o senza record se recordId è null. deleted: il record è atteso nel cestino. */
-    @Async("workflowTaskExecutor")
-    public void run(UUID workflowId, UUID recordId, boolean deleted, WorkflowChain chain) {
-        Workflow wf = active(workflowId);
-        if (wf == null) return;
-        Record record = recordId == null ? null : read(recordId, deleted);
-        if (recordId != null && record == null) return;
-        if (!conditionEvaluator.evaluate(wf.getConditions(), record)) return;
+    /** Un'automazione da eseguire quando la transazione di chi chiama sarà finita. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void queue(Workflow wf, WorkflowJob job) {
+        WorkflowRun run = newRun(wf, WorkflowRunStatus.PENDING, Map.of("recordId", job.recordId() != null ? job.recordId().toString() : ""));
+        run.setJob(job);
+        workflowRunRepository.save(run);
+        events.publishEvent(new Queued(run.getId()));
+    }
 
-        WorkflowRun run = start(wf, Map.of("recordId", recordId != null ? recordId.toString() : ""));
+    // quelle a metà non si rifanno: una mail potrebbe essere già partita
+    @EventListener(ApplicationReadyEvent.class)
+    @Transactional
+    public void resume() {
+        workflowRunRepository.failInterrupted(startedUp, Instant.now(),
+                messages.text("WORKFLOW_INTERRUPTED", Map.of(), RequestLanguage.DEFAULT));
+        workflowRunRepository.findPendingBefore(startedUp).forEach(id -> events.publishEvent(new Queued(id)));
+    }
+
+    @Async("workflowTaskExecutor")
+    @TransactionalEventListener
+    public void run(Queued queued) {
+        WorkflowRun run = begin(queued.runId());
+        if (run == null) return;
+        Workflow wf = run.getWorkflow();
+        WorkflowJob job = run.getJob();
         List<Map<String, Object>> steps = new ArrayList<>();
         String error = null;
         try {
-            perform(wf, record, chain, steps);
+            Record record = job.recordId() == null ? null : read(job.recordId(), job.deleted());
+            if (job.recordId() != null && record == null) {
+                workflowRunRepository.delete(run);
+                return;
+            }
+            perform(wf, asItWas(record, job), job.chain(), steps);
         } catch (RuntimeException e) {
-            log.error("Workflow {} failed on record {}", workflowId, recordId, e);
+            log.error("Workflow {} failed on record {}", wf.getId(), job.recordId(), e);
             error = messages.describe(e);
         }
         finish(run, steps, error);
+    }
+
+    // null se è già partita, o se nel frattempo l'automazione è stata spenta
+    private WorkflowRun begin(UUID runId) {
+        return tx.execute(status -> {
+            WorkflowRun run = workflowRunRepository.lockPending(runId).orElse(null);
+            if (run == null) return null;
+            if (!run.getWorkflow().isActive()) {
+                workflowRunRepository.delete(run);
+                return null;
+            }
+            run.setStatus(WorkflowRunStatus.RUNNING);
+            run.setStartedAt(Instant.now());
+            return run;
+        });
+    }
+
+    // per le condizioni dentro il grafo. Le azioni rileggono comunque il record
+    private static Record asItWas(Record record, WorkflowJob job) {
+        if (record == null || job.changed() == null) return record;
+        Map<String, Object> data = new LinkedHashMap<>(record.getData());
+        data.putAll(job.changed());
+        record.setData(data);
+        record.setStatus(job.status());
+        return record;
     }
 
     /** Un giro di un'automazione a orario: tutti i record del suo tipo, uno alla volta. */
@@ -117,7 +156,7 @@ public class WorkflowRunner {
             if (objectKey == null) {
                 pass.handle(null);
             } else {
-                UUID typeId = inNew(() -> objectTypeRepository.findByKey(String.valueOf(objectKey)).map(ObjectType::getId).orElse(null));
+                UUID typeId = tx.execute(status -> objectTypeRepository.findByKey(String.valueOf(objectKey)).map(ObjectType::getId).orElse(null));
                 if (typeId != null) everyRecord(typeId, pass);
             }
         } catch (RuntimeException e) {
@@ -137,7 +176,7 @@ public class WorkflowRunner {
         List<Record> page;
         do {
             UUID after = last;
-            page = inNew(() -> recordRepository.findPageAfter(typeId, after, Limit.of(PAGE)));
+            page = tx.execute(status -> recordRepository.findPageAfter(typeId, after, Limit.of(PAGE)));
             for (Record record : page) pass.handle(record);
             if (!page.isEmpty()) last = page.getLast().getId();
         } while (page.size() == PAGE);
@@ -189,32 +228,32 @@ public class WorkflowRunner {
     }
 
     private Workflow active(UUID id) {
-        return inNew(() -> workflowRepository.findById(id).filter(Workflow::isActive).orElse(null));
+        return tx.execute(status -> workflowRepository.findById(id).filter(Workflow::isActive).orElse(null));
     }
 
     private Record read(UUID id, boolean deleted) {
-        return inNew(() -> recordRepository.findWithTypeById(id).filter(r -> deleted || !r.isDeleted()).orElse(null));
+        return tx.execute(status -> recordRepository.findWithTypeById(id).filter(r -> deleted || !r.isDeleted()).orElse(null));
     }
 
     private WorkflowRun start(Workflow wf, Map<String, Object> input) {
+        return workflowRunRepository.save(newRun(wf, WorkflowRunStatus.RUNNING, input));
+    }
+
+    private static WorkflowRun newRun(Workflow wf, WorkflowRunStatus status, Map<String, Object> input) {
         WorkflowRun run = new WorkflowRun();
         run.setWorkflow(wf);
-        run.setStatus(WorkflowRunStatus.RUNNING);
+        run.setStatus(status);
         run.setInput(input);
         run.setStartedAt(Instant.now());
-        inNew(() -> workflowRunRepository.save(run));
         return run;
     }
 
     private void finish(WorkflowRun run, List<Map<String, Object>> steps, String error) {
         run.setStatus(error == null ? WorkflowRunStatus.SUCCESS : WorkflowRunStatus.FAILED);
+        run.setJob(null);
         run.setSteps(steps);
         run.setError(error == null || error.length() <= MAX_ERROR ? error : error.substring(0, MAX_ERROR));
         run.setFinishedAt(Instant.now());
-        inNew(() -> workflowRunRepository.save(run));
-    }
-
-    private <T> T inNew(Supplier<T> work) {
-        return fresh.execute(status -> work.get());
+        workflowRunRepository.save(run);
     }
 }

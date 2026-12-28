@@ -1,7 +1,11 @@
 package app.crm.services;
 
 import app.crm.authz.AbstractAuthzTest;
+import app.crm.dtos.BulkAction;
+import app.crm.dtos.BulkRecordsRequest;
+import app.crm.dtos.DocumentLineDto;
 import app.crm.dtos.UpsertRecordDto;
+import app.crm.entities.DocumentLine;
 import app.crm.entities.Record;
 import app.crm.entities.User;
 import app.crm.entities.Workflow;
@@ -14,19 +18,27 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.util.AopTestUtils;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -39,6 +51,8 @@ class AutomationsTest extends AbstractAuthzTest {
     @Autowired private WorkflowRepository workflows;
     @Autowired private WorkflowRunRepository runs;
     @Autowired private WorkflowRunner runner;
+    @Autowired private DocumentLineService lines;
+    @Autowired @Qualifier("workflowTaskExecutor") private ThreadPoolTaskExecutor executor;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private TransactionTemplate tx;
 
@@ -127,21 +141,18 @@ class AutomationsTest extends AbstractAuthzTest {
         assertThat(records.findById(saved.getId())).isPresent();
     }
 
-    // con la coda piena l'automazione gira nel thread di chi ha salvato, dentro la fine della sua transazione
-    @Test
-    void workDoneInTheThreadThatSavedIsNotLost() {
-        Workflow wf = workflow(Map.of("type", "record.updated", "objectKey", "company"), null, set(Map.of("notes", "scritto")));
-        Record company = record("company", owner, "name", "Coda piena");
+    private WorkflowJob job(Record record, boolean deleted) {
+        return new WorkflowJob(record.getId(), deleted, WorkflowChain.from(WriteOrigin.USER), null, null);
+    }
 
-        tx.executeWithoutResult(status -> TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                here().run(wf.getId(), company.getId(), false, WorkflowChain.from(WriteOrigin.USER));
-            }
-        }));
-
-        assertThat(runsOf(wf)).singleElement().matches(r -> r.getStatus() == WorkflowRunStatus.SUCCESS);
-        assertThat(reload(company).getData()).containsEntry("notes", "scritto");
+    // come l'ha lasciata un programma fermato: scritta, e nessuno che la esegue
+    private WorkflowRun left(Workflow wf, WorkflowRunStatus status, WorkflowJob job) {
+        WorkflowRun run = new WorkflowRun();
+        run.setWorkflow(wf);
+        run.setStatus(status);
+        run.setJob(job);
+        run.setStartedAt(Instant.now().minus(Duration.ofDays(1)));
+        return runs.save(run);
     }
 
     @Test
@@ -151,11 +162,127 @@ class AutomationsTest extends AbstractAuthzTest {
         gone.setDeleted(true);
         records.save(gone);
 
-        here().run(wf.getId(), gone.getId(), false, WorkflowChain.from(WriteOrigin.USER));
+        here().run(new WorkflowRunner.Queued(left(wf, WorkflowRunStatus.PENDING, job(gone, false)).getId()));
         assertThat(runsOf(wf)).isEmpty();
 
-        here().run(wf.getId(), gone.getId(), true, WorkflowChain.from(WriteOrigin.USER));
+        here().run(new WorkflowRunner.Queued(left(wf, WorkflowRunStatus.PENDING, job(gone, true)).getId()));
         assertThat(runsOf(wf)).hasSize(1);
+    }
+
+    @Test
+    void aRestartResumesTheQueueAndClosesWhatWasHalfway() {
+        Workflow wf = workflow(Map.of("type", "record.updated", "objectKey", "company"), null, set(Map.of("notes", "ripresa")));
+        Record waiting = record("company", owner, "name", "In coda");
+        Record halfway = record("company", owner, "name", "A metà");
+        UUID queued = left(wf, WorkflowRunStatus.PENDING, job(waiting, false)).getId();
+        UUID broken = left(wf, WorkflowRunStatus.RUNNING, job(halfway, false)).getId();
+
+        runner.resume();
+
+        await().atMost(Duration.ofSeconds(10)).until(() -> runs.findById(queued).orElseThrow().getFinishedAt() != null);
+        assertThat(runs.findById(queued).orElseThrow().getStatus()).isEqualTo(WorkflowRunStatus.SUCCESS);
+        assertThat(reload(waiting).getData()).containsEntry("notes", "ripresa");
+        assertThat(runs.findById(broken).orElseThrow()).satisfies(run -> {
+            assertThat(run.getStatus()).isEqualTo(WorkflowRunStatus.FAILED);
+            assertThat(run.getError()).startsWith("Interrotta");
+        });
+        assertThat(reload(halfway).getData()).doesNotContainKey("notes");
+    }
+
+    // con tutti i thread occupati la seconda modifica arriva prima che tocchi alla prima. Vale anche per le condizioni di un grafo
+    @Test
+    void twoQuickStageChangesStartTheWonAutomationOnce() {
+        String name = "Tetto " + UUID.randomUUID();
+        Map<String, Object> won = Map.of("field", "stage", "op", "eq", "value", "won");
+        Map<String, Object> trigger = Map.of("type", "field.changed", "objectKey", "opportunity", "field", "stage");
+        Workflow linear = workflow(trigger, null, create("Progetto {{record.name}}"));
+        linear.setConditions(Map.of("all", List.of(won, Map.of("field", "name", "op", "eq", "value", name))));
+        workflows.save(linear);
+        Workflow graph = workflow(trigger, name);
+        graph.setGraph(Map.of("nodes", List.of(Map.of("id", "t", "type", "trigger"), Map.of("id", "c", "type", "condition", "data", won),
+                        Map.of("id", "a", "type", "action", "data", create("Cantiere {{record.name}}"))),
+                "edges", List.of(Map.of("source", "t", "target", "c"), Map.of("source", "c", "target", "a", "sourceHandle", "true"))));
+        workflows.save(graph);
+        Record deal = record("opportunity", owner, "name", name, "stage", "prospect");
+
+        CountDownLatch busy = new CountDownLatch(1);
+        for (int i = 0; i < executor.getCorePoolSize(); i++) executor.execute(() -> {
+            try {
+                busy.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        for (String stage : List.of("proposal", "won", "lost")) save("opportunity", deal, Map.of("stage", stage));
+        assertThat(runsOf(linear)).singleElement().matches(r -> r.getStatus() == WorkflowRunStatus.PENDING);
+        busy.countDown();
+
+        await().atMost(Duration.ofSeconds(10)).until(() -> runsOf(graph).size() == 3
+                && runsOf(graph).stream().allMatch(r -> r.getFinishedAt() != null) && finished(linear) != null);
+        assertThat(titled("Progetto " + name)).isEqualTo(1);
+        assertThat(titled("Cantiere " + name)).isEqualTo(1);
+    }
+
+    @Test
+    void sendingBackTheSameValuesStartsNothing() {
+        Record quote = record("quote", owner, "number", "EQ-1", "subject", "Uguale", "status", "draft");
+        lines.replaceAll(actor(owner), quote.getId(), line());
+        Workflow wf = workflow(Map.of("type", "record.updated", "objectKey", "quote"), null, set(Map.of()));
+
+        lines.replaceAll(actor(owner), quote.getId(), line());
+        save("quote", quote, Map.of("subject", "Uguale"));
+        assertThat(runsOf(wf)).isEmpty();
+
+        save("quote", quote, Map.of("subject", "Diverso"));
+        assertThat(runsOf(wf)).hasSize(1);
+        finished(wf);
+    }
+
+    // chi salva non deve mai lavorare per la coda: con una connessione in mano ne aspetterebbe un'altra, e il pool si blocca
+    @Test
+    void twoMassChangesAndAChainAllRun() throws Exception {
+        String tag = "Massa " + UUID.randomUUID();
+        Workflow first = workflow(Map.of("type", "field.changed", "objectKey", "company", "field", "phone"), tag, set(Map.of("notes", "uno")));
+        Workflow second = workflow(Map.of("type", "field.changed", "objectKey", "company", "field", "notes"), tag,
+                set(Map.of("website", "https://due.it")));
+        try (ExecutorService people = Executors.newFixedThreadPool(2)) {
+            List<Future<?>> changes = new ArrayList<>();
+            for (int p = 0; p < 2; p++) {
+                BulkRecordsRequest request = new BulkRecordsRequest();
+                request.setIds(IntStream.range(0, 250).mapToObj(i -> record("company", owner, "name", tag + " " + i).getId()).toList());
+                request.setAction(BulkAction.UPDATE);
+                request.setSet(Map.of("phone", "0461 5"));
+                changes.add(people.submit(() -> recordsService.bulk(actor(owner), "company", request, null)));
+            }
+            for (Future<?> change : changes) change.get(30, TimeUnit.SECONDS);
+        }
+        await().atMost(Duration.ofSeconds(90)).untilAsserted(() -> {
+            assertThat(successes(first)).isEqualTo(500);
+            assertThat(successes(second)).isEqualTo(500);
+        });
+    }
+
+    private int successes(Workflow wf) {
+        return jdbc.queryForObject("SELECT count(*) FROM workflow_run WHERE workflow_id = ? AND status = 'SUCCESS'", Integer.class, wf.getId());
+    }
+
+    private int titled(String title) {
+        return jdbc.queryForObject("SELECT count(*) FROM record WHERE title = ?", Integer.class, title);
+    }
+
+    private static Map<String, Object> create(String name) {
+        return Map.of("type", "create_record", "objectKey", "company", "map", Map.of("name", name));
+    }
+
+    private void save(String type, Record record, Map<String, Object> data) {
+        UpsertRecordDto dto = new UpsertRecordDto();
+        dto.setData(new HashMap<>(data));
+        recordsService.update(actor(owner), type, record.getId(), dto, null);
+    }
+
+    private static List<DocumentLineDto> line() {
+        return List.of(new DocumentLineDto(DocumentLine.LineKind.values()[0], null, "Voce", BigDecimal.ONE, null, BigDecimal.TEN,
+                DocumentLine.DiscountType.PERCENT, null, null));
     }
 
     @Test
