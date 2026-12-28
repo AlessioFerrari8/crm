@@ -57,6 +57,7 @@ describe('quick form', () => {
     quick.openForm('customer');
     await settle();
     expect(el().querySelector('app-dynamic-form')).toBeNull();
+    expect(el().querySelector('fieldset [role=group]')!.classList).toContain('gap-2');
     button('Privato').click();
     await settle();
     // il tipo lo decide la scelta qui sopra: non si chiede due volte, nemmeno se è obbligatorio
@@ -94,7 +95,7 @@ describe('quick form', () => {
     user.set({ permissions: { contact: { read: true, write: true, execute: false, scope: 'ALL' } } });
     quick.openForm('customer');
     await settle();
-    expect(el().querySelector('fieldset .join')).toBeNull();
+    expect(el().querySelector('fieldset [role=group]')).toBeNull();
     expect(el().querySelector('input[aria-label="firstName"]')).not.toBeNull();
   });
 
