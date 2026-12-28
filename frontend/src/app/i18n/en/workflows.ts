@@ -13,6 +13,8 @@ export const workflowsEn = {
   'workflows.empty': 'No automations yet. Create one with "+ New automation".',
   'workflows.col.trigger': 'Trigger',
   'workflows.col.blocks': 'Blocks',
+  'workflows.col.records': 'Records',
+  'workflows.run.records': '{checked} checked · {matched} matched · {failed} failed',
   'workflows.col.active': 'Active',
   'workflows.queued': 'queued ✓',
   'workflows.openEditor': 'Open editor',
@@ -23,6 +25,8 @@ export const workflowsEn = {
   'runStatus.RUNNING': 'Running',
   'runStatus.SUCCESS': 'Success',
   'runStatus.FAILED': 'Failed',
+
+  'workflowCronError.WORKFLOW_CRON_INVALID': 'This automation\'s schedule is not valid: it will never run.',
 
   'wf.blocks': 'Blocks',
   'wf.clickToConnect': 'Click a block to connect it',

@@ -13,6 +13,8 @@ export const workflowsIt = {
   'workflows.empty': 'Nessuna automazione. Creane una con "+ Nuova automazione".',
   'workflows.col.trigger': 'Trigger',
   'workflows.col.blocks': 'Blocchi',
+  'workflows.col.records': 'Record',
+  'workflows.run.records': '{checked} controllati · {matched} trovati · {failed} falliti',
   'workflows.col.active': 'Attivo',
   'workflows.queued': 'in coda ✓',
   'workflows.openEditor': 'Apri editor',
@@ -23,6 +25,8 @@ export const workflowsIt = {
   'runStatus.RUNNING': 'In corso',
   'runStatus.SUCCESS': 'Completata',
   'runStatus.FAILED': 'Fallita',
+
+  'workflowCronError.WORKFLOW_CRON_INVALID': 'L\'orario di questa automazione non è valido: non partirà.',
 
   'wf.blocks': 'Blocchi',
   'wf.clickToConnect': 'Clicca un blocco per collegarlo',

@@ -123,6 +123,10 @@ export class WorkflowsTab {
     return new Date(r.startedAt).toLocaleString(currentLocale());
   }
 
+  protected cronErrorText(w: Workflow): string {
+    return this.i18n.enumLabel('workflowCronError', w.cronError);
+  }
+
   protected closeEditor(): void {
     this.openWf.set(null);
   }
