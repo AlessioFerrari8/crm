@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.modules.AllModulesOn;
 import app.crm.entities.FieldDef;
 import app.crm.entities.FieldType;
 import app.crm.entities.ObjectType;
@@ -94,7 +95,7 @@ class WorkflowActionExecutorTest {
     private RecordWriter writer() {
         ObjectProvider<RecordHook> hooks = mock(ObjectProvider.class);
         lenient().when(hooks.orderedStream()).thenAnswer(inv -> Stream.empty());
-        return new RecordWriter(mock(EntityManager.class), recordRepository, recordLinkRepository, new RecordValidator(), mock(RecordQueryService.class),
+        return new RecordWriter(mock(EntityManager.class), recordRepository, recordLinkRepository, new RecordValidator(AllModulesOn.service()), mock(RecordQueryService.class),
                 mock(AuditService.class), mock(ApplicationEventPublisher.class), mock(DocumentNumberService.class),
                 new DocumentLockGuard(List.of()), mock(RecordAccessService.class), hooks);
     }

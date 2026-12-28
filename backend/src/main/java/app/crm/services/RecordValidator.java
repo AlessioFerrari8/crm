@@ -1,5 +1,7 @@
 package app.crm.services;
 
+import app.crm.modules.ModuleService;
+import lombok.RequiredArgsConstructor;
 import app.crm.entities.FieldDef;
 import app.crm.entities.FieldType;
 import app.crm.exceptions.RecordValidationException;
@@ -27,7 +29,10 @@ import java.util.stream.Stream;
 // FieldDef del suo ObjectType. Lavora su Object/instanceof invece che su tipi forti perché la
 // "forma" del JSON dipende dai FieldDef, che sono dinamici per definizione (vedi 03-MOTORE-DINAMICO.md).
 @Service
+@RequiredArgsConstructor
 public class RecordValidator {
+
+    private final ModuleService moduleService;
 
     private static final List<String> TITLE_KEYS = List.of("title", "name", "subject", "number");
 
@@ -45,7 +50,7 @@ public class RecordValidator {
                 v = f.getDefaultValue();
             }
             if (isEmpty(v)) {
-                if (f.isRequired()) {
+                if (f.isRequired() && !pointsToOff(f)) {
                     throw new RecordValidationException("FIELD_VALUE_REQUIRED", f);
                 }
                 continue;
@@ -53,6 +58,12 @@ public class RecordValidator {
             out.put(f.getKey(), coerce(f, v));
         }
         return out;
+    }
+
+    // il modulo non mostra un campo che collega a un tipo spento: non lo si può pretendere
+    private boolean pointsToOff(FieldDef f) {
+        return (f.getType() == FieldType.RELATION || f.getType() == FieldType.LOOKUP) && f.getConfig() != null
+                && f.getConfig().get("targetObject") instanceof String target && !moduleService.isTypeEnabled(target);
     }
 
     public String deriveTitle(List<FieldDef> fields, Map<String, Object> data) {

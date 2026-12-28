@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.modules.AllModulesOn;
 import app.crm.entities.FieldDef;
 import app.crm.entities.FieldType;
 import app.crm.exceptions.RecordValidationException;
@@ -20,7 +21,7 @@ class RecordValidatorTest {
 
     @BeforeEach
     void setUp() {
-        validator = new RecordValidator();
+        validator = new RecordValidator(AllModulesOn.service());
     }
 
     private FieldDef field(String key, FieldType type) {

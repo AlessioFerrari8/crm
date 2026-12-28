@@ -80,7 +80,7 @@ class RecordsServiceTest {
     @BeforeEach
     void setUp() {
         RecordAccessService recordAccess = new RecordAccessService(recordRepository, rbacService, List.of(), AllModulesOn.service());
-        RecordWriter writer = new RecordWriter(mock(EntityManager.class), recordRepository, recordLinkRepository, new RecordValidator(), recordQueryService,
+        RecordWriter writer = new RecordWriter(mock(EntityManager.class), recordRepository, recordLinkRepository, new RecordValidator(AllModulesOn.service()), recordQueryService,
                 auditService, events, documentNumberService, documentLockGuard, recordAccess,
                 new StaticListableBeanFactory().getBeanProvider(RecordHook.class));
         service = new RecordsService(objectTypeRepository, recordRepository, recordLinkRepository, recordQueryService,
