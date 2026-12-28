@@ -81,7 +81,7 @@ public class ConditionEvaluator {
             case "neq" -> !sameValue(v, ruleValue);
             case "gt" -> toDouble(v) > toDouble(ruleValue);
             case "lt" -> "today".equals(ruleValue)
-                    ? parseDate(v) != null && parseDate(v).isBefore(Instant.now())
+                    ? parseDate(v) != null && dayOf(parseDate(v)).isBefore(dayOf(Instant.now()))
                     : toDouble(v) < toDouble(ruleValue);
             case "contains" -> String.valueOf(v == null ? "" : v).contains(String.valueOf(ruleValue));
             case "is_set" -> v != null && !"".equals(v);
