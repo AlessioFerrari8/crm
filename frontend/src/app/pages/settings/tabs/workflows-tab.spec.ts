@@ -43,7 +43,7 @@ describe('workflows tab', () => {
       runs: [
         {
           id: 'r1', status: 'SUCCESS', error: null, startedAt: '2026-01-02T07:00:00Z', finishedAt: '2026-01-02T07:00:01Z',
-          steps: [], checkedRecords: 12, matchedRecords: 3, failedRecords: 1
+          steps: [], checkedRecords: 12, matchedRecords: 1, failedRecords: 1
         },
         {
           id: 'r2', status: 'SUCCESS', error: null, startedAt: '2026-01-02T08:00:00Z', finishedAt: '2026-01-02T08:00:01Z',
@@ -53,7 +53,7 @@ describe('workflows tab', () => {
     });
     fixture.detectChanges();
     http.expectOne((r) => r.url.endsWith('/api/objects')).flush([]);
-    expect(root.textContent).toContain('12 controllati · 3 trovati · 1 falliti');
+    expect(root.textContent).toContain('12 controllati · 1 trovato · 1 fallito');
     expect(root.textContent?.match(/controllati/g)).toHaveLength(1);
     expect(root.textContent).toContain("L'orario di questa automazione non è valido: non partirà.");
   });

@@ -8,7 +8,7 @@ import { Workflow, WorkflowRun } from '../../../models/admin';
 import { WfGraph, synthGraph } from '../../../models/workflow-graph';
 import { AdminService } from '../../../services/admin.service';
 import { ConfirmService } from '../../../services/confirm.service';
-import { currentLocale, I18nService } from '../../../services/i18n';
+import { currentLocale, I18nService, TranslationKey } from '../../../services/i18n';
 
 @Component({
   selector: 'app-workflows-tab',
@@ -129,6 +129,16 @@ export class WorkflowsTab {
 
   protected cronErrorText(w: Workflow): string {
     return this.i18n.enumLabel('workflowCronError', w.cronError);
+  }
+
+  protected runCounts(r: WorkflowRun): string {
+    const part = (n: number, one: TranslationKey, many: TranslationKey) =>
+      this.i18n.t(n === 1 ? one : many, { n });
+    return this.i18n.t('workflows.run.records', {
+      checked: part(r.checkedRecords ?? 0, 'workflows.run.checked.one', 'workflows.run.checked.many'),
+      matched: part(r.matchedRecords ?? 0, 'workflows.run.matched.one', 'workflows.run.matched.many'),
+      failed: part(r.failedRecords ?? 0, 'workflows.run.failed.one', 'workflows.run.failed.many')
+    });
   }
 
   protected closeEditor(): void {

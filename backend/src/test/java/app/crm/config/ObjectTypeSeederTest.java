@@ -117,6 +117,15 @@ class ObjectTypeSeederTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void seededNamesAreInItalian() {
+        assertEquals("Promemoria", types.findByKey("reminder").orElseThrow().getPluralLabel());
+        assertEquals("Modello di progetto", types.findByKey("project_template").orElseThrow().getLabel());
+        assertEquals("Modelli di progetto", types.findByKey("project_template").orElseThrow().getPluralLabel());
+        assertEquals("Ore lavorate", types.findByKey("time_entry").orElseThrow().getLabel());
+        assertEquals("Ore lavorate", types.findByKey("time_entry").orElseThrow().getPluralLabel());
+    }
+
+    @Test
     void contributionsThatClashStopTheStartup() {
         assertThrows(IllegalStateException.class, () -> with(BOATS, BOATS).specs());
         assertThrows(IllegalStateException.class, () -> with(new SeedContribution() {

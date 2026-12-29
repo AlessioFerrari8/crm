@@ -372,7 +372,7 @@ public class ObjectTypeSeeder implements ApplicationRunner {
             ))
                     .menu("money", "invoices").can("party")
                     .list("date", "amount", "method", "invoice", "company", "contact"),
-            new ObjectSpec("reminder", "Promemoria", "Reminder", "bell", "#EAB308", List.of(
+            new ObjectSpec("reminder", "Promemoria", "Promemoria", "bell", "#EAB308", List.of(
                     fReq("title", "Titolo", FieldType.TEXT),
                     fReq("dueAt", "Quando", FieldType.DATETIME),
                     f("done", "Completato", FieldType.BOOLEAN),
@@ -547,7 +547,7 @@ public class ObjectTypeSeeder implements ApplicationRunner {
             ))
                     .menu("work", "projects").can("task")
                     .list("title", "project", "status", "assignee", "dueDate", "progress"),
-            new ObjectSpec("project_template", "Template progettuale", "Templates progettuali", "layout-template", "#059669", List.of(
+            new ObjectSpec("project_template", "Modello di progetto", "Modelli di progetto", "layout-template", "#059669", List.of(
                     fReq("name", "Nome", FieldType.TEXT),
                     f("description", "Descrizione", FieldType.LONGTEXT),
                     // elenco dei compiti da istanziare: [{title, offsetDays, estimatedHours}]
@@ -555,7 +555,7 @@ public class ObjectTypeSeeder implements ApplicationRunner {
             ))
                     .menu("work", "projects").offMenu()
                     .list("name", "description"),
-            new ObjectSpec("time_entry", "Time tracker", "Time tracker", "timer", "#CA8A04", List.of(
+            new ObjectSpec("time_entry", "Ore lavorate", "Ore lavorate", "timer", "#CA8A04", List.of(
                     fReq("description", "Descrizione", FieldType.TEXT),
                     f("user", "Utente", FieldType.USER),
                     fReq("date", "Data", FieldType.DATE),

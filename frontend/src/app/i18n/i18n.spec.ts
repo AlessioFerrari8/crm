@@ -48,6 +48,17 @@ describe('dictionaries', () => {
     });
   }
 
+  it('uses Italian for the reset password actions', () => {
+    expect(italian['users.resetPassword']).toBe('Reimposta password');
+    expect(italian['auditAction.password_reset']).toBe('Password reimpostata');
+  });
+
+  it('uses neutral wording for creating records', () => {
+    expect(italian['list.newOf']).toBe('Nuovo: {what}');
+    expect(italian['list.drawerNew']).toBe('Nuovo: {label}');
+    expect(italian['palette.action.new']).toBe('Nuovo: {label}');
+  });
+
   it('define each key in one area only, and every area is in the index', () => {
     const all = Object.values(itAreas).flat().sort();
     expect(all.filter((key, i) => key === all[i - 1])).toEqual([]);

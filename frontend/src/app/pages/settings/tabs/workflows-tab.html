@@ -47,7 +47,7 @@
                 <td class="text-xs whitespace-nowrap">
                   @if (r.checkedRecords != null) {
                     <span [class.text-error]="(r.failedRecords ?? 0) > 0">
-                      {{ i18n.t('workflows.run.records', { checked: r.checkedRecords, matched: r.matchedRecords ?? 0, failed: r.failedRecords ?? 0 }) }}
+                      {{ runCounts(r) }}
                     </span>
                   }
                 </td>

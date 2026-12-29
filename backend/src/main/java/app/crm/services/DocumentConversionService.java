@@ -5,6 +5,7 @@ import app.crm.entities.FieldType;
 import app.crm.entities.ObjectType;
 import app.crm.entities.PermScope;
 import app.crm.entities.Record;
+import app.crm.exceptions.ApiException;
 import app.crm.exceptions.BadRequestException;
 import app.crm.exceptions.NotFoundException;
 import app.crm.repositories.ObjectTypeRepository;
@@ -12,6 +13,7 @@ import app.crm.repositories.RecordRepository;
 import app.crm.security.Actor;
 import app.crm.security.PermAction;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -61,7 +63,7 @@ public class DocumentConversionService {
 
         // idempotenza lato utente, il secondo click non deve creare un secondo ordine
         recordQueryService.findIdByFieldValue(orderType.getId(), "quote", quoteId.toString())
-                .ifPresent(existing -> { throw new BadRequestException("Quote already converted"); });
+                .ifPresent(existing -> { throw new ApiException(HttpStatus.BAD_REQUEST, "QUOTE_ALREADY_CONVERTED"); });
 
         Map<String, Object> data = new LinkedHashMap<>();
         Map<String, Object> quoteData = quote.getData() != null ? quote.getData() : Map.of();
