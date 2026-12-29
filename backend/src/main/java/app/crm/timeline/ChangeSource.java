@@ -38,13 +38,17 @@ class ChangeSource implements TimelineSource {
 
     @Override
     public List<TimelineItem> fetch(TimelineQuery q) {
-        // record per record, così ognuno legge dall'indice solo le sue ultime righe: diff è pesante e il registro è lungo.
-        // La voce è l'ultima riga del gruppo, che resta la stessa in qualunque pagina
-        List<UUID> last = jdbc.query("SELECT g.id FROM unnest(CAST(:ids AS text[])) i(record_id) CROSS JOIN LATERAL ("
-                + "SELECT l.id, l.created_at FROM audit_log l WHERE l.resource_id = i.record_id AND NOT EXISTS (SELECT 1 FROM audit_log o WHERE "
-                + SAME_GROUP + " AND o.created_at >= l.created_at AND o.created_at < " + HOUR + " + interval '1 hour' "
-                + "AND (o.created_at, o.id) > (l.created_at, l.id))" + q.page("l.created_at", "l.id") + ") g "
-                + "ORDER BY g.created_at DESC, g.id DESC LIMIT :limit", q.params(), (rs, n) -> rs.getObject("id", UUID.class));
+        // La voce è l'ultima riga del gruppo, che resta la stessa in qualunque pagina. OFFSET 0 tiene la NOT EXISTS riga per riga,
+        // con l'indice: come join rileggerebbe tutto il registro del record
+        String entries = "SELECT l.id, l.created_at FROM audit_log l WHERE l.resource_id = i.record_id AND NOT EXISTS (SELECT 1 FROM audit_log o "
+                + "WHERE " + SAME_GROUP + " AND o.created_at >= l.created_at AND o.created_at < " + HOUR + " + interval '1 hour' "
+                + "AND (o.created_at, o.id) > (l.created_at, l.id) OFFSET 0)" + q.page("l.created_at", "l.id");
+        // nella pagina entrano solo i record con le voci più recenti: di tutti si guarda la prima, e solo di quelli le altre
+        List<UUID> last = jdbc.query("WITH recent AS MATERIALIZED (SELECT i.record_id FROM unnest(CAST(:ids AS text[])) i(record_id) "
+                + "CROSS JOIN LATERAL (SELECT * FROM (" + entries + ") e ORDER BY e.created_at DESC, e.id DESC LIMIT 1) f "
+                + "ORDER BY f.created_at DESC, f.id DESC LIMIT :limit) "
+                + "SELECT g.id FROM recent i CROSS JOIN LATERAL (" + entries + ") g ORDER BY g.created_at DESC, g.id DESC LIMIT :limit",
+                q.params(), (rs, n) -> rs.getObject("id", UUID.class));
         if (last.isEmpty()) return List.of();
 
         // dalla più recente
@@ -58,9 +62,9 @@ class ChangeSource implements TimelineSource {
                 });
 
         List<AuditLog> logs = audit.findAllById(groups.values().stream().flatMap(List::stream).toList());
-        List<HistoryEntry> entries = history.describe(q.actor(), logs);
+        List<HistoryEntry> described = history.describe(q.actor(), logs);
         Map<UUID, HistoryEntry> byId = new HashMap<>();
-        for (int i = 0; i < logs.size(); i++) byId.put(logs.get(i).getId(), entries.get(i));
+        for (int i = 0; i < logs.size(); i++) byId.put(logs.get(i).getId(), described.get(i));
         Map<UUID, UUID> records = logs.stream().collect(Collectors.toMap(AuditLog::getId, l -> UUID.fromString(l.getResourceId())));
 
         List<TimelineItem> items = new ArrayList<>();

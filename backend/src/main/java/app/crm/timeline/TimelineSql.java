@@ -20,7 +20,8 @@ final class TimelineSql {
 
     static final String TASK_OPEN = "coalesce(r.status, '') NOT IN ('done', 'completed', 'completato')";
 
-    // l'assegnatario, altrimenti il proprietario
-    static final String PERSON = "(SELECT coalesce(nullif(u.name, ''), u.email) FROM users u "
-            + "WHERE CAST(u.id AS text) = coalesce(nullif(r.data->>'assignee', ''), CAST(r.owner_id AS text)))";
+    // l'assegnatario, altrimenti il proprietario. Un assegnatario scritto male non è nessuno
+    static final String PERSON = "(SELECT coalesce(nullif(u.name, ''), u.email) FROM users u WHERE u.id = "
+            + "CASE WHEN coalesce(r.data->>'assignee', '') = '' THEN r.owner_id "
+            + "WHEN pg_input_is_valid(r.data->>'assignee', 'uuid') THEN CAST(r.data->>'assignee' AS uuid) END)";
 }

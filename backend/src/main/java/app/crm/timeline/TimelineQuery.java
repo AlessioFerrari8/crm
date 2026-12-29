@@ -36,8 +36,8 @@ public record TimelineQuery(Actor actor, Record opened, Map<UUID, TimelineItem.O
         return params;
     }
 
-    // un parametro solo invece di duemila
-    public static final String ANY_ID = "ANY (CAST(:ids AS uuid[]))";
+    // un parametro solo invece di duemila; dentro una SELECT si legge una volta, e non a ogni riga
+    public static final String ANY_ID = "ANY (CAST((SELECT CAST(:ids AS uuid[])) AS uuid[]))";
 
     // la coda di ogni query: le voci dopo il cursore, nell'ordine giusto e non più di una pagina
     public String page(String at, String id) {
