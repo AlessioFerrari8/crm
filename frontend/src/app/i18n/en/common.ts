@@ -102,6 +102,7 @@ export const commonEn = {
   'form.defaultSection': 'General',
   'form.selectEmpty': '—',
   'form.invalidValue': 'Invalid value',
+  'form.noAccess': '“{field}” is required, but you don’t have permission to see what it links to: ask the owner for it.',
   'form.submitDefault': 'Save',
 
   'money.invalid': 'Enter an amount, for example {example}',

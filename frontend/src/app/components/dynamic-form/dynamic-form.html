@@ -86,7 +86,9 @@
           @if (rf.def.description && !compact()) {
             <p class="text-xs text-base-content/50 mt-1">{{ rf.def.description }}</p>
           }
-          @if (form.get(rf.def.key)?.touched && form.get(rf.def.key)?.invalid) {
+          @if (blocked(rf.def)) {
+            <p class="text-error text-xs mt-1">{{ i18n.t('form.noAccess', { field: labelOf(rf.def) }) }}</p>
+          } @else if (form.get(rf.def.key)?.touched && form.get(rf.def.key)?.invalid) {
             <p class="text-error text-xs mt-1">{{ i18n.t('form.invalidValue') }}</p>
           }
         </div>

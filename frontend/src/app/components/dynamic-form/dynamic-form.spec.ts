@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 
 import { FieldDef, FieldType, ObjectType } from '../../models/object-type';
+import { AuthService } from '../../services/auth.service';
 import { ObjectTypeService } from '../../services/object-type.service';
 import { DynamicForm } from './dynamic-form';
 
@@ -60,5 +61,17 @@ describe('dynamic form links', () => {
     const fixture = form([field('name', 'TEXT'), link('project')], { name: 'Rossi', project: 'p1' }, 'r1');
     expect(fixture.nativeElement.textContent).not.toContain('project');
     expect(fixture.componentInstance.value()).toEqual({ name: 'Rossi' });
+  });
+});
+
+describe('dynamic form links a role cannot read', () => {
+  it('say which field is missing and whom to ask', () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: AuthService, useValue: { user: () => ({ permissions: { contact: { read: true } } }) } }]
+    });
+    const link = (key: string) => field(key, 'RELATION', { label: key.toUpperCase(), required: true, config: { targetObject: key } });
+    const text = form([link('company'), link('contact')]).nativeElement.textContent as string;
+    expect(text).toContain('“COMPANY” is required');
+    expect(text).not.toContain('“CONTACT” is required');
   });
 });
