@@ -35,6 +35,8 @@ describe('workflows tab', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(root.textContent).toContain("L'orario di questa automazione non è valido: non partirà.");
     expect(root.textContent).not.toContain('WORKFLOW_CRON_INVALID');
+    // sul telefono scorre la tabella, non la pagina
+    expect(root.querySelector('table')!.parentElement!.classList).toContain('overflow-x-auto');
 
     const open = [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('Apri editor'))!;
     open.click();

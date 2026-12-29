@@ -45,30 +45,32 @@
       @if (runs().length === 0 && !runsLoading()) {
         <p class="text-xs text-base-content/50">{{ i18n.t('workflows.noRuns') }}</p>
       } @else {
-        <table class="table table-xs border border-base-300 rounded-sm">
-          <thead><tr><th>{{ i18n.t('workflows.col.startedAt') }}</th><th>{{ i18n.t('common.status') }}</th><th>{{ i18n.t('workflows.col.records') }}</th><th>{{ i18n.t('workflows.col.error') }}</th></tr></thead>
-          <tbody>
-            @for (r of runs(); track r.id) {
-              <tr>
-                <td class="whitespace-nowrap">{{ runDate(r) }}</td>
-                <td>
-                  <span class="badge badge-sm rounded-sm" [class]="runStatusClass(r)">{{ i18n.enumLabel('runStatus', r.status) }}</span>
-                  @if (r.skippedReason) {
-                    <div class="text-xs text-base-content/60 mt-1 max-w-md">{{ r.skippedReason }}</div>
-                  }
-                </td>
-                <td class="text-xs whitespace-nowrap">
-                  @if (r.checkedRecords != null) {
-                    <span [class.text-error]="(r.failedRecords ?? 0) > 0">
-                      {{ runCounts(r) }}
-                    </span>
-                  }
-                </td>
-                <td class="text-xs text-error truncate max-w-md">{{ r.error ?? '' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+        <div class="overflow-x-auto border border-base-300 rounded-sm">
+          <table class="table table-xs">
+            <thead><tr><th>{{ i18n.t('workflows.col.startedAt') }}</th><th>{{ i18n.t('common.status') }}</th><th>{{ i18n.t('workflows.col.records') }}</th><th>{{ i18n.t('workflows.col.error') }}</th></tr></thead>
+            <tbody>
+              @for (r of runs(); track r.id) {
+                <tr>
+                  <td class="whitespace-nowrap">{{ runDate(r) }}</td>
+                  <td>
+                    <span class="badge badge-sm rounded-sm" [class]="runStatusClass(r)">{{ i18n.enumLabel('runStatus', r.status) }}</span>
+                    @if (r.skippedReason) {
+                      <div class="text-xs text-base-content/60 mt-1 max-w-md">{{ r.skippedReason }}</div>
+                    }
+                  </td>
+                  <td class="text-xs whitespace-nowrap">
+                    @if (r.checkedRecords != null) {
+                      <span [class.text-error]="(r.failedRecords ?? 0) > 0">
+                        {{ runCounts(r) }}
+                      </span>
+                    }
+                  </td>
+                  <td class="text-xs text-error truncate max-w-md">{{ r.error ?? '' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       }
     </div>
   } @else {
@@ -97,42 +99,44 @@
     } @else if (workflows().length === 0) {
       <div class="text-center py-8 text-base-content/50">{{ i18n.t('workflows.empty') }}</div>
     } @else {
-      <table class="table table-sm border border-base-300 rounded-sm">
-        <thead><tr><th>{{ i18n.t('common.name') }}</th><th>{{ i18n.t('workflows.col.trigger') }}</th><th>{{ i18n.t('workflows.col.blocks') }}</th><th>{{ i18n.t('workflows.activeToggle') }}</th><th></th></tr></thead>
-        <tbody>
-          @for (w of workflows(); track w.id) {
-            <tr>
-              <td>
-                <div class="font-medium">{{ w.name }}</div>
-                @if (w.description) { <div class="text-xs text-base-content/50">{{ w.description }}</div> }
-                @if (w.cronError) { <div class="text-xs text-error">{{ cronErrorText(w) }}</div> }
-                @if (w.offNotice) {
-                  <div class="text-xs text-warning flex flex-wrap items-center gap-2">
-                    <span>{{ w.offNotice }}</span>
-                    @if (!w.active) {
-                      <button class="btn btn-ghost btn-xs rounded-sm" (click)="toggle(w)">{{ i18n.t('workflows.turnOn') }}</button>
-                    }
-                  </div>
-                }
-              </td>
-              <td><span class="text-xs">{{ triggerType(w) }}</span></td>
-              <td class="text-xs text-base-content/60">{{ blockCount(w) }}</td>
-              <td>
-                <input type="checkbox" class="toggle toggle-primary toggle-sm" [checked]="w.active" (change)="toggle(w)" />
-              </td>
-              <td class="text-right whitespace-nowrap">
-                @if (ranId() === w.id) {
-                  <span class="text-success text-xs mr-2">{{ i18n.t('workflows.queued') }}</span>
-                }
-                <button class="btn btn-ghost btn-xs rounded-sm" (click)="openEditor(w)">{{ i18n.t('workflows.openEditor') }}</button>
-                <button class="btn btn-ghost btn-xs rounded-sm" [disabled]="!w.active"
-                        [title]="w.active ? '' : i18n.t('workflows.runInactive')" (click)="run(w)">{{ i18n.t('common.run') }}</button>
-                <button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="remove(w)">{{ i18n.t('common.delete') }}</button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+      <div class="overflow-x-auto border border-base-300 rounded-sm">
+        <table class="table table-sm">
+          <thead><tr><th>{{ i18n.t('common.name') }}</th><th>{{ i18n.t('workflows.col.trigger') }}</th><th>{{ i18n.t('workflows.col.blocks') }}</th><th>{{ i18n.t('workflows.activeToggle') }}</th><th></th></tr></thead>
+          <tbody>
+            @for (w of workflows(); track w.id) {
+              <tr>
+                <td>
+                  <div class="font-medium">{{ w.name }}</div>
+                  @if (w.description) { <div class="text-xs text-base-content/50">{{ w.description }}</div> }
+                  @if (w.cronError) { <div class="text-xs text-error">{{ cronErrorText(w) }}</div> }
+                  @if (w.offNotice) {
+                    <div class="text-xs text-warning flex flex-wrap items-center gap-2">
+                      <span>{{ w.offNotice }}</span>
+                      @if (!w.active) {
+                        <button class="btn btn-ghost btn-xs rounded-sm" (click)="toggle(w)">{{ i18n.t('workflows.turnOn') }}</button>
+                      }
+                    </div>
+                  }
+                </td>
+                <td><span class="text-xs">{{ triggerType(w) }}</span></td>
+                <td class="text-xs text-base-content/60">{{ blockCount(w) }}</td>
+                <td>
+                  <input type="checkbox" class="toggle toggle-primary toggle-sm" [checked]="w.active" (change)="toggle(w)" />
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  @if (ranId() === w.id) {
+                    <span class="text-success text-xs mr-2">{{ i18n.t('workflows.queued') }}</span>
+                  }
+                  <button class="btn btn-ghost btn-xs rounded-sm" (click)="openEditor(w)">{{ i18n.t('workflows.openEditor') }}</button>
+                  <button class="btn btn-ghost btn-xs rounded-sm" [disabled]="!w.active"
+                          [title]="w.active ? '' : i18n.t('workflows.runInactive')" (click)="run(w)">{{ i18n.t('common.run') }}</button>
+                  <button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="remove(w)">{{ i18n.t('common.delete') }}</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     }
   }
 </div>
