@@ -137,6 +137,12 @@ describe('record page', () => {
       expect(actions()).not.toContain('open-order');
     });
 
+    it('hide the hours from who cannot read them', () => {
+      user.set({ permissions: { contact: { read: true, write: true, execute: false, scope: 'ALL' } } });
+      open('contact');
+      expect(blocks()).not.toContain('time');
+    });
+
     it('do not offer the acceptance link of an accepted quote', () => {
       open('quote', { acceptedAt: '2026-12-01T10:00:00Z' });
       expect(actions()).not.toContain('accept-link');

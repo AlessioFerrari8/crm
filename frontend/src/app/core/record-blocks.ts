@@ -70,7 +70,7 @@ export const RECORD_BLOCKS: RecordBlock[] = [
     type: 'time',
     area: 'aside',
     order: 70,
-    when: (ctx) => ctx.moduleOn('projects'),
+    when: (ctx) => ctx.moduleOn('projects') && ctx.canRead('time'),
     load: () => import('../pages/record-detail/blocks/time-block').then((m) => m.TimeBlock)
   },
   {

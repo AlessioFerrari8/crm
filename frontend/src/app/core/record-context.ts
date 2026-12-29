@@ -104,6 +104,11 @@ export class RecordContext {
     return this.permissions.moduleOn(key);
   }
 
+  // per i blocchi che chiedono il permesso di una risorsa diversa dal record, come le ore
+  canRead(resource: string): boolean {
+    return this.permissions.can(resource, 'read');
+  }
+
   canWrite(): boolean {
     return this.permissions.can(this.objectKey(), 'write');
   }
