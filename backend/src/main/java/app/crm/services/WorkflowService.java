@@ -5,15 +5,19 @@ import app.crm.dtos.RunQueuedResponse;
 import app.crm.dtos.UpdateWorkflowDto;
 import app.crm.dtos.WorkflowDetailResponse;
 import app.crm.entities.Workflow;
+import app.crm.entities.WorkflowCron;
+import app.crm.exceptions.ApiException;
 import app.crm.exceptions.NotFoundException;
 import app.crm.repositories.WorkflowRepository;
 import app.crm.repositories.WorkflowRunRepository;
 import app.crm.security.Actor;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 // Porting di WorkflowsService (workflows.module.ts).
@@ -37,6 +41,7 @@ public class WorkflowService {
 
     @Transactional
     public Workflow create(CreateWorkflowDto dto) {
+        requireValidSchedule(dto.getTrigger());
         Workflow wf = new Workflow();
         wf.setName(dto.getName());
         wf.setDescription(dto.getDescription());
@@ -52,6 +57,7 @@ public class WorkflowService {
     @Transactional
     public Workflow update(UUID id, UpdateWorkflowDto dto) {
         Workflow wf = workflowOrThrow(id);
+        if (dto.getTrigger() != null) requireValidSchedule(dto.getTrigger());
         if (dto.getName() != null) wf.setName(dto.getName());
         if (dto.getDescription() != null) wf.setDescription(dto.getDescription());
         if (dto.getTrigger() != null) wf.setTrigger(dto.getTrigger());
@@ -79,5 +85,21 @@ public class WorkflowService {
     private Workflow workflowOrThrow(UUID id) {
         return workflowRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Workflow non trovato"));
+    }
+
+    // l'orario scritto dall'editor o da un programma: assente o impossibile da leggere non si salva
+    private static void requireValidSchedule(Map<String, Object> trigger) {
+        if (trigger == null || !"schedule".equals(trigger.get("type"))) return;
+        Object cron = trigger.get("cron");
+        if (cron == null || cron.toString().isBlank()) throw invalidCron();
+        try {
+            WorkflowCron.parse(trigger);
+        } catch (IllegalArgumentException e) {
+            throw invalidCron();
+        }
+    }
+
+    private static ApiException invalidCron() {
+        return new ApiException(HttpStatus.BAD_REQUEST, "WORKFLOW_CRON_INVALID");
     }
 }
