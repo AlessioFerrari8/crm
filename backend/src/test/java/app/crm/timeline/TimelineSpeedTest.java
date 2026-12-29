@@ -19,6 +19,8 @@ class TimelineSpeedTest extends TimelineTestBase {
     private static final int LIMIT_MS = 300;
 
     @Autowired private TimelineService timeline;
+    @Autowired private SummaryService summaries;
+    @Autowired private RelatedService related;
 
     @Test
     void theFirstPageOfALongHistoryIsQuick() {
@@ -45,11 +47,14 @@ class TimelineSpeedTest extends TimelineTestBase {
             jdbc.execute("analyze record");
 
             Actor me = actor(anna);
-            quick("senza modifiche", () -> timeline.page(me, company.getId(), null, 30, List.of(), true));
-            quick("modifiche sue", () -> timeline.page(me, company.getId(), null, 30, List.of("change"), false));
-            quick("modifiche di tutti", () -> timeline.page(me, company.getId(), null, 30, List.of("change"), true));
+            quick(30, "senza modifiche", () -> timeline.page(me, company.getId(), null, 30, List.of(), true).items());
+            quick(30, "modifiche sue", () -> timeline.page(me, company.getId(), null, 30, List.of("change"), false).items());
+            quick(30, "modifiche di tutti", () -> timeline.page(me, company.getId(), null, 30, List.of("change"), true).items());
             String next = timeline.page(me, company.getId(), null, 100, List.of("change"), true).nextCursor();
-            quick("modifiche di tutti, più in là", () -> timeline.page(me, company.getId(), next, 30, List.of("change"), true));
+            quick(30, "modifiche di tutti, più in là", () -> timeline.page(me, company.getId(), next, 30, List.of("change"), true).items());
+            quick(5, "riquadri", () -> related.panels(me, company.getId()).stream()
+                    .filter(p -> p.objectKey().equals("quote") && p.count() == 1000).findFirst().orElseThrow().rows());
+            quick(1, "riassunto", () -> List.of(summaries.summary(me, company.getId())));
         } finally {
             jdbc.update("delete from audit_log where actor_id = ?", anna.getId());
             jdbc.update("delete from record where title like 'speed-%'");
@@ -57,11 +62,11 @@ class TimelineSpeedTest extends TimelineTestBase {
     }
 
     // il migliore di cinque: il primo giro scalda la macchina, e il computer dei test fa anche altro
-    private static void quick(String what, Supplier<TimelinePage> page) {
+    private static void quick(int size, String what, Supplier<List<?>> answer) {
         long best = Long.MAX_VALUE;
         for (int i = 0; i < 5; i++) {
             long start = System.nanoTime();
-            assertEquals(30, page.get().items().size());
+            assertEquals(size, answer.get().size());
             best = Math.min(best, (System.nanoTime() - start) / 1_000_000);
         }
         System.out.println("TIMELINE " + what + ": " + best + " ms");
