@@ -31,7 +31,7 @@ class ObjectsServiceTest {
 
     private ObjectsService newService() {
         return new ObjectsService(objectTypeRepository, fieldDefRepository, pageGeneratorService,
-                null, null, null, null, AllModulesOn.service(), null);
+                null, null, null, null, AllModulesOn.service(), null, null);
     }
 
     private ObjectType objectType() {

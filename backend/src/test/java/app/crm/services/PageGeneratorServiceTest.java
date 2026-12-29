@@ -6,6 +6,7 @@ import app.crm.dtos.UpdatePageDto;
 import app.crm.entities.FieldType;
 import app.crm.entities.ObjectType;
 import app.crm.entities.Page;
+import app.crm.repositories.ObjectTypeRepository;
 import app.crm.repositories.PageRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +25,7 @@ class PageGeneratorServiceTest extends AbstractIntegrationTest {
     @Autowired private PageService pages;
     @Autowired private PageRepository pageRepository;
     @Autowired private ObjectsService objects;
+    @Autowired private ObjectTypeRepository objectTypes;
 
     @Test
     void addingAFieldKeepsTheUsersLayoutAndTheSystemMark() {
@@ -47,7 +49,7 @@ class PageGeneratorServiceTest extends AbstractIntegrationTest {
 
     @Test
     void untouchedPageFollowsTheFields() {
-        ObjectType contact = objects.get("contact");
+        ObjectType contact = objectTypes.findByKey("contact").orElseThrow();
         contact.setPluralLabel("Persone");
 
         generator.generate(contact.getId());

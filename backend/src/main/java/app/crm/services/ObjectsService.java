@@ -2,6 +2,7 @@ package app.crm.services;
 
 import app.crm.security.PermAction;
 import app.crm.security.Actor;
+import app.crm.security.ActorType;
 import app.crm.modules.ModuleService;
 import app.crm.config.PermissionResourceProvider;
 import app.crm.dtos.CreateObjectTypeDto;
@@ -28,6 +29,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 // Porting di objects.service.ts: CRUD su ObjectType + FieldDef, più semplice del motore Record.
 @Service
@@ -47,6 +49,7 @@ public class ObjectsService {
     private final EntityManager entityManager;
     private final ModuleService moduleService;
     private final RecordAccessService recordAccess;
+    private final RbacService rbacService;
 
     public List<ObjectType> list() {
         return objectTypeRepository.findAllByOrderBySortOrderAscKeyAsc();
@@ -54,13 +57,27 @@ public class ObjectsService {
 
     // solo i tipi accesi. Tutti, anche gli spenti, li chiede chi li configura
     public List<ObjectType> list(Actor actor, boolean all) {
-        if (!all) return list().stream().filter(t -> moduleService.isTypeEnabled(t.getKey())).toList();
-        recordAccess.authorize(actor, "page", PermAction.WRITE);
-        return list();
+        if (all) {
+            recordAccess.authorize(actor, "page", PermAction.READ);
+            recordAccess.authorize(actor, "page", PermAction.WRITE);
+            return list();
+        }
+        Predicate<String> visible = visibleTo(actor);
+        return list().stream().filter(t -> visible.test(t.getKey()) && moduleService.isTypeEnabled(t.getKey())).toList();
     }
 
-    public ObjectType get(String key) {
+    // un tipo che non si può vedere risponde come uno che non esiste
+    public ObjectType get(Actor actor, String key) {
+        if (!visibleTo(actor).test(key)) throw notFound(key);
         return objectTypeOrThrow(key);
+    }
+
+    // a una persona i tipi su cui il suo ruolo può qualcosa, senza altri permessi: senza la definizione una scheda non ha
+    // campi. A una chiave API tutti, ma solo con la lettura su "page"
+    private Predicate<String> visibleTo(Actor actor) {
+        if (actor.type() == ActorType.USER) return rbacService.all(actor.roleIds()).keySet()::contains;
+        recordAccess.authorize(actor, "page", PermAction.READ);
+        return key -> true;
     }
 
     @Transactional
@@ -261,7 +278,11 @@ public class ObjectsService {
 
     private ObjectType objectTypeOrThrow(String key) {
         return objectTypeRepository.findByKey(key)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "OBJECT_NOT_FOUND", Map.of("key", key)));
+                .orElseThrow(() -> notFound(key));
+    }
+
+    private static ApiException notFound(String key) {
+        return new ApiException(HttpStatus.NOT_FOUND, "OBJECT_NOT_FOUND", Map.of("key", key));
     }
 
     private FieldDef fieldOrThrow(ObjectType obj, String fieldKey) {

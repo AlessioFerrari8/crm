@@ -18,7 +18,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 // Porting di objects.controller.ts. Stessa scelta (quirk) dell'originale: la gestione di
-// ObjectType/FieldDef è gated dalla risorsa RBAC "page", non da una risorsa dedicata.
+// ObjectType/FieldDef è gated dalla risorsa RBAC "page", non da una risorsa dedicata. Leggere invece serve a chiunque
+// apra una scheda: che cosa può vedere lo decide ObjectsService.
 @RestController
 @RequestMapping("/api/objects")
 @RequiredArgsConstructor
@@ -28,16 +29,14 @@ public class ObjectsController {
     private final ObjectTypeViews views;
 
     @GetMapping
-    @RequirePerm(resource = "page", action = PermAction.READ)
     public ResponseEntity<List<ObjectTypeView>> list(@CurrentActor Actor actor,
                                                      @RequestParam(defaultValue = "false") boolean all) {
         return ResponseEntity.ok(views.of(objectsService.list(actor, all)));
     }
 
     @GetMapping("/{key}")
-    @RequirePerm(resource = "page", action = PermAction.READ)
-    public ResponseEntity<ObjectTypeView> get(@PathVariable String key) {
-        return ResponseEntity.ok(views.of(objectsService.get(key)));
+    public ResponseEntity<ObjectTypeView> get(@CurrentActor Actor actor, @PathVariable String key) {
+        return ResponseEntity.ok(views.of(objectsService.get(actor, key)));
     }
 
     @PostMapping
