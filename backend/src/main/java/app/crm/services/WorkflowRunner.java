@@ -102,8 +102,7 @@ public class WorkflowRunner {
             }
             // spento mentre aspettava in coda, anche attraverso un riavvio
             String off = offType(wf, record);
-            if (off != null) steps.add(Map.of("type", "run", "result", Map.of("skipped",
-                    messages.text("WORKFLOW_TYPE_OFF", Map.of("type", off), RequestLanguage.DEFAULT))));
+            if (off != null) steps.add(Map.of("type", "run", "result", workflowActionExecutor.skippedTypeOff(off)));
             else perform(wf, asItWas(record, job), job.chain(), steps);
         } catch (RuntimeException e) {
             log.error("Workflow {} failed on record {}", wf.getId(), job.recordId(), e);
@@ -227,7 +226,7 @@ public class WorkflowRunner {
     }
 
     private void perform(Workflow wf, Record record, WorkflowChain chain, List<Map<String, Object>> steps) {
-        WorkflowExecution execution = WorkflowExecution.of(wf.getId(), record == null ? null : record.getId(), chain);
+        WorkflowExecution execution = WorkflowExecution.of(wf, record == null ? null : record.getId(), chain);
         Map<String, Object> graph = wf.getGraph();
         if (graph != null && graph.get("nodes") instanceof List<?> nodes && !nodes.isEmpty()) {
             graphWorkflowRunner.run(graph, record, execution, steps);

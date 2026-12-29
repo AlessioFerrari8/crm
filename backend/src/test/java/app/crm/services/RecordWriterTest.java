@@ -332,4 +332,15 @@ class RecordWriterTest extends AbstractAuthzTest {
         assertThat(audit("company", r).getFirst().getDiff()).isEqualTo(Map.of(
                 "before", Map.of("ownerId", owner.getId().toString()), "after", Map.of("ownerId", other.getId().toString())));
     }
+
+    @Test
+    void historySaysWhoTheOwnerWasAndIs() {
+        Record r = record("company", owner, "name", "Neri");
+        User other = user();
+        update(me, r, Map.of(), new WriteOptions(null, null, other.getId(), null, WriteOrigin.USER, true));
+
+        List<HistoryEntry> entries = tx.execute(s -> history.history(me, "company", r.getId(), 0, 20)).items();
+        assertThat(entries.getFirst().changes())
+                .containsExactly(new HistoryEntry.Change("Proprietario", owner.getName(), other.getName()));
+    }
 }

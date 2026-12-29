@@ -1,5 +1,7 @@
 package app.crm.services;
 
+import org.springframework.http.HttpStatus;
+import app.crm.exceptions.ApiException;
 import app.crm.modules.MenuService;
 import app.crm.modules.ModuleService;
 import app.crm.dtos.*;
@@ -283,13 +285,13 @@ public class AuthService {
             userId = jwtService.extractUserIdFromMfaToken(dto.mfaToken());
         } catch (Exception e) {
             // scaduto, manomesso o di tipo sbagliato: un solo messaggio
-            throw new BadRequestException("Invalid or expired MFA challenge");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MFA_CHALLENGE_EXPIRED");
         }
         // fra i due passi del login l'utente può essere stato disattivato, aver cambiato password o spento il secondo fattore
         // Col lock: due richieste insieme con lo stesso codice passerebbero entrambe l'anti-replay
         User user = userRepository.findForUpdate(userId)
                 .filter(u -> u.isActive() && u.isMfaEnabled() && u.getTokenVersion() == jwtService.extractVersion(dto.mfaToken()))
-                .orElseThrow(() -> new BadRequestException("Invalid or expired MFA challenge"));
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "MFA_CHALLENGE_EXPIRED"));
 
         attemptGuard.attempt(AttemptGuard.secondFactor(userId));
         mfaService.assertSecondFactor(user, dto.code(), dto.recoveryCode());

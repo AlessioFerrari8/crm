@@ -1,5 +1,8 @@
 package app.crm.services;
 
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import org.springframework.http.MediaType;
 import app.crm.authz.AbstractAuthzTest;
 import app.crm.dtos.BulkAction;
 import app.crm.dtos.BulkRecordsRequest;
@@ -368,5 +371,55 @@ class AutomationsTest extends AbstractAuthzTest {
                 "$.workflow.cronError")).isEqualTo("WORKFLOW_CRON_INVALID");
         assertThat(JsonPath.<String>read(mvc.perform(get("/api/workflows/{id}", good.getId()).with(as(owner))).andReturn().getResponse().getContentAsString(),
                 "$.workflow.cronError")).isNull();
+    }
+
+    @Test
+    void theSecondReminderIsMadeAfterAPassThatStoppedHalfway() {
+        String name = "Contratto " + UUID.randomUUID();
+        Workflow wf = workflow(Map.of("type", "schedule", "objectKey", "contract"), null,
+                Map.of("type", "create_reminder", "title", "Primo", "dueField", "endDate"),
+                Map.of("type", "create_reminder", "title", "Secondo", "dueField", "endDate"));
+        wf.setConditions(Map.of("field", "title", "op", "eq", "value", name));
+        workflows.save(wf);
+        Record contract = record("contract", owner, "title", name, "endDate", LocalDate.now().plusDays(20).toString());
+
+        here().runScheduled(wf.getId());
+        jdbc.update("DELETE FROM record WHERE title = 'Secondo' AND data ->> 'sourceId' = ?", contract.getId().toString());
+        here().runScheduled(wf.getId());
+        assertThat(bornFrom(contract, "sourceAction")).containsExactlyInAnyOrder("0", "1");
+
+        // quelli creati prima dell'aggiornamento non dicono quale azione: nessun doppione
+        jdbc.update("UPDATE record SET data = data - 'sourceAction' WHERE data ->> 'sourceId' = ?", contract.getId().toString());
+        here().runScheduled(wf.getId());
+        assertThat(bornFrom(contract, "sourceId")).hasSize(2);
+    }
+
+    @Test
+    void aRunWithEveryActionSkippedSaysSoInWords() throws Exception {
+        String name = "Saltata " + UUID.randomUUID();
+        Workflow wf = workflow(Map.of("type", "record.created", "objectKey", "company"), name,
+                Map.of("type", "send_email", "to", ""));
+        company(name);
+        finished(wf);
+
+        String body = mvc.perform(get("/api/workflows/{id}", wf.getId()).with(as(owner))).andReturn().getResponse().getContentAsString();
+        assertThat(JsonPath.<String>read(body, "$.runs[0].status")).isEqualTo("SKIPPED");
+        assertThat(JsonPath.<String>read(body, "$.runs[0].skippedReason")).isEqualTo("Manca l'indirizzo a cui scrivere.");
+        assertThat(JsonPath.<String>read(body, "$.runs[0].skippedType")).isNull();
+    }
+
+    @Test
+    void aRenewalSwitchedOffByTheProgramExplainsItselfUntilItIsSwitchedOn() throws Exception {
+        Workflow wf = workflow(Map.of("type", "schedule", "cron", "0 7 * * *"), null);
+        wf.setActive(false);
+        wf.setOffCode("WORKFLOW_RENEWAL_OFF");
+        workflows.save(wf);
+
+        String body = mvc.perform(get("/api/workflows/{id}", wf.getId()).with(as(owner))).andReturn().getResponse().getContentAsString();
+        assertThat(JsonPath.<String>read(body, "$.workflow.offNotice")).contains("riaccendila");
+
+        mvc.perform(patch("/api/workflows/{id}", wf.getId()).with(as(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"isActive\":true}")).andExpect(status().isOk());
+        assertThat(workflows.findById(wf.getId()).orElseThrow().getOffCode()).isNull();
     }
 }

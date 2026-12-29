@@ -38,7 +38,7 @@ public class MailboxService {
     @Transactional
     public MailboxDto create(UpsertMailboxDto dto) {
         if (dto.getPassword() == null || dto.getPassword().isBlank()) {
-            throw new BadRequestException("Password is required");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MAILBOX_PASSWORD_REQUIRED");
         }
         MailboxConfig m = new MailboxConfig();
         apply(m, dto);

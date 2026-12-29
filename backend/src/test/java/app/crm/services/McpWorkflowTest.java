@@ -72,8 +72,8 @@ class McpWorkflowTest extends AbstractIntegrationTest {
 
         List<Map<String, Object>> steps = steps();
         assertThat(steps).hasSize(3);
-        assertThat(String.valueOf(steps.get(0).get("result"))).contains("MCP");
-        assertThat(String.valueOf(steps.get(1).get("result"))).contains("MCP");
+        assertThat(String.valueOf(steps.get(0).get("result"))).contains("WORKFLOW_SKIP_ASSISTANT");
+        assertThat(String.valueOf(steps.get(1).get("result"))).contains("WORKFLOW_SKIP_ASSISTANT");
         // le azioni interne restano: il workflow serve ancora
         Record saved = recordRepository.findById((UUID) created.get("id")).orElseThrow();
         assertThat(saved.getData()).containsEntry("notes", "visto dal workflow");
@@ -85,7 +85,7 @@ class McpWorkflowTest extends AbstractIntegrationTest {
         dto.setData(new LinkedHashMap<>(Map.of("name", "Acme dal CRM")));
         recordsService.create(actor, "company", dto, null);
 
-        assertThat(steps().toString()).doesNotContain("MCP");
+        assertThat(steps().toString()).doesNotContain("WORKFLOW_SKIP_ASSISTANT");
     }
 
     // il workflow aggiorna l'azienda, un secondo reagisce a quell'aggiornamento: anche lui è partito da un assistente
@@ -99,7 +99,7 @@ class McpWorkflowTest extends AbstractIntegrationTest {
         workflowRepository.save(second);
         try {
             mcpTools.call(actor, "create_record", Map.of("objectKey", "company", "data", Map.of("name", "Catena da MCP")));
-            assertThat(String.valueOf(finished(second).getSteps().getFirst().get("result"))).contains("MCP");
+            assertThat(String.valueOf(finished(second).getSteps().getFirst().get("result"))).contains("WORKFLOW_SKIP_ASSISTANT");
         } finally {
             steps();
             tx.executeWithoutResult(s -> {

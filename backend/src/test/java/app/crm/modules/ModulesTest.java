@@ -289,4 +289,17 @@ class ModulesTest extends AbstractAuthzTest {
         new KeepModulesOn().run(untouched, fresh);
         verifyNoInteractions(untouched);
     }
+
+    @Test
+    void onlyWhoChangedOrAnOwnerUndoes() throws Exception {
+        String body = turn("documents", false).andReturn().getResponse().getContentAsString();
+        Map<String, Object> undo = Map.of("undoToken", json.readTree(body).get("undoToken").asString());
+
+        send(post("/api/modules/undo"), user(systemRole("admin")), undo).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("MODULE_UNDO_NOT_YOURS"));
+        assertEquals(List.of("documents"), modules.disabledKeys());
+
+        send(post("/api/modules/undo"), user(systemRole("owner")), undo).andExpect(status().isOk());
+        assertEquals(List.of(), modules.disabledKeys());
+    }
 }

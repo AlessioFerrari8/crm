@@ -109,6 +109,12 @@ class UpgradeTest {
     }
 
     @Test
+    void aRenewalLeftOffSaysItCanBeSwitchedOnAgain() {
+        assertEquals("WORKFLOW_RENEWAL_OFF", text("SELECT off_code FROM workflow WHERE seed_key = ?", "subscription-renewal"));
+        assertEquals(1, count("SELECT count(*) FROM workflow WHERE off_code IS NOT NULL"));
+    }
+
+    @Test
     void onlyInvoicesAlreadySentBecomeOverdue() {
         String conditions = text("SELECT conditions::text FROM workflow WHERE seed_key = ?", "invoice-overdue");
         assertTrue(conditions.contains("sent"), conditions);

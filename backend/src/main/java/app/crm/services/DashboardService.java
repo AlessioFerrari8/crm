@@ -1,5 +1,7 @@
 package app.crm.services;
 
+import org.springframework.http.HttpStatus;
+import app.crm.exceptions.ApiException;
 import app.crm.dtos.CreateDashboardDto;
 import app.crm.dtos.CreateDashboardTabDto;
 import app.crm.dtos.CreateWidgetDto;
@@ -8,7 +10,6 @@ import app.crm.entities.Dashboard;
 import app.crm.entities.DashboardTab;
 import app.crm.entities.DashboardWidget;
 import app.crm.exceptions.NotFoundException;
-import app.crm.exceptions.RbacDeniedException;
 import app.crm.repositories.DashboardRepository;
 import app.crm.repositories.DashboardTabRepository;
 import app.crm.repositories.DashboardWidgetRepository;
@@ -174,7 +175,7 @@ public class DashboardService {
     // usa per la gestione dei tipi. La propria la gestisce chiunque, senza permessi.
     private void assertCanShare(Actor actor) {
         if (!rbacService.resolve(actor.roleIds(), "page", PermAction.WRITE).allowed()) {
-            throw new RbacDeniedException("Not allowed to manage shared dashboards");
+            throw new ApiException(HttpStatus.FORBIDDEN, "DASHBOARD_SHARED_DENIED");
         }
     }
 

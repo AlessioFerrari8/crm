@@ -88,7 +88,7 @@ class WorkflowActionExecutorTest {
     }
 
     private static Map<String, Object> execute(WorkflowActionExecutor executor, Map<String, Object> action, Record source) {
-        return executor.execute(action, source, WorkflowExecution.of(UUID.randomUUID(), null, WorkflowChain.from(WriteOrigin.USER)));
+        return executor.execute(action, source, WorkflowExecution.of(workflow(), null, WorkflowChain.from(WriteOrigin.USER)));
     }
 
     // quello vero, con attorno il minimo: le azioni devono passare dalla validazione
@@ -144,7 +144,7 @@ class WorkflowActionExecutorTest {
     @Test
     void updateRecordSkipsWhenRecordNull() {
         Map<String, Object> result = execute(Map.of("type", "update_record", "set", Map.of("stage", "won")), null);
-        assertEquals(true, result.get("skipped"));
+        assertTrue(result.containsKey("skipped"));
     }
 
     @Test
@@ -195,7 +195,7 @@ class WorkflowActionExecutorTest {
     @Test
     void createLinkSkipsWhenNoTargetId() {
         Map<String, Object> result = execute(Map.of("type", "create_link"), record(Map.of()));
-        assertEquals(true, result.get("skipped"));
+        assertTrue(result.containsKey("skipped"));
     }
 
     @Test
@@ -307,7 +307,7 @@ class WorkflowActionExecutorTest {
     @Test
     void notifyUserSkipsWhenNoUserId() {
         Map<String, Object> result = execute(Map.of("type", "notify_user"), record(Map.of()));
-        assertEquals(true, result.get("skipped"));
+        assertTrue(result.containsKey("skipped"));
     }
 
     // il salvataggio e la pubblicazione di NotifyEvent stanno dentro NotificationService.create():
@@ -326,7 +326,7 @@ class WorkflowActionExecutorTest {
     @Test
     void sendWebhookSkippedWhenUrlMissing() {
         Map<String, Object> result = execute(Map.of("type", "send_webhook"), record(Map.of()));
-        assertEquals(true, result.get("skipped"));
+        assertTrue(result.containsKey("skipped"));
     }
 
     @Test
@@ -340,7 +340,7 @@ class WorkflowActionExecutorTest {
     void sendWebhookBlockedBySsrfGuard() {
         Map<String, Object> action = Map.of("type", "send_webhook", "url", "http://169.254.169.254/latest/meta-data");
         Map<String, Object> result = execute(executorWith(new SafeHttpClient("Test CRM")), action, record(Map.of()));
-        assertEquals("url non consentito (SSRF)", result.get("skipped"));
+        assertEquals("WORKFLOW_SKIP_URL", result.get("code"));
     }
 
     // un destinatario spento non deve annullare il salvataggio del record che ha fatto partire il workflow
@@ -369,7 +369,7 @@ class WorkflowActionExecutorTest {
     void sendEmailSkippedWhenNotConfigured() {
         Map<String, Object> action = Map.of("type", "send_email", "to", "a@b.com");
         Map<String, Object> result = execute(action, record(Map.of()));
-        assertEquals("no key/to", result.get("skipped"));
+        assertEquals("WORKFLOW_SKIP_NO_MAIL", result.get("code"));
     }
 
     @Test
@@ -459,5 +459,11 @@ class WorkflowActionExecutorTest {
         verify(recordRepository).save(created.capture());
         assertEquals("won", created.getValue().getStatus());
         assertEquals(Map.of("stage", "won"), created.getValue().getData());
+    }
+
+    private static app.crm.entities.Workflow workflow() {
+        app.crm.entities.Workflow wf = new app.crm.entities.Workflow();
+        wf.setId(java.util.UUID.randomUUID());
+        return wf;
     }
 }

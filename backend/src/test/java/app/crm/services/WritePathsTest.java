@@ -55,7 +55,7 @@ class WritePathsTest extends AbstractAuthzTest {
     }
 
     private Map<String, Object> execute(Map<String, Object> action, Record source) {
-        return executor.execute(action, source, WorkflowExecution.of(UUID.randomUUID(), source.getId(), WorkflowChain.from(WriteOrigin.USER)));
+        return executor.execute(action, source, WorkflowExecution.of(workflow(), source.getId(), WorkflowChain.from(WriteOrigin.USER)));
     }
 
     private Record created(Map<String, Object> action, Record source) {
@@ -198,5 +198,20 @@ class WritePathsTest extends AbstractAuthzTest {
         assertThat(revisions.revise(actor(colleague), other.getId()).getOwnerId()).isEqualTo(owner.getId());
         assertThat(audit("quote", other)).singleElement().matches(a -> "update".equals(a.getAction()));
         assertThat(reload(other).getStatus()).isEqualTo("superseded");
+    }
+
+    private static app.crm.entities.Workflow workflow() {
+        app.crm.entities.Workflow wf = new app.crm.entities.Workflow();
+        wf.setId(java.util.UUID.randomUUID());
+        return wf;
+    }
+
+    @Test
+    void aSecondConversionIsRefusedInTheUsersLanguage() {
+        Record quote = record("quote", owner, "number", "W-9", "status", "sent");
+        conversion.quoteToOrder(actor(owner), quote.getId());
+
+        assertThatThrownBy(() -> conversion.quoteToOrder(actor(owner), quote.getId()))
+                .isInstanceOf(app.crm.exceptions.ApiException.class).hasMessage("QUOTE_ALREADY_CONVERTED");
     }
 }

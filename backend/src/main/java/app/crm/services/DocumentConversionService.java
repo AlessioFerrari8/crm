@@ -1,5 +1,7 @@
 package app.crm.services;
 
+import org.springframework.http.HttpStatus;
+import app.crm.exceptions.ApiException;
 import app.crm.entities.FieldDef;
 import app.crm.entities.FieldType;
 import app.crm.entities.ObjectType;
@@ -61,7 +63,7 @@ public class DocumentConversionService {
 
         // idempotenza lato utente, il secondo click non deve creare un secondo ordine
         recordQueryService.findIdByFieldValue(orderType.getId(), "quote", quoteId.toString())
-                .ifPresent(existing -> { throw new BadRequestException("Quote already converted"); });
+                .ifPresent(existing -> { throw new ApiException(HttpStatus.BAD_REQUEST, "QUOTE_ALREADY_CONVERTED"); });
 
         Map<String, Object> data = new LinkedHashMap<>();
         Map<String, Object> quoteData = quote.getData() != null ? quote.getData() : Map.of();

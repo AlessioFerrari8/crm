@@ -1,5 +1,7 @@
 package app.crm.services;
 
+import org.springframework.http.HttpStatus;
+import app.crm.exceptions.ApiException;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.MultiFormatWriter;
 import com.google.zxing.client.j2se.MatrixToImageConfig;
@@ -44,7 +46,7 @@ public class MfaService {
     public MfaSetupResponse setup(UUID userId) {
         User user = user(userId);
         if (user.isMfaEnabled()) {
-            throw new BadRequestException("MFA is already enabled");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MFA_ALREADY_ENABLED");
         }
         byte[] secret = totpService.newSecret();
         user.setMfaSecret(secretCipher.encryptBytes(secret));
@@ -67,7 +69,7 @@ public class MfaService {
                 secretCipher.decryptBytes(user.getMfaSecret()), code, user.getMfaLastCounter());
 
         if (counter < 0) {
-            throw new BadRequestException("Invalid code");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MFA_CODE_INVALID");
         }
 
         List<String> plain = new ArrayList<>();
@@ -94,7 +96,7 @@ public class MfaService {
         User user = user(userId);
         attemptGuard.attempt(AttemptGuard.currentPassword(userId));
         if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
-            throw new BadRequestException("Invalid credentials");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MFA_PASSWORD_INVALID");
         }
         attemptGuard.clear(AttemptGuard.currentPassword(userId));
         user.setMfaEnabled(false);
@@ -111,7 +113,7 @@ public class MfaService {
             String hash = HashUtil.sha256Hex(recoveryCode.trim().toLowerCase());
             List<String> left = user.getMfaRecoveryCodes();
             if (left == null || !left.remove(hash)) {
-                throw new BadRequestException("Invalid recovery code");
+                throw new ApiException(HttpStatus.BAD_REQUEST, "MFA_RECOVERY_INVALID");
             }
             user.setMfaRecoveryCodes(new ArrayList<>(left)); // jsonb nuovo
             userRepository.save(user);
@@ -122,7 +124,7 @@ public class MfaService {
                 secretCipher.decryptBytes(user.getMfaSecret()), code,
                 user.getMfaLastCounter());
         if (counter < 0) {
-            throw new BadRequestException("Invalid code");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MFA_CODE_INVALID");
         }
         // anti-replay: da qui in poi quel contatore è bruciato. Senza, un codice letto sopra la spalla
         // resta valido per i suoi 30 secondi

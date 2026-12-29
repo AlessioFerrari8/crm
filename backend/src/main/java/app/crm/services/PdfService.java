@@ -1,5 +1,7 @@
 package app.crm.services;
 
+import org.springframework.http.HttpStatus;
+import app.crm.exceptions.ApiException;
 import app.crm.dtos.PdfBatchDto;
 import app.crm.dtos.PdfPreviewDto;
 import app.crm.entities.PdfTemplate;
@@ -111,7 +113,7 @@ public class PdfService {
     private PdfTemplate pick(String objectKey, String templateKey) {
         if (templateKey != null && !templateKey.isBlank()) {
             PdfTemplate t = pdfTemplateRepository.findByKey(templateKey)
-                    .orElseThrow(() -> new NotFoundException("Template not found"));
+                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PDF_TEMPLATE_NOT_FOUND"));
             // un template di un altro modulo su questo documento produce un PDF vuoto e nessun errore
             if (!t.getObjectKey().equals(objectKey)) {
                 throw new BadRequestException("Template " + templateKey + " belong to " + t.getObjectKey() + ", not " + objectKey);
@@ -122,7 +124,7 @@ public class PdfService {
 
         return pdfTemplateRepository.findByObjectKeyOrderByLabelAsc(objectKey).stream()
                 .findFirst()
-                .orElseThrow(() -> new BadRequestException("No PDF template for " + objectKey));
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "PDF_TEMPLATE_MISSING"));
     }
 
     private Record lastDocumentOf(Actor actor, String objectKey) {
