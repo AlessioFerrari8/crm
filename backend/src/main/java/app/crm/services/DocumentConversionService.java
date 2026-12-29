@@ -7,6 +7,7 @@ import app.crm.entities.FieldType;
 import app.crm.entities.ObjectType;
 import app.crm.entities.PermScope;
 import app.crm.entities.Record;
+import app.crm.exceptions.ApiException;
 import app.crm.exceptions.BadRequestException;
 import app.crm.exceptions.NotFoundException;
 import app.crm.repositories.ObjectTypeRepository;
@@ -14,6 +15,7 @@ import app.crm.repositories.RecordRepository;
 import app.crm.security.Actor;
 import app.crm.security.PermAction;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

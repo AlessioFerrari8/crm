@@ -3,12 +3,12 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Subject, catchError, of, startWith, switchMap, tap } from 'rxjs';
 
 import { UiSpinner } from '../../../components/ui/spinner';
-import { WorkflowEditor } from '../../../components/workflow-editor/workflow-editor';
+import { TRIGGER_LABEL_KEYS, WorkflowEditor } from '../../../components/workflow-editor/workflow-editor';
 import { Workflow, WorkflowRun } from '../../../models/admin';
 import { WfGraph, synthGraph } from '../../../models/workflow-graph';
 import { AdminService } from '../../../services/admin.service';
 import { ConfirmService } from '../../../services/confirm.service';
-import { currentLocale, I18nService } from '../../../services/i18n';
+import { currentLocale, I18nService, TranslationKey } from '../../../services/i18n';
 
 @Component({
   selector: 'app-workflows-tab',
@@ -47,7 +47,10 @@ export class WorkflowsTab {
   );
 
   protected triggerType(w: Workflow): string {
-    return (w.trigger?.['type'] as string) ?? '—';
+    const type = w.trigger?.['type'];
+    if (typeof type !== 'string' || !type) return '—';
+    const key = TRIGGER_LABEL_KEYS[type];
+    return key ? this.i18n.t(key) : this.i18n.t('wf.node.trigger');
   }
 
   protected blockCount(w: Workflow): number {
@@ -63,6 +66,7 @@ export class WorkflowsTab {
   }
 
   protected run(w: Workflow): void {
+    if (!w.active) return;
     this.admin
       .runWorkflow(w.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -127,6 +131,16 @@ export class WorkflowsTab {
     return this.i18n.enumLabel('workflowCronError', w.cronError);
   }
 
+  protected runCounts(r: WorkflowRun): string {
+    const part = (n: number, one: TranslationKey, many: TranslationKey) =>
+      this.i18n.t(n === 1 ? one : many, { n });
+    return this.i18n.t('workflows.run.records', {
+      checked: part(r.checkedRecords ?? 0, 'workflows.run.checked.one', 'workflows.run.checked.many'),
+      matched: part(r.matchedRecords ?? 0, 'workflows.run.matched.one', 'workflows.run.matched.many'),
+      failed: part(r.failedRecords ?? 0, 'workflows.run.failed.one', 'workflows.run.failed.many')
+    });
+  }
+
   protected closeEditor(): void {
     this.openWf.set(null);
   }
@@ -162,7 +176,7 @@ export class WorkflowsTab {
 
   protected runOpen(): void {
     const w = this.openWf();
-    if (!w) return;
+    if (!w || !w.active) return;
     this.run(w);
     // l'esecuzione e' asincrona lato server: un refresh ritardato cattura l'esito nella maggior
     // parte dei casi; per il resto c'e' il bottone di aggiornamento manuale
