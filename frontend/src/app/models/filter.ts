@@ -108,3 +108,18 @@ export function opShape(op: FilterOp): FilterOpShape {
   if (op === 'between') return 'range';
   return 'scalar';
 }
+
+// senza le condizioni ancora a metà: il server rifiuta un confronto a cui manca il valore
+export function completeFilter(group: FilterGroup): FilterGroup {
+  const conditions = group.conditions
+    .map((c) => ('combinator' in c ? completeFilter(c) : c))
+    .filter((c) => ('combinator' in c ? c.conditions.length > 0 : isComplete(c)));
+  return { ...group, conditions };
+}
+
+function isComplete(c: FilterCondition): boolean {
+  const missing = (v: unknown) => v == null || v === '' || (Array.isArray(v) && v.length === 0);
+  if (opShape(c.op) === 'none') return true;
+  if (missing(c.value)) return false;
+  return c.op !== 'between' || Array.isArray(c.value) || !missing(c.value2);
+}

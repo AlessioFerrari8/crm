@@ -24,7 +24,7 @@ import { UiEmpty } from '../../components/ui/empty';
 import { UiButton } from '../../components/ui/button';
 import { UiModal } from '../../components/ui/modal';
 import { UiSpinner } from '../../components/ui/spinner';
-import { FilterGroup, NATIVE_FILTER_FIELDS } from '../../models/filter';
+import { completeFilter, FilterGroup, NATIVE_FILTER_FIELDS } from '../../models/filter';
 import { errorKey } from '../../core/error-message';
 import { pageTitle } from '../../core/brand';
 import { FieldCell, fieldCell, formatFieldValue } from '../../core/field-format';
@@ -54,6 +54,7 @@ import {
 } from 'lucide-angular';
 import { Tag } from '../../models/tag';
 import { TagService } from '../../services/tag.service';
+import { UserDirectory } from '../../services/user-directory.service';
 import { labelOf, pluralOf } from '../../core/label';
 import { ColumnCell, LIST_COLUMNS, loadColumns } from '../../core/list-columns';
 import { decodeFilter, encodeFilter } from '../../core/list-link';
@@ -97,6 +98,7 @@ export class RecordList {
   private readonly destroyRef = inject(DestroyRef);
   private readonly tagService = inject(TagService);
   private readonly injector = inject(Injector);
+  private readonly directory = inject(UserDirectory);
 
   protected readonly loading: WritableSignal<boolean> = signal(true);
   protected readonly drawerOpen: WritableSignal<boolean> = signal(false);
@@ -164,6 +166,9 @@ export class RecordList {
       this.search();
       this.sort();
       this.page.set(1);
+    });
+    effect(() => {
+      if (this.columns().some((f) => f.type === 'USER')) untracked(() => this.directory.load());
     });
     // titolo della tab del browser: il plurale del tipo corrente
     effect(() => {
@@ -267,7 +272,7 @@ export class RecordList {
           .queryAdvanced(key, {
             page: this.page(),
             pageSize: RecordList.PAGE_SIZE,
-            filter: this.filterGroup(),
+            filter: completeFilter(this.filterGroup()),
             q: this.search().trim() || undefined,
             sort: this.sort().length ? this.sort() : undefined
           })
@@ -350,8 +355,13 @@ export class RecordList {
 
   // cella type-aware (badge colorati, link, testo formattato) - stesso formatter del dettaglio
   protected cell(rec: RecordItem, field: FieldDef): FieldCell {
+    return fieldCell(field, this.valueOf(rec, field));
+  }
+
+  // di una persona il nome, non l'id
+  private valueOf(rec: RecordItem, field: FieldDef): unknown {
     const raw = field.key === 'status' ? rec.status : rec.data[field.key];
-    return fieldCell(field, raw);
+    return field.type === 'USER' && raw ? (this.directory.nameOf(String(raw)) ?? raw) : raw;
   }
 
   // ricerca / ordinamento
@@ -437,8 +447,7 @@ export class RecordList {
     const lines = rows.map((r) => [
       r.title ?? '',
       ...cols.map((c) => {
-        const raw = c.key === 'status' ? r.status : r.data[c.key];
-        const text = formatFieldValue(c, raw);
+        const text = formatFieldValue(c, this.valueOf(r, c));
         return text === '—' ? '' : text;
       })
     ]);
@@ -558,7 +567,7 @@ export class RecordList {
     if (!name || !name.trim()) return;
     this.savedViewService
       .create(this.objectKey(), name.trim().slice(0, 100), {
-        filter: this.filterGroup(),
+        filter: completeFilter(this.filterGroup()),
         sort: this.sort(),
         q: this.search().trim() || undefined,
         mode: this.view()

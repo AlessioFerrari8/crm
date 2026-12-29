@@ -4,6 +4,7 @@ import { FilterBuilder } from './filter-builder';
 import {
   FilterGroup,
   FilterKind,
+  completeFilter,
   defaultOpForKind,
   filterKindOf,
   opsForKind
@@ -202,6 +203,22 @@ describe('filter builder', () => {
       const kind = filterKindOf(type);
       expect(opsForKind(kind), type).toContain(defaultOpForKind(kind));
     }
+  });
+
+  it('leaves out the conditions still being written', () => {
+    const done: FilterGroup['conditions'] = [
+      { field: 'name', op: 'isEmpty' },
+      { field: 'active', op: 'eq', value: false },
+      { field: 'amount', op: 'between', value: 0, value2: 5 }
+    ];
+    const half: FilterGroup['conditions'] = [
+      { field: 'title', op: 'contains' },
+      { field: 'createdAt', op: 'eq', value: null },
+      { field: 'amount', op: 'between', value: 1 },
+      { field: 'status', op: 'in', value: [] },
+      { combinator: 'or', conditions: [{ field: 'title', op: 'eq', value: '' }] }
+    ];
+    expect(completeFilter({ combinator: 'or', conditions: [...half, ...done] })).toEqual({ combinator: 'or', conditions: done });
   });
 
   it('uses a time input for time fields', () => {

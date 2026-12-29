@@ -161,6 +161,20 @@ describe('record list', () => {
     expect(alert?.textContent).toContain('Il filtro usa un campo che non esiste: deleted_field.');
   });
 
+  it('shows the name of a person, not the id', async () => {
+    user.set({});
+    const { fixture, http, root } = await mount();
+    viewsRequests(http).forEach((r) => r.flush([]));
+    const row = { ...item('t1', 'u1', 'Mia'), data: { name: 'Mia', agent: 'u2' } };
+    const object = { ...taskType(), fields: [field('name'), field('agent', 'USER')] };
+    queryRequests(http).forEach((r) => r.flush({ ...response([row]), object }));
+    await settle(fixture);
+    http.expectOne((r) => r.url.endsWith('/api/users/options')).flush([{ id: 'u2', name: 'Luca Neri', active: true }]);
+    await settle(fixture);
+
+    expect(root.querySelector('tbody')?.textContent).toContain('Luca Neri');
+  });
+
   it('with own-only scope the trash hides restore and purge on records owned by someone else', async () => {
     user.set({ userId: 'u1', permissions: { task: { read: true, write: true, execute: false, scope: 'OWN' } } });
     const { fixture, http, root } = await mount();
