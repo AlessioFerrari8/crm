@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.hasSize;
@@ -40,6 +41,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -141,6 +143,28 @@ class RecordPathsTest extends AbstractAuthzTest {
 
         mvc.perform(delete("/api/tags/{id}", id).with(as(member))).andExpect(status().isForbidden());
         mvc.perform(delete("/api/tags/{id}", id).with(as(user(systemRole("admin"))))).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void theAcceptTokenNeverReachesWhoReadsTheQuote() throws Exception {
+        User reader = user(role(ro("quote", PermScope.ALL), ro("chart", PermScope.ALL)));
+        String token = "segreto-" + UUID.randomUUID();
+        Record quote = record("quote", user(), "number", "2026-9", "acceptToken", token, "acceptIp", "203.0.113.9");
+
+        mvc.perform(get("/api/records/quote/{id}", quote.getId()).with(as(reader))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.record.data.number").value("2026-9"))
+                .andExpect(content().string(not(containsString(token)))).andExpect(content().string(not(containsString("203.0.113.9"))));
+        mvc.perform(get("/api/records/quote").with(as(reader))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("2026-9"))).andExpect(content().string(not(containsString(token))));
+        // con "comincia con" si indovinerebbe un carattere alla volta
+        String filter = "{\"filter\":{\"combinator\":\"and\",\"conditions\":[{\"field\":\"acceptToken\",\"op\":\"startsWith\",\"value\":\"s\"}]}}";
+        mvc.perform(json(post("/api/records/quote/query"), filter).with(as(reader))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("FILTER_FIELD_UNKNOWN"));
+        String report = "{\"objectKey\":\"quote\",\"rows\":[{\"field\":\"acceptToken\"}],\"metrics\":[{\"aggregate\":\"COUNT\"}]}";
+        mvc.perform(json(post("/api/reports/run"), report).with(as(reader))).andExpect(status().isBadRequest());
+        mvc.perform(json(post("/api/reports/run"), report.replace("acceptToken", "number")).with(as(reader))).andExpect(status().isOk());
+        // nel database resta: il link del cliente deve funzionare
+        assertEquals(token, reload(quote).getData().get("acceptToken"));
     }
 
     @Test

@@ -134,7 +134,8 @@ public class McpTools {
             m.put("id", r.getId());
             m.put("title", r.getTitle());
             m.put("status", r.getStatus());
-            for (String k : wanted) if (r.getData() != null && r.getData().containsKey(k)) m.put(k, r.getData().get(k));
+            Map<String, Object> data = r.visibleData();
+            for (String k : wanted) if (data != null && data.containsKey(k)) m.put(k, data.get(k));
             return m;
         }).toList();
         return Map.of("total", res.total(), "items", items);
@@ -146,7 +147,7 @@ public class McpTools {
         m.put("objectKey", r.getObjectType().getKey());
         m.put("title", r.getTitle());
         m.put("status", r.getStatus());
-        m.put("data", r.getData());
+        m.put("data", r.visibleData());
         return m;
     }
 
