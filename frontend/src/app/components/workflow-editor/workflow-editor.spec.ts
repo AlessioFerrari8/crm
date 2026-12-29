@@ -72,6 +72,7 @@ describe('workflow editor schedule', () => {
 
   it('reads an existing simple cron without changing it', () => {
     setup({ type: 'schedule', cron: '15 6 * * *' });
+    expect(control<HTMLSelectElement>('Evento').value).toBe('schedule');
     expect(control<HTMLSelectElement>('Ripetizione').value).toBe('daily');
     expect(control<HTMLSelectElement>('Ora').value).toBe('6');
     expect(control<HTMLSelectElement>('Minuti').value).toBe('15');
