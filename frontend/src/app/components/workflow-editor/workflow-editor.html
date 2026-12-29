@@ -69,12 +69,74 @@
               <label class="label py-1 text-xs">{{ i18n.t('wf.insp.event') }}</label>
               <select class="select select-bordered select-sm w-full"
                       [value]="selectedData()['type'] ?? 'record.created'"
-                      (change)="patchSelected({ type: val($event) })">
+                      (change)="setTriggerType(val($event))">
                 @for (ev of triggerEvents; track ev.value) {
                   <option [value]="ev.value">{{ i18n.t(ev.labelKey) }}</option>
                 }
               </select>
             </div>
+            @if (selectedData()['type'] === 'schedule') {
+              <div>
+                <label class="label py-1 text-xs">{{ i18n.t('wf.insp.repeat') }}</label>
+                <select class="select select-bordered select-sm w-full"
+                        (change)="setSchedulePreset(val($event))">
+                  @for (p of schedulePresets; track p.value) {
+                    <option [value]="p.value" [selected]="p.value === schedule().preset">{{ i18n.t(p.labelKey) }}</option>
+                  }
+                </select>
+              </div>
+              @if (schedule().preset === 'weekly') {
+                <div>
+                  <label class="label py-1 text-xs">{{ i18n.t('wf.insp.weekday') }}</label>
+                  <select class="select select-bordered select-sm w-full"
+                          (change)="updateSchedule('weekday', val($event))">
+                    @for (d of weekdays; track d.value) {
+                      <option [value]="d.value" [selected]="d.value === schedule().weekday">{{ i18n.t(d.labelKey) }}</option>
+                    }
+                  </select>
+                </div>
+              }
+              @if (schedule().preset === 'monthly') {
+                <div>
+                  <label class="label py-1 text-xs">{{ i18n.t('wf.insp.monthDay') }}</label>
+                  <select class="select select-bordered select-sm w-full"
+                          (change)="updateSchedule('monthDay', val($event))">
+                    @for (d of monthDays; track d) {
+                      <option [value]="d" [selected]="d === schedule().monthDay">{{ d }}</option>
+                    }
+                  </select>
+                </div>
+              }
+              @if (schedule().preset === 'custom') {
+                <div>
+                  <label class="label py-1 text-xs">{{ i18n.t('wf.insp.cron') }}</label>
+                  <input class="input input-bordered input-sm w-full font-mono text-xs" placeholder="0 7 * * *"
+                         [value]="selectedData()['cron'] ?? ''" (input)="setCustomCron($event)" />
+                  <p class="mt-1 text-xs text-base-content/40">{{ i18n.t('wf.insp.cronHint') }}</p>
+                </div>
+              } @else {
+                <div class="flex gap-2">
+                  <div class="flex-1">
+                    <label class="label py-1 text-xs">{{ i18n.t('wf.insp.hour') }}</label>
+                    <select class="select select-bordered select-sm w-full"
+                            (change)="updateSchedule('hour', val($event))">
+                      @for (h of hours; track h) {
+                        <option [value]="h" [selected]="h === schedule().hour">{{ pad2(h) }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="flex-1">
+                    <label class="label py-1 text-xs">{{ i18n.t('wf.insp.minute') }}</label>
+                    <select class="select select-bordered select-sm w-full"
+                            (change)="updateSchedule('minute', val($event))">
+                      @for (m of minutes; track m) {
+                        <option [value]="m" [selected]="m === schedule().minute">{{ pad2(m) }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+              }
+            }
             <div>
               <label class="label py-1 text-xs">{{ i18n.t('wf.insp.objectKey') }}</label>
               <input class="input input-bordered input-sm w-full" [placeholder]="i18n.t('wfEditor.idPlaceholder')"
