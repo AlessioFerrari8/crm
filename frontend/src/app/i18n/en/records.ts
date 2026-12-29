@@ -47,7 +47,7 @@ export const recordsEn = {
   'list.confirm.deleteForever': 'Permanently delete "{title}"? Lines, attachments, notes and logged hours will be removed too. This cannot be undone.',
   'list.toast.deletedForever': 'Permanently deleted',
   'list.brokenLink': 'The filter in this link cannot be read, so here is the whole list.',
-  'list.viewFieldsRemoved': 'Removed the conditions on fields that no longer exist: {fields}.',
+  'list.viewFieldsRemoved': 'Removed the conditions that no longer apply: {fields}.',
 
   'detail.owner': 'Owner',
   'detail.duplicate': 'Duplicate',

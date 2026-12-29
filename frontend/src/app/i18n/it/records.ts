@@ -47,7 +47,7 @@ export const recordsIt = {
   'list.confirm.deleteForever': 'Eliminare per sempre "{title}"? Spariscono anche righe, allegati, note e ore registrate. Non si può annullare.',
   'list.toast.deletedForever': 'Eliminato definitivamente',
   'list.brokenLink': 'Il filtro nel link non è leggibile: ecco la lista intera.',
-  'list.viewFieldsRemoved': 'Ho tolto le condizioni sui campi che non esistono più: {fields}.',
+  'list.viewFieldsRemoved': 'Ho tolto le condizioni che non valgono più: {fields}.',
 
   'detail.owner': 'Proprietario',
   'detail.duplicate': 'Duplica',

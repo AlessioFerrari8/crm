@@ -1,5 +1,5 @@
 import { TranslationKey } from '../services/i18n';
-import { FieldType } from './object-type';
+import { FieldDef, FieldOption, FieldType } from './object-type';
 // Modello dei filtri allineato AL NOSTRO backend (RecordFilterCompiler):
 // - la condizione foglia ha chiavi { field, op, value, value2 } (NB: `op`, non `operator`)
 // - il gruppo ha `combinator` ("and"/"or", il backend lo confronta case-insensitive)
@@ -45,7 +45,7 @@ export const FILTER_OPS: { value: FilterOp; labelKey: TranslationKey | null; sym
 export const NO_VALUE_OPS: FilterOp[] = ['isEmpty', 'isNotEmpty'];
 
 // le famiglie di confronti che il backend sa fare senza errori
-export type FilterKind = 'text' | 'number' | 'date' | 'boolean' | 'list';
+export type FilterKind = 'text' | 'number' | 'date' | 'boolean' | 'list' | 'select';
 
 export interface FilterField {
   key: string;
@@ -53,6 +53,12 @@ export interface FilterField {
   kind: FilterKind;
   // campo utente o proprietario: si può filtrare con "io" ($me)
   me?: boolean;
+  // campo utente: si sceglie dall'elenco delle persone, oppure "io"
+  user?: boolean;
+  // scelte con etichetta (STATUS/SELECT): il filtro manda il valore, lo schermo mostra l'etichetta
+  options?: FieldOption[];
+  // campo collegamento: si sceglie cercando la scheda del tipo indicato
+  field?: FieldDef;
   // tipo di input HTML quando non basta la famiglia (es. TIME)
   input?: 'number' | 'date' | 'time';
 }
@@ -77,6 +83,8 @@ export function filterKindOf(type: FieldType): FilterKind {
       return 'date';
     case 'BOOLEAN':
       return 'boolean';
+    case 'SELECT': case 'STATUS':
+      return 'select';
     case 'RELATION': case 'LOOKUP': case 'USER': case 'MULTISELECT': case 'TAGS':
       return 'list';
     default:
@@ -89,7 +97,8 @@ const OPS_BY_KIND: Record<FilterKind, FilterOp[]> = {
   number: ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'between', 'in', 'nin', 'isEmpty', 'isNotEmpty'],
   date: ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'between', 'in', 'nin', 'isEmpty', 'isNotEmpty'],
   boolean: ['eq', 'ne', 'isEmpty', 'isNotEmpty'],
-  list: ['eq', 'ne', 'in', 'nin', 'isEmpty', 'isNotEmpty']
+  list: ['eq', 'ne', 'in', 'nin', 'isEmpty', 'isNotEmpty'],
+  select: ['eq', 'ne', 'in', 'nin', 'isEmpty', 'isNotEmpty']
 };
 
 export function opsForKind(kind: FilterKind): FilterOp[] {
