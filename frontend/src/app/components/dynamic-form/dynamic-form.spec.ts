@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { FieldDef, FieldType, ObjectType } from '../../models/object-type';
 import { AuthService } from '../../services/auth.service';
+import { I18nService } from '../../services/i18n';
 import { ObjectTypeService } from '../../services/object-type.service';
 import { DynamicForm } from './dynamic-form';
 
@@ -70,8 +71,11 @@ describe('dynamic form links a role cannot read', () => {
       providers: [{ provide: AuthService, useValue: { user: () => ({ permissions: { contact: { read: true } } }) } }]
     });
     const link = (key: string) => field(key, 'RELATION', { label: key.toUpperCase(), required: true, config: { targetObject: key } });
-    const text = form([link('company'), link('contact')]).nativeElement.textContent as string;
-    expect(text).toContain('“COMPANY” is required');
-    expect(text).not.toContain('“CONTACT” is required');
+    const fixture = form([link('company'), link('contact')]);
+    TestBed.inject(I18nService).use('it');
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('«COMPANY» è obbligatorio');
+    expect(text).not.toContain('«CONTACT»');
   });
 });
