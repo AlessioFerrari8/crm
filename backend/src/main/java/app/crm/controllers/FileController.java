@@ -35,8 +35,10 @@ public class FileController {
             @CurrentActor Actor actor,
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "recordId", required = false) UUID recordId,
+            @RequestParam(value = "activityId", required = false) UUID activityId,
             @RequestParam(value = "customerVisible", defaultValue = "false") boolean customerVisible
     ) {
+        if (activityId != null) return ResponseEntity.ok(fileAccessService.uploadToActivity(actor, file, activityId));
         return ResponseEntity.ok(fileAccessService.upload(actor, file, recordId, customerVisible));
     }
 

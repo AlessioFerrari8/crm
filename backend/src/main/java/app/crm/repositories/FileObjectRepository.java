@@ -11,4 +11,6 @@ import java.util.UUID;
 public interface FileObjectRepository extends JpaRepository<FileObject, UUID> {
 
     List<FileObject> findByRecordIdOrderByCreatedAtDesc(UUID recordId);
+
+    List<FileObject> findByActivityIdOrderByCreatedAt(UUID activityId);
 }

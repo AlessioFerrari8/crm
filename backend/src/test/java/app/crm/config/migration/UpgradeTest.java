@@ -218,6 +218,15 @@ class UpgradeTest {
     }
 
     @Test
+    void activitiesArriveWithTheirPermissionsAndIndexes() {
+        assertEquals("OWN", text("SELECT p.scope FROM permission p JOIN role r ON r.id = p.role_id "
+                + "WHERE p.resource = 'activity' AND r.key = ?", "member"));
+        assertEquals(List.of("idx_activity_link_record", "idx_activity_occurred", "idx_file_object_activity", "idx_file_object_record", "uq_activity_event"),
+                jdbc.queryForList("SELECT indexname FROM pg_indexes WHERE indexname IN ('idx_activity_link_record', 'idx_activity_occurred', "
+                        + "'idx_file_object_activity', 'idx_file_object_record', 'uq_activity_event') ORDER BY 1", String.class));
+    }
+
+    @Test
     void nothingChangesAtTheNextStart() {
         // e nemmeno quello che l'utente fa dopo l'aggiornamento
         jdbc.update("UPDATE workflow SET is_active = true WHERE seed_key = 'contact-welcome'");

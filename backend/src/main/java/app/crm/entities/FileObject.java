@@ -15,7 +15,10 @@ import java.util.UUID;
 // sono UUID semplici (non relazioni JPA), stesso pattern già usato per Record.ownerId e
 // Notification.userId - FK "soft", mai navigate.
 @Entity
-@Table(name = "file_object")
+@Table(name = "file_object", indexes = {
+        @Index(name = "idx_file_object_record", columnList = "record_id"),
+        @Index(name = "idx_file_object_activity", columnList = "activity_id")
+})
 @Getter
 @Setter
 @NoArgsConstructor
@@ -44,6 +47,9 @@ public class FileObject {
 
     @Column(name = "record_id")
     private UUID recordId;
+
+    // il file di un'attività (l'allegato di un'email, la foto di una riunione): non ha un recordId, e lo legge chi legge lei
+    private UUID activityId;
 
     // il portale mostra al cliente solo i file marcati così, come le note. Default false anche nel database: gli allegati
     // che c'erano già restano interni finché qualcuno non li condivide
