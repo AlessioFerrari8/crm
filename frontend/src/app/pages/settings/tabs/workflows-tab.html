@@ -20,6 +20,14 @@
     @if (wf.cronError) {
       <p class="mb-3 text-sm text-error">{{ cronErrorText(wf) }}</p>
     }
+    @if (wf.offNotice) {
+      <div class="mb-3 flex flex-wrap items-center gap-2 text-sm text-warning">
+        <span>{{ wf.offNotice }}</span>
+        @if (!wf.active) {
+          <button class="btn btn-ghost btn-xs rounded-sm" (click)="toggleOpen()">{{ i18n.t('workflows.turnOn') }}</button>
+        }
+      </div>
+    }
 
     <app-workflow-editor [(value)]="graph" />
 
@@ -43,7 +51,12 @@
             @for (r of runs(); track r.id) {
               <tr>
                 <td class="whitespace-nowrap">{{ runDate(r) }}</td>
-                <td><span class="badge badge-sm rounded-sm" [class]="runStatusClass(r)">{{ i18n.enumLabel('runStatus', r.status) }}</span></td>
+                <td>
+                  <span class="badge badge-sm rounded-sm" [class]="runStatusClass(r)">{{ i18n.enumLabel('runStatus', r.status) }}</span>
+                  @if (r.skippedReason) {
+                    <div class="text-xs text-base-content/60 mt-1 max-w-md">{{ r.skippedReason }}</div>
+                  }
+                </td>
                 <td class="text-xs whitespace-nowrap">
                   @if (r.checkedRecords != null) {
                     <span [class.text-error]="(r.failedRecords ?? 0) > 0">
@@ -93,6 +106,14 @@
                 <div class="font-medium">{{ w.name }}</div>
                 @if (w.description) { <div class="text-xs text-base-content/50">{{ w.description }}</div> }
                 @if (w.cronError) { <div class="text-xs text-error">{{ cronErrorText(w) }}</div> }
+                @if (w.offNotice) {
+                  <div class="text-xs text-warning flex flex-wrap items-center gap-2">
+                    <span>{{ w.offNotice }}</span>
+                    @if (!w.active) {
+                      <button class="btn btn-ghost btn-xs rounded-sm" (click)="toggle(w)">{{ i18n.t('workflows.turnOn') }}</button>
+                    }
+                  </div>
+                }
               </td>
               <td><span class="text-xs">{{ triggerType(w) }}</span></td>
               <td class="text-xs text-base-content/60">{{ blockCount(w) }}</td>

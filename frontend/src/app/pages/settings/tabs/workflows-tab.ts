@@ -119,6 +119,7 @@ export class WorkflowsTab {
     switch (r.status) {
       case 'SUCCESS': return 'badge-success';
       case 'FAILED': return 'badge-error';
+      case 'SKIPPED': return 'badge-warning';
       default: return 'badge-ghost';
     }
   }

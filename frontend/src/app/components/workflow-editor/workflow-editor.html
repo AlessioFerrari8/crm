@@ -101,9 +101,12 @@
                   <select class="select select-bordered select-sm w-full"
                           (change)="updateSchedule('monthDay', val($event))">
                     @for (d of monthDays; track d) {
-                      <option [value]="d" [selected]="d === schedule().monthDay">{{ d }}</option>
+                      <option [value]="d" [selected]="d === schedule().monthDay">{{ d === 'L' ? i18n.t('wf.schedule.lastDay') : d }}</option>
                     }
                   </select>
+                  @if (skipsShortMonths()) {
+                    <p class="mt-1 text-xs text-base-content/50">{{ i18n.t('wf.schedule.shortMonths') }}</p>
+                  }
                 </div>
               }
               @if (schedule().preset === 'custom') {

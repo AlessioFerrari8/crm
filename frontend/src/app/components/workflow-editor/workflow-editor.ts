@@ -19,7 +19,7 @@ interface ScheduleValues {
   hour: number;
   minute: number;
   weekday: number;
-  monthDay: number;
+  monthDay: number | 'L';
 }
 
 const DEFAULT_HOUR = 7;
@@ -28,7 +28,7 @@ const DEFAULT_WEEKDAY = 1;
 const DEFAULT_MONTH_DAY = 1;
 
 // l'orario dell'editor sono cinque campi (minuti ora giorno mese giorno-settimana)
-function scheduleCron(preset: SchedulePreset, hour: number, minute: number, weekday: number, monthDay: number): string {
+function scheduleCron(preset: SchedulePreset, hour: number, minute: number, weekday: number, monthDay: number | 'L'): string {
   const time = `${minute} ${hour}`;
   if (preset === 'weekly') return `${time} * * ${weekday}`;
   if (preset === 'monthly') return `${time} ${monthDay} * *`;
@@ -51,6 +51,7 @@ function parseSchedule(raw: string): ScheduleValues {
     if (weekday !== null) return { preset: 'weekly', hour, minute, weekday: weekday === 7 ? 0 : weekday, monthDay: DEFAULT_MONTH_DAY };
   }
   if (dow === '*') {
+    if (dom === 'L') return { preset: 'monthly', hour, minute, weekday: DEFAULT_WEEKDAY, monthDay: 'L' };
     const monthDay = integerIn(dom, 1, 31);
     if (monthDay !== null) return { preset: 'monthly', hour, minute, weekday: DEFAULT_WEEKDAY, monthDay };
   }
@@ -152,7 +153,8 @@ export class WorkflowEditor {
 
   protected readonly hours = Array.from({ length: 24 }, (_, i) => i);
   protected readonly minutes = Array.from({ length: 60 }, (_, i) => i);
-  protected readonly monthDays = Array.from({ length: 31 }, (_, i) => i + 1);
+  protected readonly monthDays: (number | 'L')[] = [...Array.from({ length: 31 }, (_, i) => i + 1), 'L'];
+  protected readonly skipsShortMonths = computed(() => Number(this.schedule().monthDay) >= 29);
   protected readonly pad2 = (n: number) => String(n).padStart(2, '0');
 
   // placeholder letterale per l'hint (evita che il template lo interpreti come interpolazione)
@@ -350,7 +352,7 @@ export class WorkflowEditor {
   protected updateSchedule(field: 'hour' | 'minute' | 'weekday' | 'monthDay', value: string): void {
     const s = this.schedule();
     if (s.preset === 'custom') return;
-    const next = { ...s, [field]: Number(value) };
+    const next = { ...s, [field]: value === 'L' ? value : Number(value) };
     this.patchSelected({ cron: scheduleCron(s.preset, next.hour, next.minute, next.weekday, next.monthDay) });
   }
 

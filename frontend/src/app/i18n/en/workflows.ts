@@ -24,6 +24,7 @@ export const workflowsEn = {
   'workflows.col.active': 'Active',
   'workflows.queued': 'queued ✓',
   'workflows.runInactive': 'Off: turn it on to run it',
+  'workflows.turnOn': 'Turn back on',
   'workflows.openEditor': 'Open editor',
   'workflows.confirmDelete': 'Delete the automation "{name}"?',
   'workflows.dragHint': 'Drag the blocks to move them. Click a handle (e.g. ● out) and then another block to connect them. The trigger is the starting point.',
@@ -32,6 +33,7 @@ export const workflowsEn = {
   'runStatus.RUNNING': 'Running',
   'runStatus.SUCCESS': 'Success',
   'runStatus.FAILED': 'Failed',
+  'runStatus.SKIPPED': 'Skipped',
 
   'workflowCronError.WORKFLOW_CRON_INVALID': 'This automation\'s schedule is not valid: it will never run.',
 
@@ -55,6 +57,8 @@ export const workflowsEn = {
   'wf.schedule.daily': 'Every day',
   'wf.schedule.weekly': 'Every week',
   'wf.schedule.monthly': 'Every month',
+  'wf.schedule.lastDay': 'Last day',
+  'wf.schedule.shortMonths': 'Shorter months are skipped: to pick the last day choose "Last day".',
   'wf.schedule.custom': 'Custom',
   'wf.weekday.mon': 'Monday',
   'wf.weekday.tue': 'Tuesday',

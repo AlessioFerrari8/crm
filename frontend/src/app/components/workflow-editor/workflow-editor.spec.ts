@@ -86,6 +86,26 @@ describe('workflow editor schedule', () => {
     expect(data()['cron']).toBe('0 5 * * 1,3,5');
   });
 
+  it('offers the last day of the month and warns that short months skip 29-31', () => {
+    setup({ type: 'record.created' });
+    choose('Evento', 'schedule');
+    choose('Ripetizione', 'monthly');
+    choose('Giorno del mese', '31');
+    expect(data()['cron']).toBe('0 7 31 * *');
+    expect(root().textContent).toContain('I mesi più corti vengono saltati');
+
+    choose('Giorno del mese', 'L');
+    expect(data()['cron']).toBe('0 7 L * *');
+    expect(root().textContent).not.toContain('I mesi più corti vengono saltati');
+  });
+
+  it('reads an existing last-day monthly cron as monthly', () => {
+    setup({ type: 'schedule', cron: '15 6 L * *' });
+    expect(control<HTMLSelectElement>('Ripetizione').value).toBe('monthly');
+    expect(control<HTMLSelectElement>('Giorno del mese').value).toBe('L');
+    expect(data()['cron']).toBe('15 6 L * *');
+  });
+
   it('shows readable names for the event, the action and the record type', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     TestBed.inject(I18nService).use('it');

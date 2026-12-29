@@ -96,4 +96,69 @@ describe('workflows tab', () => {
     const editorRun = [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Esegui')!;
     expect(editorRun.disabled).toBe(true);
   });
+
+  it('shows why an automation was switched off and turns it back on', () => {
+    const off: Workflow = {
+      ...broken,
+      id: 'w3',
+      active: false,
+      cronError: null,
+      offNotice: 'Questa automazione di rinnovo è spenta: riaccendila.'
+    };
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.inject(I18nService).use('it');
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(WorkflowsTab);
+    fixture.detectChanges();
+    http.expectOne(`${API_BASE_URL}/api/workflows`).flush([off]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('Questa automazione di rinnovo è spenta: riaccendila.');
+    const turnOn = [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Riaccendi')!;
+    turnOn.click();
+    const patch = http.expectOne(`${API_BASE_URL}/api/workflows/w3`);
+    expect(patch.request.method).toBe('PATCH');
+    expect(patch.request.body).toEqual({ isActive: true });
+    patch.flush({ ...off, active: true, offNotice: null });
+    http.expectOne(`${API_BASE_URL}/api/workflows`).flush([{ ...off, active: true, offNotice: null }]);
+    fixture.detectChanges();
+    expect(root.textContent).not.toContain('Questa automazione di rinnovo è spenta: riaccendila.');
+  });
+
+  it('shows a skipped run with its reason and the off notice in the editor', () => {
+    const off: Workflow = {
+      ...broken,
+      id: 'w4',
+      active: false,
+      cronError: null,
+      offNotice: 'Questa automazione di rinnovo è spenta: riaccendila.'
+    };
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.inject(I18nService).use('it');
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(WorkflowsTab);
+    fixture.detectChanges();
+    http.expectOne(`${API_BASE_URL}/api/workflows`).flush([off]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const open = [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('Apri editor'))!;
+    open.click();
+    http.expectOne(`${API_BASE_URL}/api/workflows/w4`).flush({
+      workflow: off,
+      runs: [
+        {
+          id: 'r3', status: 'SKIPPED', error: null, startedAt: '2026-01-02T07:00:00Z', finishedAt: '2026-01-02T07:00:01Z',
+          steps: [], checkedRecords: null, matchedRecords: null, failedRecords: null,
+          skippedReason: 'Saltata: il tipo "Progetto" è spento.', skippedType: 'Progetto'
+        }
+      ]
+    });
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.endsWith('/api/objects')).flush([]);
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Questa automazione di rinnovo è spenta: riaccendila.');
+    expect(root.textContent).toContain('Saltata');
+    expect(root.textContent).toContain('Saltata: il tipo "Progetto" è spento.');
+    expect(root.textContent).not.toContain('Completata');
+  });
 });

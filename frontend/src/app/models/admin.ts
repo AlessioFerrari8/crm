@@ -66,6 +66,8 @@ export interface Workflow {
   active: boolean;
   // codice dell'errore se l'orario è scritto male: null se va bene
   cronError?: string | null;
+  // motivo in parole quando il server l'ha spenta da solo
+  offNotice?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -73,7 +75,7 @@ export interface Workflow {
 // entities/WorkflowRun.java — log di un'esecuzione (ultime 20 in WorkflowDetailResponse)
 export interface WorkflowRun {
   id: string;
-  status: 'PENDING' | 'RUNNING' | 'SUCCESS' | 'FAILED';
+  status: 'PENDING' | 'RUNNING' | 'SUCCESS' | 'FAILED' | 'SKIPPED';
   error: string | null;
   startedAt: string;
   finishedAt: string | null;
@@ -82,6 +84,9 @@ export interface WorkflowRun {
   checkedRecords?: number | null;
   matchedRecords?: number | null;
   failedRecords?: number | null;
+  // per un'esecuzione saltata: il motivo in parole e, se c'entra, il tipo spento
+  skippedReason?: string | null;
+  skippedType?: string | null;
 }
 
 // dtos/WorkflowDetailResponse.java

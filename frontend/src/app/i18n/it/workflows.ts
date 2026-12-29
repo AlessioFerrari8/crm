@@ -24,6 +24,7 @@ export const workflowsIt = {
   'workflows.col.active': 'Attivo',
   'workflows.queued': 'in coda ✓',
   'workflows.runInactive': 'Spenta: attivala per eseguirla',
+  'workflows.turnOn': 'Riaccendi',
   'workflows.openEditor': 'Apri editor',
   'workflows.confirmDelete': 'Eliminare l\'automazione "{name}"?',
   'workflows.dragHint': 'Trascina i blocchi per spostarli. Clicca un handle (es. ● uscita) e poi un altro blocco per collegarli. L\'avvio è il punto di partenza.',
@@ -32,6 +33,7 @@ export const workflowsIt = {
   'runStatus.RUNNING': 'In corso',
   'runStatus.SUCCESS': 'Completata',
   'runStatus.FAILED': 'Fallita',
+  'runStatus.SKIPPED': 'Saltata',
 
   'workflowCronError.WORKFLOW_CRON_INVALID': 'L\'orario di questa automazione non è valido: non partirà.',
 
@@ -55,6 +57,8 @@ export const workflowsIt = {
   'wf.schedule.daily': 'Ogni giorno',
   'wf.schedule.weekly': 'Ogni settimana',
   'wf.schedule.monthly': 'Ogni mese',
+  'wf.schedule.lastDay': 'Ultimo giorno',
+  'wf.schedule.shortMonths': 'I mesi più corti vengono saltati: per l\'ultimo giorno scegli «Ultimo giorno».',
   'wf.schedule.custom': 'Personalizzato',
   'wf.weekday.mon': 'Lunedì',
   'wf.weekday.tue': 'Martedì',
