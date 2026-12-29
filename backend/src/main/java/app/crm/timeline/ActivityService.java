@@ -33,8 +33,9 @@ import java.util.stream.Stream;
 @Transactional
 public class ActivityService {
 
+    static final String MEETING = "meeting";
     // tipo -> canale se non viene detto
-    static final Map<String, String> KINDS = Map.of("email", "email", "call", "phone", "meeting", "in_person", "chat", "other");
+    static final Map<String, String> KINDS = Map.of("email", "email", "call", "phone", MEETING, "in_person", "chat", "other");
     private static final Set<String> CHANNELS = Set.of("phone", "whatsapp", "sms", "telegram", "video", "in_person", "email", "other");
     private static final Set<String> DIRECTIONS = Set.of("in", "out");
     private static final Set<String> OUTCOMES = Set.of("answered", "no_answer", "call_back", "done");
@@ -66,20 +67,18 @@ public class ActivityService {
     public ActivityView create(Actor actor, ActivityDto dto, String ip) {
         access.assertCanWrite(actor);
         if (dto.kind() == null || !KINDS.containsKey(dto.kind())) throw invalid("ACTIVITY_KIND_UNKNOWN");
+        if (dto.eventId() != null && !MEETING.equals(dto.kind())) throw invalid("ACTIVITY_EVENT_NOT_MEETING");
         Record event = dto.eventId() == null ? null : openEvent(actor, dto.eventId());
         List<Record> about = about(actor, dto, event);
         if (about.isEmpty()) throw invalid("ACTIVITY_WITHOUT_RECORDS");
 
-        Set<UUID> recordIds = new LinkedHashSet<>(about.stream().map(Record::getId).toList());
-        // chi legge l'evento ne legge l'esito, e dove si vede l'uno si vede l'altro
-        if (event != null) recordIds.add(event.getId());
         Instant occurredAt = dto.occurredAt() != null ? dto.occurredAt() : event != null ? startOf(event) : Instant.now();
         Activity activity = record(new NewActivity(dto.kind(), oneOf(dto.direction(), DIRECTIONS, "ACTIVITY_DIRECTION_UNKNOWN"),
                 dto.channel() == null ? KINDS.get(dto.kind()) : oneOf(dto.channel(), CHANNELS, "ACTIVITY_CHANNEL_UNKNOWN"),
                 subject(dto, event), text(dto.body(), MAX_BODY), null, past(occurredAt), minutes(dto.durationMin()),
                 oneOf(dto.outcome(), OUTCOMES, "ACTIVITY_OUTCOME_UNKNOWN"), "done",
                 actor.type() == ActorType.APIKEY ? "api" : "manual", actor.id(), authorNames.of(actor), dto.eventId(),
-                List.copyOf(recordIds)));
+                about.stream().map(Record::getId).toList()));
 
         UUID task = dto.nextTask() == null ? null : createTask(actor, about.getFirst(), dto.nextTask(), ip);
         return view(actor, activity, task);
@@ -104,12 +103,15 @@ public class ActivityService {
         activity.setEventId(asked.eventId());
         Activity saved = activities.save(activity);
 
-        List<UUID> recordIds = asked.recordIds().stream().distinct().toList();
+        Set<UUID> recordIds = new LinkedHashSet<>(asked.recordIds());
+        // chi legge l'evento ne legge l'esito, e dove si vede l'uno si vede l'altro
+        if (asked.eventId() != null) recordIds.add(asked.eventId());
+        UUID main = recordIds.iterator().next();
         for (UUID recordId : recordIds) {
             links.save(new ActivityLink(saved.getId(), recordId,
-                    recordId.equals(recordIds.getFirst()) ? ActivityLink.MAIN : ActivityLink.PARTICIPANT));
+                    recordId.equals(main) ? ActivityLink.MAIN : ActivityLink.PARTICIPANT));
         }
-        events.publishEvent(new ActivityRecorded(saved, recordIds));
+        events.publishEvent(new ActivityRecorded(saved, List.copyOf(recordIds)));
         return saved;
     }
 
@@ -123,6 +125,7 @@ public class ActivityService {
         Activity activity = access.assertEditable(actor, id);
         if (dto.kind() != null) {
             if (!KINDS.containsKey(dto.kind())) throw invalid("ACTIVITY_KIND_UNKNOWN");
+            if (activity.getEventId() != null && !MEETING.equals(dto.kind())) throw invalid("ACTIVITY_EVENT_NOT_MEETING");
             activity.setKind(dto.kind());
         }
         if (dto.direction() != null) activity.setDirection(oneOf(dto.direction(), DIRECTIONS, "ACTIVITY_DIRECTION_UNKNOWN"));

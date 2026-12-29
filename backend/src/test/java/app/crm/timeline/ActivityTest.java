@@ -158,6 +158,8 @@ class ActivityTest extends AbstractAuthzTest {
         send(as(anna), outcome).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ACTIVITY_EVENT_TAKEN"));
         mvc.perform(delete("/api/activities/{id}", (String) JsonPath.read(body, "$.id")).with(as(anna))).andExpect(status().isNoContent());
         send(as(anna), outcome).andExpect(status().isOk());
+        send(as(anna), outcome.replace("meeting", "call")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("ACTIVITY_EVENT_NOT_MEETING"));
 
         send(as(anna), "{\"kind\":\"meeting\",\"eventId\":\"" + company.getId() + "\"}").andExpect(status().isBadRequest());
         Record others = record("calendar_event", user(), "title", "Privato", "start", "2026-01-10T09:00:00Z");

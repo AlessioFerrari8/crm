@@ -4,10 +4,12 @@ import app.crm.entities.Record;
 import app.crm.exceptions.ApiException;
 import app.crm.security.Actor;
 import app.crm.services.RecordAccessService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
@@ -30,11 +32,14 @@ public class TimelineService {
     private final RecordRelations relations;
     private final List<TimelineSource> sources;
     private final Set<String> kinds;
+    private final String timezone;
 
-    public TimelineService(RecordAccessService recordAccess, RecordRelations relations, List<TimelineSource> sources) {
+    public TimelineService(RecordAccessService recordAccess, RecordRelations relations, List<TimelineSource> sources,
+                           @Value("${app.timezone:Europe/Rome}") String timezone) {
         this.recordAccess = recordAccess;
         this.relations = relations;
         this.sources = sources;
+        this.timezone = timezone;
         this.kinds = sources.stream().flatMap(s -> s.kinds().stream()).collect(Collectors.toUnmodifiableSet());
     }
 
@@ -48,7 +53,7 @@ public class TimelineService {
                 .collect(Collectors.toMap(TimelineItem.Origin::id, Function.identity()));
 
         // uno in più: dice se c'è un'altra pagina
-        TimelineQuery query = new TimelineQuery(actor, opened, related, wanted, before, size + 1);
+        TimelineQuery query = new TimelineQuery(actor, opened, related, wanted, before, size + 1, ZoneId.of(timezone));
         List<TimelineItem> found = sources.stream().filter(s -> !Collections.disjoint(s.kinds(), wanted))
                 .flatMap(s -> s.fetch(query).stream()).sorted(TimelineItem.NEWEST_FIRST).toList();
         if (found.size() <= size) return new TimelinePage(found, null);
