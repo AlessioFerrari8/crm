@@ -48,4 +48,7 @@ public class RecordNote {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
+
+    // quando l'autore l'ha corretta, null se è ancora la prima
+    private Instant updatedAt;
 }

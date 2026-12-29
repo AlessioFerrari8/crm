@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 // Chi può leggere un'attività, deciso in un posto solo: chi ha il permesso sulle attività e può leggere almeno uno dei
 // record di cui parla. Vale anche per i suoi file. "Solo i propri" sulle attività limita chi modifica, non chi legge: la
@@ -62,8 +63,13 @@ public class ActivityAccessService {
 
     // l'autore, o chi può scrivere quelle di tutti. Che la possa leggere lo ha già controllato chi chiama
     public boolean canEdit(Actor actor, UUID authorId) {
+        return editableBy(actor).test(authorId);
+    }
+
+    // per un elenco: il permesso si legge una volta, poi si chiede per ogni autore
+    Predicate<UUID> editableBy(Actor actor) {
         RbacService.Resolution writing = writing(actor);
-        return writing.allowed() && (writing.scope() != PermScope.OWN || actor.id().equals(authorId));
+        return authorId -> writing.allowed() && (writing.scope() != PermScope.OWN || actor.id().equals(authorId));
     }
 
     // i record collegati che l'attore può leggere, con il loro ruolo

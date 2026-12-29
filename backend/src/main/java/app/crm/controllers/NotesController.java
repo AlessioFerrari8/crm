@@ -1,6 +1,7 @@
 package app.crm.controllers;
 
 import app.crm.dtos.CreateNoteDto;
+import app.crm.dtos.UpdateNoteDto;
 import app.crm.entities.RecordNote;
 import app.crm.security.Actor;
 import app.crm.security.CurrentActor;
@@ -36,9 +37,15 @@ public class NotesController {
         return ResponseEntity.ok(notesService.create(actor, recordId, dto));
     }
 
+    @PatchMapping("/{recordId}/notes/{noteId}")
+    public RecordNote update(@CurrentActor Actor actor, @PathVariable UUID recordId, @PathVariable UUID noteId,
+                             @Valid @RequestBody UpdateNoteDto dto) {
+        return notesService.update(actor, recordId, noteId, dto);
+    }
+
     @DeleteMapping("/{recordId}/notes/{noteId}")
     public ResponseEntity<Void> remove(@CurrentActor Actor actor, @PathVariable UUID recordId, @PathVariable UUID noteId) {
-        notesService.remove(actor, noteId);
+        notesService.remove(actor, recordId, noteId);
         return ResponseEntity.noContent().build();
     }
 }

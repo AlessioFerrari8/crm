@@ -76,7 +76,7 @@ public class ActivityService {
         Instant occurredAt = dto.occurredAt() != null ? dto.occurredAt() : event != null ? startOf(event) : Instant.now();
         Activity activity = record(new NewActivity(dto.kind(), oneOf(dto.direction(), DIRECTIONS, "ACTIVITY_DIRECTION_UNKNOWN"),
                 dto.channel() == null ? KINDS.get(dto.kind()) : oneOf(dto.channel(), CHANNELS, "ACTIVITY_CHANNEL_UNKNOWN"),
-                text(dto.subject(), MAX_SUBJECT), text(dto.body(), MAX_BODY), null, past(occurredAt), minutes(dto.durationMin()),
+                subject(dto, event), text(dto.body(), MAX_BODY), null, past(occurredAt), minutes(dto.durationMin()),
                 oneOf(dto.outcome(), OUTCOMES, "ACTIVITY_OUTCOME_UNKNOWN"), "done",
                 actor.type() == ActorType.APIKEY ? "api" : "manual", actor.id(), authorNames.of(actor), dto.eventId(),
                 List.copyOf(recordIds)));
@@ -190,6 +190,13 @@ public class ActivityService {
         UpsertRecordDto dto = new UpsertRecordDto();
         dto.setData(data);
         return recordsService.create(actor, "task", dto, ip).getId();
+    }
+
+    // senza un oggetto suo l'esito prende il nome della riunione
+    private static String subject(ActivityDto dto, Record event) {
+        String subject = text(dto.subject(), MAX_SUBJECT);
+        if (subject != null || event == null) return subject;
+        return event.getTitle().substring(0, Math.min(MAX_SUBJECT, event.getTitle().length()));
     }
 
     private static Instant startOf(Record event) {

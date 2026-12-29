@@ -1,30 +1,31 @@
 package app.crm.services;
 
 import app.crm.dtos.CreateNoteDto;
+import app.crm.dtos.UpdateNoteDto;
 import app.crm.entities.Record;
 import app.crm.entities.RecordNote;
-import app.crm.exceptions.NotFoundException;
-import app.crm.exceptions.RbacDeniedException;
+import app.crm.exceptions.ApiException;
 import app.crm.repositories.RecordNoteRepository;
-import app.crm.repositories.UserRepository;
 import app.crm.security.Actor;
-import app.crm.security.ActorType;
+import app.crm.timeline.AuthorNames;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
 // Note sui record. RBAC dinamico come RelationsService: la risorsa è l'objectType.key del record,
 // quindi niente @RequirePerm — leggere le note richiede READ sul tipo, scriverne WRITE.
-// L'eliminazione è riservata all'autore (una nota è una voce personale della timeline), finché può scrivere sul record.
+// Correggerla ed eliminarla è riservato all'autore (una nota è una voce personale della timeline), finché può scrivere sul record.
 @Service
 @RequiredArgsConstructor
 public class NotesService {
 
     private final RecordNoteRepository recordNoteRepository;
-    private final UserRepository userRepository;
+    private final AuthorNames authorNames;
     private final RecordAccessService recordAccess;
 
     public List<RecordNote> list(Actor actor, UUID recordId) {
@@ -52,30 +53,31 @@ public class NotesService {
         RecordNote note = new RecordNote();
         note.setRecordId(recordId);
         note.setAuthorId(actor.id());
-        note.setAuthorName(resolveAuthorName(actor));
+        note.setAuthorName(authorNames.of(actor));
         note.setBody(dto.getBody().trim());
         note.setCustomerVisible(customerVisible);
         return recordNoteRepository.save(note);
     }
 
     @Transactional
-    public void remove(Actor actor, UUID noteId) {
-        RecordNote note = recordNoteRepository.findById(noteId)
-                .orElseThrow(() -> new NotFoundException("Nota non trovata"));
-        if (!actor.id().equals(note.getAuthorId())) {
-            throw new RbacDeniedException("Puoi eliminare solo le tue note");
-        }
-        recordAccess.assertWritable(actor, note.getRecordId());
-        recordNoteRepository.delete(note);
+    public RecordNote update(Actor actor, UUID recordId, UUID noteId, UpdateNoteDto dto) {
+        RecordNote note = own(actor, recordId, noteId);
+        if (dto.body() != null) note.setBody(dto.body().trim());
+        if (dto.customerVisible() != null) note.setCustomerVisible(dto.customerVisible());
+        note.setUpdatedAt(Instant.now());
+        return recordNoteRepository.save(note);
     }
 
-    // nome visualizzato: nome dell'utente se attore USER, altrimenti email o etichetta API key
-    private String resolveAuthorName(Actor actor) {
-        if (actor.type() == ActorType.USER) {
-            return userRepository.findById(actor.id())
-                    .map(u -> u.getName() != null && !u.getName().isBlank() ? u.getName() : u.getEmail())
-                    .orElse(actor.email() != null ? actor.email() : "Utente");
-        }
-        return actor.email() != null ? actor.email() : "API key";
+    @Transactional
+    public void remove(Actor actor, UUID recordId, UUID noteId) {
+        recordNoteRepository.delete(own(actor, recordId, noteId));
+    }
+
+    private RecordNote own(Actor actor, UUID recordId, UUID noteId) {
+        recordAccess.assertWritable(actor, recordId);
+        RecordNote note = recordNoteRepository.findById(noteId).filter(n -> n.getRecordId().equals(recordId))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOTE_NOT_FOUND"));
+        if (!actor.id().equals(note.getAuthorId())) throw new ApiException(HttpStatus.FORBIDDEN, "NOTE_NOT_YOURS");
+        return note;
     }
 }
