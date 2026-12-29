@@ -13,6 +13,8 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -79,5 +81,18 @@ class RecordRoutesTest extends AbstractAuthzTest {
         assertEquals(404, mvc.perform(get("/api/records/contact/{id}/history", theirs.getId()).with(as(me))).andReturn().getResponse().getStatus());
         assertEquals(403, mvc.perform(get("/api/records/contact/{id}/history", theirs.getId()).with(as(user(role(ro("lead", PermScope.ALL))))))
                 .andReturn().getResponse().getStatus());
+    }
+
+    @Test
+    void theHistoryNeverShowsHiddenFields() throws Exception {
+        User sales = user(role(rw("quote", PermScope.ALL)));
+        Record quote = record("quote", sales, "number", "P-" + UUID.randomUUID());
+        String url = JsonPath.read(send(post("/api/quotes/{id}/accept-link", quote.getId()), as(sales), "{}").getContentAsString(), "$.url");
+        String token = url.substring(url.indexOf("?t=") + 3, url.indexOf("&s="));
+
+        String history = mvc.perform(get("/api/records/quote/{id}/history", quote.getId()).with(as(user(role(ro("quote", PermScope.ALL))))))
+                .andReturn().getResponse().getContentAsString();
+        assertTrue(JsonPath.<Integer>read(history, "$.items.length()") > 0, history);
+        assertFalse(history.contains(token), history);
     }
 }

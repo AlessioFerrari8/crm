@@ -79,6 +79,8 @@ public class RecordHistoryService {
                 columnChange(k, before.get(k), after.get(k), names).ifPresent(out::add);
                 continue;
             }
+            // il token del link di accettazione è una chiave: chi legge la scheda non deve trovarlo qui
+            if (f.isHidden()) continue;
             out.add(new HistoryEntry.Change(f.getLabel(), format(f, before.get(k), titles, pref), format(f, after.get(k),
                     titles, pref)));
         }
