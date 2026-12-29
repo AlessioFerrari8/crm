@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.dtos.WorkflowRunView;
 import app.crm.authz.AbstractAuthzTest;
 import app.crm.entities.Record;
 import app.crm.entities.User;
@@ -41,6 +42,7 @@ class OffTypesTest extends AbstractAuthzTest {
     @Autowired private AppModuleRepository rows;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private TransactionTemplate tx;
+    @Autowired private WorkflowRunViews views;
 
     private final List<Workflow> mine = new ArrayList<>();
     private User admin;
@@ -135,5 +137,9 @@ class OffTypesTest extends AbstractAuthzTest {
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM record WHERE title = ?", Integer.class, name)).isZero();
         assertThat(run.getSteps()).singleElement().asString().contains("skipped");
+        WorkflowRunView view = views.view(run);
+        assertThat(view.status()).isEqualTo("SKIPPED");
+        assertThat(view.skippedType()).isEqualTo("Progetto");
+        assertThat(view.skippedReason()).contains("\"Progetto\"").doesNotContain("project");
     }
 }

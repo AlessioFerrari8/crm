@@ -56,7 +56,8 @@ public class ObjectTypeSeeder implements ApplicationRunner {
             f("sourceId", "Record di origine", FieldType.TEXT).asHidden(),
             f("sourceObject", "Tipo di origine", FieldType.TEXT).asHidden(),
             f("sourceWorkflow", "Automazione di origine", FieldType.TEXT).asHidden(),
-            f("sourceDue", "Scadenza di origine", FieldType.TEXT).asHidden());
+            f("sourceDue", "Scadenza di origine", FieldType.TEXT).asHidden(),
+            f("sourceAction", "Azione di origine", FieldType.TEXT).asHidden());
 
     private static final List<ObjectSpec> OBJECTS = List.of(
             new ObjectSpec("company", "Azienda", "Aziende", "building", "#0A84FF", List.of(

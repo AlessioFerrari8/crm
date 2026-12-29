@@ -6,6 +6,8 @@ import app.crm.dtos.UpdateWorkflowDto;
 import app.crm.dtos.WorkflowDetailResponse;
 import app.crm.entities.Workflow;
 import app.crm.exceptions.NotFoundException;
+import app.crm.i18n.Messages;
+import app.crm.i18n.RequestLanguage;
 import app.crm.repositories.WorkflowRepository;
 import app.crm.repositories.WorkflowRunRepository;
 import app.crm.security.Actor;
@@ -14,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 // Porting di WorkflowsService (workflows.module.ts).
@@ -25,14 +28,21 @@ public class WorkflowService {
     private final WorkflowRunRepository workflowRunRepository;
     private final WorkflowEngine workflowEngine;
     private final RecordAccessService recordAccess;
+    private final WorkflowRunViews runViews;
+    private final Messages messages;
+    private final RequestLanguage language;
 
     public List<Workflow> list() {
-        return workflowRepository.findAllByOrderByCreatedAtDesc();
+        List<Workflow> all = workflowRepository.findAllByOrderByCreatedAtDesc();
+        all.forEach(this::explain);
+        return all;
     }
 
     public WorkflowDetailResponse get(UUID id) {
         Workflow wf = workflowOrThrow(id);
-        return new WorkflowDetailResponse(wf, workflowRunRepository.findTop20ByWorkflow_IdOrderByStartedAtDesc(id));
+        explain(wf);
+        return new WorkflowDetailResponse(wf, workflowRunRepository.findTop20ByWorkflow_IdOrderByStartedAtDesc(id).stream()
+                .map(runViews::view).toList());
     }
 
     @Transactional
@@ -59,7 +69,9 @@ public class WorkflowService {
         if (dto.getActions() != null) wf.setActions(dto.getActions());
         if (dto.getGraph() != null) wf.setGraph(dto.getGraph());
         if (dto.getIsActive() != null) wf.setActive(dto.getIsActive());
+        if (wf.isActive()) wf.setOffCode(null);
         workflowRepository.save(wf);
+        explain(wf);
         return wf;
     }
 
@@ -74,6 +86,11 @@ public class WorkflowService {
         if (recordId != null) recordAccess.assertWritable(actor, recordId);
         workflowEngine.runManual(id, recordId);
         return new RunQueuedResponse(true);
+    }
+
+    private void explain(Workflow wf) {
+        wf.setOffNotice(wf.isActive() || wf.getOffCode() == null ? null
+                : messages.text(wf.getOffCode(), Map.of(), language.current()));
     }
 
     private Workflow workflowOrThrow(UUID id) {

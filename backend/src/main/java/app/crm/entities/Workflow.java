@@ -1,5 +1,6 @@
 package app.crm.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -64,6 +65,15 @@ public class Workflow {
 
     // ultimo giro di un'automazione a orario. Null = mai partita
     private Instant lastRunAt;
+
+    // codice del motivo per cui l'ha spenta il programma, fino a quando qualcuno la riaccende
+    @JsonIgnore
+    @Column(length = 64)
+    private String offCode;
+
+    // lo stesso motivo in parole, nella lingua di chi chiede: lo riempie WorkflowService
+    @Transient
+    private String offNotice;
 
     // codice dell'errore se l'orario è scritto male e l'automazione non partirà mai. Null = tutto a posto
     public String getCronError() {

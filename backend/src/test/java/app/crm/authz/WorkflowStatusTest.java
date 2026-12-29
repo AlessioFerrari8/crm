@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -24,7 +25,7 @@ class WorkflowStatusTest extends AbstractAuthzTest {
         Record deal = reload(record("opportunity", null, "name", "Tetto", "stage", "prospect"));
 
         executor.execute(Map.of("type", "update_record", "set", Map.of("stage", "won")), deal,
-                new WorkflowExecution(UUID.randomUUID(), WorkflowChain.from(WriteOrigin.SYSTEM), new HashSet<>()));
+                new WorkflowExecution(UUID.randomUUID(), WorkflowChain.from(WriteOrigin.SYSTEM), new HashSet<>(), List.of()));
 
         assertEquals("won", reload(deal).getStatus());
         assertEquals("won", reload(deal).getData().get("stage"));

@@ -1,5 +1,6 @@
 package app.crm.services;
 
+import app.crm.dtos.ObjectTypeView;
 import app.crm.i18n.Messages;
 import app.crm.i18n.RequestLanguage;
 import app.crm.modules.ModuleService;
@@ -64,15 +65,15 @@ public class WorkflowActionExecutor {
     public Map<String, Object> execute(Map<String, Object> action, Record given, WorkflowExecution execution) {
         String type = String.valueOf(action.get("type"));
         if (execution.chain().startedByAssistant() && OUTBOUND.contains(type)) {
-            return Map.of("skipped", "record scritto via MCP: nessun invio all'esterno");
+            return skipped("WORKFLOW_SKIP_ASSISTANT", Map.of());
         }
         Record record = given == null ? null : recordRepository.findById(given.getId()).orElse(null);
         if (given != null && record == null) {
-            return Map.of("skipped", "record eliminato");
+            return skipped("WORKFLOW_SKIP_DELETED", Map.of());
         }
         String off = writtenType(type, action, record);
         if (off != null && !moduleService.isTypeEnabled(off)) {
-            return Map.of("skipped", messages.text("WORKFLOW_TYPE_OFF", Map.of("type", off), RequestLanguage.DEFAULT));
+            return skippedTypeOff(off);
         }
         return switch (type) {
             case "update_record" -> updateRecord(action, record, given, execution);
@@ -92,6 +93,23 @@ public class WorkflowActionExecutor {
         };
     }
 
+    // skipped è la frase in italiano, per il registro; code e params servono a ridirla nella lingua di chi legge
+    private Map<String, Object> skipped(String code, Map<String, Object> params) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("skipped", messages.text(code, params, RequestLanguage.DEFAULT));
+        result.put("code", code);
+        result.put("params", params);
+        return result;
+    }
+
+    Map<String, Object> skippedTypeOff(String key) {
+        String label = objectTypeRepository.findByKey(key)
+                .map(t -> ObjectTypeView.label(t, RequestLanguage.DEFAULT)).orElse(key);
+        Map<String, Object> result = skipped("WORKFLOW_TYPE_OFF", Map.of("type", label));
+        result.put("typeKey", key);
+        return result;
+    }
+
     // il tipo del record che l'azione crea o modifica, null se non ne scrive
     private static String writtenType(String type, Map<String, Object> action, Record record) {
         return switch (type) {
@@ -107,7 +125,7 @@ public class WorkflowActionExecutor {
     @SuppressWarnings("unchecked")
     private Map<String, Object> updateRecord(Map<String, Object> action, Record record, Record given, WorkflowExecution execution) {
         if (record == null) {
-            return Map.of("skipped", true);
+            return skipped("WORKFLOW_SKIP_NO_RECORD", Map.of());
         }
         Map<String, Object> set = (Map<String, Object>) action.getOrDefault("set", Map.of());
         recordWriter.update(Actor.SYSTEM, record, set, new WriteOptions(null, statusAlias(record.getObjectType(), set),
@@ -153,7 +171,7 @@ public class WorkflowActionExecutor {
     private Map<String, Object> createLink(Map<String, Object> action, Record record) {
         Object targetId = action.get("_targetId");
         if (record == null || targetId == null) {
-            return Map.of("skipped", true);
+            return skipped("WORKFLOW_SKIP_NO_RECORD", Map.of());
         }
         RecordLink link = new RecordLink();
         link.setSource(record);
@@ -180,7 +198,7 @@ public class WorkflowActionExecutor {
         if (fromField != null) {
             due = conditionEvaluator.parseDate(fromField);
             if (due == null) {
-                return Map.of("skipped", "data non leggibile in " + dueFieldName);
+                return skipped("WORKFLOW_SKIP_BAD_DATE", Map.of("field", dueFieldName));
             }
             sourceDue = conditionEvaluator.dayOf(due).toString();
             Object offsetDays = action.get("offsetDays");
@@ -197,12 +215,13 @@ public class WorkflowActionExecutor {
         String workflow = execution.workflowId().toString();
         String sourceObject = record != null ? record.getObjectType().getKey() : null;
         String sourceId = record != null ? record.getId().toString() : null;
+        String position = execution.position(action);
         if (record != null) {
             // due esecuzioni insieme sullo stesso record: la seconda aspetta qui, e poi trova quello che ha creato la prima
             recordRepository.lockAll(List.of(record.getId()));
             Set<UUID> mine = execution.created().isEmpty() ? Set.of(new UUID(0, 0)) : execution.created();
-            if (recordRepository.existsFromWorkflow(obj.getId(), workflow, sourceObject, sourceId, sourceDue, mine)) {
-                return Map.of("skipped", "già creato per la scadenza del " + sourceDue);
+            if (recordRepository.existsFromWorkflow(obj.getId(), workflow, sourceObject, sourceId, sourceDue, position, mine)) {
+                return skipped("WORKFLOW_SKIP_ALREADY_CREATED", Map.of("day", sourceDue));
             }
         }
 
@@ -212,6 +231,7 @@ public class WorkflowActionExecutor {
         data.put("sourceObject", sourceObject);
         data.put("sourceId", sourceId);
         data.put("sourceDue", sourceDue);
+        data.put("sourceAction", position);
         if ("reminder".equals(key)) {
             data.put("dueAt", dueAt);
             data.put("done", false);
@@ -235,7 +255,7 @@ public class WorkflowActionExecutor {
                 ? record.getData().get(String.valueOf(startFieldName)) : null;
         Instant start = fromField != null ? conditionEvaluator.parseDate(fromField) : Instant.now().plus(1, ChronoUnit.DAYS);
         if (start == null) {
-            return Map.of("skipped", "data non leggibile in " + startFieldName);
+            return skipped("WORKFLOW_SKIP_BAD_DATE", Map.of("field", startFieldName));
         }
         Instant end = start.plus(1, ChronoUnit.HOURS);
 
@@ -248,7 +268,7 @@ public class WorkflowActionExecutor {
                 ? (record != null ? record.getOwnerId() : null)
                 : (action.get("userId") != null ? UUID.fromString(String.valueOf(action.get("userId"))) : null);
         if (userId == null) {
-            return Map.of("skipped", true);
+            return skipped("WORKFLOW_SKIP_NO_USER", Map.of());
         }
         notificationService.create(
                 userId, conditionEvaluator.interpolate(String.valueOf(action.getOrDefault("title", "Notifica")), record),
@@ -261,7 +281,7 @@ public class WorkflowActionExecutor {
     private Map<String, Object> sendEmail(Map<String, Object> action, Record record) {
         String to = action.get("to") != null ? conditionEvaluator.interpolate(String.valueOf(action.get("to")), record) : "";
         if (to.isBlank() || !emailService.isConfigured()) {
-            return Map.of("skipped", "no key/to");
+            return skipped(to.isBlank() ? "WORKFLOW_SKIP_NO_RECIPIENT" : "WORKFLOW_SKIP_NO_MAIL", Map.of());
         }
         String subject = conditionEvaluator.interpolate(String.valueOf(action.getOrDefault("subject", appName)), record)
                 .replaceAll("[\\r\\n]+", " ");
@@ -278,11 +298,11 @@ public class WorkflowActionExecutor {
     // Il contatto è il record stesso o la sua relation "contact"
     private Map<String, Object> createNpsResponse(Map<String, Object> action, Record record) {
         Object survey = action.get("surveyId");
-        if (survey == null) return Map.of("skipped", "no surveyId");
+        if (survey == null) return skipped("WORKFLOW_SKIP_NO_SURVEY", Map.of());
         UUID contactId = "contact".equals(record.getObjectType().getKey()) ? record.getId() : relationId(record, "contact");
-        if (contactId == null) return Map.of("skipped", "no contact");
+        if (contactId == null) return skipped("WORKFLOW_SKIP_NO_CONTACT", Map.of());
         boolean sent = npsService.invite(UUID.fromString(survey.toString()), contactId).isPresent();
-        return Map.of("nps", sent ? "sent" : "skipped (cooldown, opt-out o email mancante)");
+        return sent ? Map.of("nps", "sent") : skipped("WORKFLOW_SKIP_NPS", Map.of());
     }
 
     private UUID relationId(Record record, String key) {
@@ -294,10 +314,10 @@ public class WorkflowActionExecutor {
     private Map<String, Object> sendWebhook(Map<String, Object> action, Record record) {
         Object url = action.get("url");
         if (url == null) {
-            return Map.of("skipped", true);
+            return skipped("WORKFLOW_SKIP_NO_URL", Map.of());
         }
         if (!outboundGate.open()) {
-            return Map.of("skipped", "invii verso l'esterno sospesi");
+            return skipped("OUTBOUND_CLOSED", Map.of());
         }
         // non Map.of: con un trigger schedulato senza tipo il record è null
         Map<String, Object> payload = new LinkedHashMap<>();
@@ -311,7 +331,7 @@ public class WorkflowActionExecutor {
         try {
             return Map.of("status", safeHttpClient.send(method, String.valueOf(url), bodyJson, headers));
         } catch (SafeUrlValidator.BlockedUrlException e) {
-            return Map.of("skipped", "url non consentito (SSRF)");
+            return skipped("WORKFLOW_SKIP_URL", Map.of());
         } catch (IOException e) {
             // non si rilancia: un destinatario spento non deve fermare i passi dopo
             log.warn("Webhook di un workflow non consegnato: {}", e.toString());

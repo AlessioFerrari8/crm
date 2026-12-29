@@ -23,7 +23,7 @@ import static org.mockito.Mockito.when;
 class GraphWorkflowRunnerTest {
 
     private static final WorkflowExecution EXECUTION =
-            WorkflowExecution.of(java.util.UUID.randomUUID(), null, WorkflowChain.from(WriteOrigin.USER));
+            WorkflowExecution.of(workflow(), null, WorkflowChain.from(WriteOrigin.USER));
 
     @Mock
     private WorkflowActionExecutor workflowActionExecutor;
@@ -188,5 +188,11 @@ class GraphWorkflowRunnerTest {
         assertEquals("boom", ex.getMessage());
         assertEquals(1, steps.size());
         assertEquals("boom", steps.get(0).get("error"));
+    }
+
+    private static app.crm.entities.Workflow workflow() {
+        app.crm.entities.Workflow wf = new app.crm.entities.Workflow();
+        wf.setId(java.util.UUID.randomUUID());
+        return wf;
     }
 }

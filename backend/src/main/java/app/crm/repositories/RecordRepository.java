@@ -28,15 +28,17 @@ public interface RecordRepository extends JpaRepository<Record, UUID> {
     List<Record> findPageAfter(@Param("type") UUID type, @Param("after") UUID after, Limit limit);
 
     // quello che un'automazione ha già creato per la stessa scadenza dello stesso record, anche se è fatto o nel cestino.
+    // action: quale delle azioni che creano promemoria o attività. Chi è nato prima di saperlo vale per tutte
     // except: gli id da non contare
     @Query(value = """
             select exists (select 1 from record r
                 where r.object_type_id = :type and r.id not in (:except)
                 and r.data->>'sourceWorkflow' = :workflow and r.data->>'sourceObject' = :object
-                and r.data->>'sourceId' = :source and r.data->>'sourceDue' = :due)
+                and r.data->>'sourceId' = :source and r.data->>'sourceDue' = :due
+                and coalesce(r.data->>'sourceAction', :action) = :action)
             """, nativeQuery = true)
     boolean existsFromWorkflow(@Param("type") UUID type, @Param("workflow") String workflow, @Param("object") String object,
-                               @Param("source") String source, @Param("due") String due, @Param("except") Collection<UUID> except);
+                               @Param("source") String source, @Param("due") String due, @Param("action") String action, @Param("except") Collection<UUID> except);
 
     // SELECT ... FOR UPDATE in ordine di id, così due richieste sulle stesse righe si aspettano invece di incrociarsi
     @Lock(LockModeType.PESSIMISTIC_WRITE)
