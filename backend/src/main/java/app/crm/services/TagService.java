@@ -1,13 +1,12 @@
 package app.crm.services;
 
 
+import org.springframework.http.HttpStatus;
+import app.crm.exceptions.ApiException;
 import app.crm.dtos.CreateTagDto;
 import app.crm.entities.Tag;
 import app.crm.entities.Record;
 import app.crm.entities.RecordTag;
-import app.crm.exceptions.BadRequestException;
-import app.crm.exceptions.NotFoundException;
-import app.crm.exceptions.RbacDeniedException;
 import app.crm.repositories.ObjectTypeRepository;
 import app.crm.repositories.RecordTagRepository;
 import app.crm.repositories.TagRepository;
@@ -52,7 +51,7 @@ public class TagService {
             : tagRepository.existsByNameAndOwnerId(name, ownerId);
 
         if (exists) {
-            throw new BadRequestException("Tag already exists");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TAG_EXISTS");
         }
 
         Tag tag = new Tag();
@@ -65,13 +64,13 @@ public class TagService {
     @Transactional
     public void remove(Actor actor, UUID tagId) {
         Tag tag = tagRepository.findById(tagId)
-                .orElseThrow(() -> new NotFoundException("Tag not found"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "TAG_NOT_FOUND"));
 
         // un tag privato lo cancella solo il proprietario; per i pubblici serve
         // il permesso di scrivere sui tipi -> lo tratto come impostazione di workspace
         // e chiedo WRITE su "page", la risorsa di tutta la configurazione
         if (tag.getOwnerId() != null && !tag.getOwnerId().equals(actor.id())) {
-            throw new RbacDeniedException("Cannot delete a private tag or another user");
+            throw new ApiException(HttpStatus.FORBIDDEN, "TAG_DELETE_PRIVATE");
         }
 
         if (tag.getOwnerId() == null) {
@@ -98,10 +97,10 @@ public class TagService {
     public void attach(Actor actor, UUID recordId, UUID tagId) {
         Record record = recordAccess.assertWritable(actor, recordId);
         Tag tag = tagRepository.findById(tagId)
-                .orElseThrow(() -> new NotFoundException("Tag not found"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "TAG_NOT_FOUND"));
 
         if (tag.getOwnerId() != null && !tag.getOwnerId().equals(actor.id())) {
-            throw new RbacDeniedException("Cannot use a private tag of another user");
+            throw new ApiException(HttpStatus.FORBIDDEN, "TAG_USE_PRIVATE");
         }
 
         // idempotente: riattaccare lo stesso tag non deve dare errore, il
@@ -139,14 +138,14 @@ public class TagService {
         boolean canWrite = objectTypeRepository.findAll().stream()
                 .anyMatch(t -> rbacService.resolve(actor.roleIds(), t.getKey(), PermAction.WRITE).allowed());
         if (!canWrite) {
-            throw new RbacDeniedException("Not allowed to create tags");
+            throw new ApiException(HttpStatus.FORBIDDEN, "TAG_CREATE_DENIED");
         }
     }
 
     // era "objecttype", che nessuno ha mai seminato: un tag condiviso non lo poteva cancellare nemmeno l'owner
     private void assertWorkspaceAdmin(Actor actor) {
         if (!rbacService.resolve(actor.roleIds(), "page", PermAction.WRITE).allowed()) {
-            throw new RbacDeniedException("Not allowed to manage shared tags");
+            throw new ApiException(HttpStatus.FORBIDDEN, "TAG_SHARED_DENIED");
         }
     }
 

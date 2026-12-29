@@ -4,6 +4,8 @@ package app.crm.services;
 // Aggregazione in SQL, non in memoria. La differenza con ChartService (che carica i record e fa
 // i bucket con una HashMap) è tutta qui: un pivot su 200k record non si può fare lato Java
 
+import app.crm.exceptions.ApiException;
+import org.springframework.http.HttpStatus;
 import app.crm.dtos.ReportQuery;
 import app.crm.dtos.ReportResult;
 import app.crm.entities.ObjectType;
@@ -97,7 +99,7 @@ public class ReportEngine {
         List<ReportQuery.Metric> metrics = query.metrics() != null ? query.metrics() : List.of();
 
         if (metrics.isEmpty()) {
-            throw new BadRequestException("A report needs at least one metric");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "REPORT_NEEDS_METRIC");
         }
 
         for (int i = 0; i < metrics.size(); i++) {

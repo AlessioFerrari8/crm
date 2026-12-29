@@ -2,7 +2,7 @@ package app.crm.services;
 
 import app.crm.config.PdfTemplateConfig;
 import app.crm.entities.PdfTemplate;
-import app.crm.exceptions.BadRequestException;
+import app.crm.exceptions.ApiException;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -68,7 +68,7 @@ class PdfRenderServiceTest {
         assertThatThrownBy(() -> service.render(
                 template("<html><body><img src=\"http://169.254.169.254/latest/meta-data/\"/></body></html>"),
                 Map.of()))
-                .isInstanceOf(BadRequestException.class);
+                .isInstanceOf(ApiException.class);
     }
 
     @Test
@@ -76,7 +76,7 @@ class PdfRenderServiceTest {
         assertThatThrownBy(() -> service.render(
                 template("<html><body><img src=\"file:///etc/passwd\"/></body></html>"),
                 Map.of()))
-                .isInstanceOf(BadRequestException.class);
+                .isInstanceOf(ApiException.class);
     }
 
     @Test
@@ -84,7 +84,7 @@ class PdfRenderServiceTest {
         assertThatThrownBy(() -> service.render(
                 template("<html><body><p th:text=\"${doc.nonEsiste()}\">x</p></body></html>"),
                 Map.of()))
-                .isInstanceOf(BadRequestException.class);
+                .isInstanceOf(ApiException.class);
     }
 
     @Test
@@ -92,6 +92,6 @@ class PdfRenderServiceTest {
         assertThatThrownBy(() -> service.render(
                 template("<html><body><p th:text=\"${@java.lang.System@getenv()}\">x</p></body></html>"),
                 Map.of()))
-                .isInstanceOf(BadRequestException.class).hasMessageContaining("Espressione non consentita");
+                .isInstanceOf(ApiException.class).hasMessageContaining("Espressione non consentita");
     }
 }

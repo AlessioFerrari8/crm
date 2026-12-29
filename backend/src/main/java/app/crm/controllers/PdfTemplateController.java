@@ -1,9 +1,11 @@
 package app.crm.controllers;
 
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import app.crm.exceptions.ApiException;
 import app.crm.dtos.PdfTemplateDto;
 import app.crm.entities.PdfTemplate;
 import app.crm.exceptions.BadRequestException;
-import app.crm.exceptions.NotFoundException;
 import app.crm.repositories.PdfTemplateRepository;
 import app.crm.security.PermAction;
 import app.crm.security.RequirePerm;
@@ -37,7 +39,7 @@ public class PdfTemplateController {
     @RequirePerm(resource = "page", action = PermAction.WRITE)
     public ResponseEntity<PdfTemplate> create(@Valid @RequestBody PdfTemplateDto dto) {
         if (pdfTemplateRepository.existsByKey(dto.key())) {
-            throw new BadRequestException("A template with key " + dto.key() + " already exists");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "PDF_TEMPLATE_KEY_TAKEN", Map.of("key", dto.key()));
         }
         PdfTemplate t = new PdfTemplate();
         t.setKey(dto.key());
@@ -86,7 +88,7 @@ public class PdfTemplateController {
 
     private PdfTemplate find(UUID id) {
         return pdfTemplateRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Template not found"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PDF_TEMPLATE_NOT_FOUND"));
     }
 
     private void apply(PdfTemplate t, PdfTemplateDto dto) {

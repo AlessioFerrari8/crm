@@ -1,13 +1,13 @@
 package app.crm.services;
 
+import org.springframework.http.HttpStatus;
+import app.crm.exceptions.ApiException;
 import app.crm.dtos.CreateReportDto;
 import app.crm.dtos.ReportQuery;
 import app.crm.dtos.ReportResult;
 import app.crm.entities.PermScope;
 import app.crm.entities.Report;
 import app.crm.exceptions.BadRequestException;
-import app.crm.exceptions.NotFoundException;
-import app.crm.exceptions.RbacDeniedException;
 import app.crm.repositories.ReportRepository;
 import app.crm.security.Actor;
 import app.crm.security.PermAction;
@@ -135,11 +135,11 @@ public class ReportService {
 
     private Report load(Actor actor, UUID id) {
         Report report = reportRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Report not found"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "REPORT_NOT_FOUND"));
 
         // un report personale di un altro non esiste, per chi lo chiede
         if (report.getOwnerId() != null && !report.getOwnerId().equals(actor.id())) {
-            throw new NotFoundException("Report not found");
+            throw new ApiException(HttpStatus.NOT_FOUND, "REPORT_NOT_FOUND");
         }
         return report;
     }
@@ -149,7 +149,7 @@ public class ReportService {
     // se lo gestisce chiunque
     private void assertOwner(Actor actor, Report report) {
         if (report.getOwnerId() == null && !rbacService.resolve(actor.roleIds(), "chart", PermAction.WRITE).allowed()) {
-            throw new RbacDeniedException("Not allowed to manage shared reports");
+            throw new ApiException(HttpStatus.FORBIDDEN, "REPORT_SHARED_DENIED");
         }
     }
 

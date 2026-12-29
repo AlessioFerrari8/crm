@@ -1,10 +1,11 @@
 package app.crm.services;
 
+import org.springframework.http.HttpStatus;
+import app.crm.exceptions.ApiException;
 import com.openhtmltopdf.extend.FSStreamFactory;
 import com.openhtmltopdf.outputdevice.helper.BaseRendererBuilder;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import app.crm.entities.PdfTemplate;
-import app.crm.exceptions.BadRequestException;
 import app.crm.repositories.DocumentLineRepository;
 import app.crm.repositories.WorkspaceRepository;
 import lombok.RequiredArgsConstructor;
@@ -49,7 +50,7 @@ public class PdfRenderService {
         } catch (RuntimeException e) {
             // un'espressione sbagliata nel template è un errore dell'utente: deve tornare
             // 400 con il messaggio di Thymeleaf, che dice riga e colonna, non un 500 anonimo
-            throw new BadRequestException("Template error: " + rootMessage(e));
+            throw new ApiException(HttpStatus.BAD_REQUEST, "PDF_TEMPLATE_ERROR", Map.of("detail", rootMessage(e)));
         }
 
         // openhtmltopdf accetta solo XML ben formattato. L'html scritto da un utente non lo è
@@ -84,7 +85,7 @@ public class PdfRenderService {
             builder.run();
             return out.toByteArray();
         } catch (Exception e) {
-            throw new BadRequestException("Cannot render the PDF: " + rootMessage(e));
+            throw new ApiException(HttpStatus.BAD_REQUEST, "PDF_RENDER_FAILED", Map.of("detail", rootMessage(e)));
         }
 
     }
