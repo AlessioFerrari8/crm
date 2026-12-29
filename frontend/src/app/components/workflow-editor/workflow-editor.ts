@@ -1,8 +1,13 @@
 import { Component, computed, ElementRef, inject, model, signal, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Clock, Filter, LucideAngularModule, Play, Repeat, Trash2, Zap } from 'lucide-angular';
+import { catchError, of } from 'rxjs';
 
+import { labelOf } from '../../core/label';
+import { ObjectType } from '../../models/object-type';
 import { WfGraph, WfNode, WfNodeType } from '../../models/workflow-graph';
 import { I18nService, TranslationKey } from '../../services/i18n';
+import { ObjectTypeService } from '../../services/object-type.service';
 
 const NODE_W = 200;
 const NODE_H = 64;
@@ -58,6 +63,14 @@ function integerIn(text: string, min: number, max: number): number | null {
   return value >= min && value <= max ? value : null;
 }
 
+export const TRIGGER_LABEL_KEYS: Record<string, TranslationKey> = {
+  'record.created': 'wf.trigger.recordCreated',
+  'record.updated': 'wf.trigger.recordUpdated',
+  'record.deleted': 'wf.trigger.recordDeleted',
+  'field.changed': 'wf.trigger.fieldChanged',
+  'schedule': 'wf.trigger.schedule'
+};
+
 interface PaletteItem {
   type: WfNodeType;
   labelKey: TranslationKey;
@@ -77,7 +90,14 @@ interface PaletteItem {
 })
 export class WorkflowEditor {
   protected readonly i18n = inject(I18nService);
+  protected readonly labelOf = labelOf;
+  private readonly objectTypeService = inject(ObjectTypeService);
   readonly value = model.required<WfGraph>();
+
+  protected readonly objectTypes = toSignal(
+    this.objectTypeService.loadAll().pipe(catchError(() => of<ObjectType[]>([]))),
+    { initialValue: [] as ObjectType[] }
+  );
 
   private readonly canvas = viewChild.required<ElementRef<HTMLDivElement>>('canvas');
 
@@ -108,13 +128,8 @@ export class WorkflowEditor {
     'create_calendar_event', 'notify_user', 'send_email', 'send_webhook', 'call_api', 'delay'
   ];
 
-  protected readonly triggerEvents: { value: string; labelKey: TranslationKey }[] = [
-    { value: 'record.created', labelKey: 'wf.trigger.recordCreated' },
-    { value: 'record.updated', labelKey: 'wf.trigger.recordUpdated' },
-    { value: 'record.deleted', labelKey: 'wf.trigger.recordDeleted' },
-    { value: 'field.changed', labelKey: 'wf.trigger.fieldChanged' },
-    { value: 'schedule', labelKey: 'wf.trigger.schedule' }
-  ];
+  protected readonly triggerEvents: { value: string; labelKey: TranslationKey }[] =
+    Object.entries(TRIGGER_LABEL_KEYS).map(([value, labelKey]) => ({ value, labelKey }));
 
   protected readonly conditionOps = ['eq', 'neq', 'gt', 'lt', 'contains', 'is_set', 'in_days'];
 
@@ -158,6 +173,11 @@ export class WorkflowEditor {
   protected readonly selectedData = computed<Record<string, any>>(
     () => (this.selectedNode()?.data ?? {}) as Record<string, any>
   );
+
+  protected readonly unknownObjectKey = computed(() => {
+    const key = this.selectedData()['objectKey'] as string | undefined;
+    return key && !this.objectTypes().some((t) => t.key === key) ? key : null;
+  });
 
   protected readonly schedule = computed<ScheduleValues & { raw: string }>(() => {
     const raw = String(this.selectedData()['cron'] ?? '');
@@ -205,13 +225,29 @@ export class WorkflowEditor {
   protected nodeTitle(n: WfNode): string {
     const d = n.data as Record<string, any>;
     switch (n.type) {
-      case 'trigger': return d['objectKey'] ? this.i18n.t('wf.node.triggerOn', { objectKey: d['objectKey'] }) : this.i18n.t('wf.node.trigger');
-      case 'action': return (d['type'] as string) ?? this.i18n.t('wf.node.action');
+      case 'trigger': return this.triggerTitle(d);
+      case 'action': return this.actionTitle(d['type'] as string | undefined);
       case 'delay': return this.i18n.t('wf.node.delayTitle', { ms: d['ms'] ?? 0 });
       case 'loop': return this.i18n.t('wf.node.loopTitle', { field: d['field'] ?? '…' });
       case 'condition': return this.i18n.t('wf.node.condition');
       default: return n.type;
     }
+  }
+
+  private triggerTitle(d: Record<string, any>): string {
+    const type = d['type'] as string | undefined;
+    const key = type ? TRIGGER_LABEL_KEYS[type] : undefined;
+    const event = key ? this.i18n.t(key) : this.i18n.t('wf.node.trigger');
+    const objectKey = d['objectKey'] as string | undefined;
+    if (!objectKey) return event;
+    const typeDef = this.objectTypes().find((t) => t.key === objectKey);
+    return typeDef ? `${event} · ${labelOf(typeDef)}` : event;
+  }
+
+  private actionTitle(type: string | undefined): string {
+    return type && this.actionTypes.includes(type)
+      ? this.i18n.enumLabel('wfAction', type)
+      : this.i18n.t('wf.node.action');
   }
 
   protected addNode(type: WfNodeType): void {
@@ -244,6 +280,22 @@ export class WorkflowEditor {
     this.value.set({
       ...g,
       nodes: g.nodes.map((n) => (n.id === id ? { ...n, data: { ...n.data, ...data } } : n))
+    });
+  }
+
+  protected setObjectKey(value: string): void {
+    const id = this.selected();
+    if (!id) return;
+    const g = this.value();
+    this.value.set({
+      ...g,
+      nodes: g.nodes.map((n) => {
+        if (n.id !== id) return n;
+        const data = { ...n.data };
+        if (value) data['objectKey'] = value;
+        else delete data['objectKey'];
+        return { ...n, data };
+      })
     });
   }
 

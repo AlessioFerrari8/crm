@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 
@@ -8,8 +10,8 @@ import { WorkflowEditor } from './workflow-editor';
 describe('workflow editor schedule', () => {
   let fixture: ComponentFixture<WorkflowEditor>;
 
-  const setup = (data: Record<string, unknown>) => {
-    TestBed.configureTestingModule({});
+  const setup = (data: Record<string, unknown>, types: unknown[] = []) => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     TestBed.inject(I18nService).use('it');
     fixture = TestBed.createComponent(WorkflowEditor);
     const graph: WfGraph = {
@@ -17,6 +19,8 @@ describe('workflow editor schedule', () => {
       edges: []
     };
     fixture.componentRef.setInput('value', graph);
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne((r) => r.url.endsWith('/api/objects')).flush(types);
     fixture.detectChanges();
     (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.cursor-move')!.click();
     fixture.detectChanges();
@@ -79,5 +83,49 @@ describe('workflow editor schedule', () => {
     expect(control<HTMLSelectElement>('Ripetizione').value).toBe('custom');
     expect(control<HTMLInputElement>('Orario (cron)').value).toBe('0 5 * * 1,3,5');
     expect(data()['cron']).toBe('0 5 * * 1,3,5');
+  });
+
+  it('shows readable names for the event, the action and the record type', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.inject(I18nService).use('it');
+    fixture = TestBed.createComponent(WorkflowEditor);
+    const graph: WfGraph = {
+      nodes: [
+        { id: 'trigger', type: 'trigger', x: 0, y: 0, data: { type: 'record.created', objectKey: 'client' } },
+        { id: 'a1', type: 'action', x: 0, y: 140, data: { type: 'notify_user', title: 'Ciao' } }
+      ],
+      edges: []
+    };
+    fixture.componentRef.setInput('value', graph);
+    TestBed.inject(HttpTestingController).expectOne((r) => r.url.endsWith('/api/objects')).flush([
+      {
+        key: 'client',
+        label: 'Cliente',
+        pluralLabel: 'Clienti',
+        labels: { it: { one: 'Cliente', many: 'Clienti' }, en: { one: 'Customer', many: 'Customers' } }
+      }
+    ]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('Record creato · Cliente');
+    expect(root.textContent).toContain('Notifica utente');
+    expect(root.textContent).not.toContain('record.created');
+    expect(root.textContent).not.toContain('notify_user');
+
+    root.querySelector<HTMLElement>('.cursor-move')!.click();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Tipo di scheda');
+    expect(root.textContent).not.toContain('Object key');
+    const typeSelect = [...root.querySelectorAll('label')]
+      .find((l) => l.textContent?.trim() === 'Tipo di scheda')!.parentElement!.querySelector('select')!;
+    expect(typeSelect.value).toBe('client');
+    expect(typeSelect.textContent).toContain('Cliente');
+
+    root.querySelectorAll<HTMLElement>('.cursor-move')[1].click();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Impostazioni azione');
+    expect(root.textContent).not.toContain('Config (JSON)');
+    expect(root.querySelector('textarea')!.value).toContain('"title": "Ciao"');
+    expect(root.textContent).not.toContain('notify_user');
   });
 });

@@ -7,7 +7,11 @@
       <div class="ml-auto flex items-center gap-2">
         <span class="text-xs text-base-content/60">{{ i18n.t('workflows.activeToggle') }}</span>
         <input type="checkbox" class="toggle toggle-primary toggle-sm" [checked]="wf.active" (change)="toggleOpen()" />
-        <button class="btn btn-ghost btn-sm rounded-sm" (click)="runOpen()">{{ i18n.t('common.run') }}</button>
+        @if (!wf.active) {
+          <span class="text-xs text-base-content/50">{{ i18n.t('workflows.runInactive') }}</span>
+        }
+        <button class="btn btn-ghost btn-sm rounded-sm" [disabled]="!wf.active"
+                [title]="wf.active ? '' : i18n.t('workflows.runInactive')" (click)="runOpen()">{{ i18n.t('common.run') }}</button>
         <button class="btn btn-primary btn-sm rounded-sm" (click)="save()">{{ i18n.t('common.save') }}</button>
         @if (saved()) { <span class="text-success text-xs">{{ i18n.t('workflows.savedMark') }}</span> }
       </div>
@@ -90,7 +94,7 @@
                 @if (w.description) { <div class="text-xs text-base-content/50">{{ w.description }}</div> }
                 @if (w.cronError) { <div class="text-xs text-error">{{ cronErrorText(w) }}</div> }
               </td>
-              <td><code class="text-xs">{{ triggerType(w) }}</code></td>
+              <td><span class="text-xs">{{ triggerType(w) }}</span></td>
               <td class="text-xs text-base-content/60">{{ blockCount(w) }}</td>
               <td>
                 <input type="checkbox" class="toggle toggle-primary toggle-sm" [checked]="w.active" (change)="toggle(w)" />
@@ -100,7 +104,8 @@
                   <span class="text-success text-xs mr-2">{{ i18n.t('workflows.queued') }}</span>
                 }
                 <button class="btn btn-ghost btn-xs rounded-sm" (click)="openEditor(w)">{{ i18n.t('workflows.openEditor') }}</button>
-                <button class="btn btn-ghost btn-xs rounded-sm" (click)="run(w)">{{ i18n.t('common.run') }}</button>
+                <button class="btn btn-ghost btn-xs rounded-sm" [disabled]="!w.active"
+                        [title]="w.active ? '' : i18n.t('workflows.runInactive')" (click)="run(w)">{{ i18n.t('common.run') }}</button>
                 <button class="btn btn-ghost btn-xs text-error rounded-sm" (click)="remove(w)">{{ i18n.t('common.delete') }}</button>
               </td>
             </tr>

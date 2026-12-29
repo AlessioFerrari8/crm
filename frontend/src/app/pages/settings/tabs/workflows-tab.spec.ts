@@ -52,8 +52,48 @@ describe('workflows tab', () => {
       ]
     });
     fixture.detectChanges();
+    http.expectOne((r) => r.url.endsWith('/api/objects')).flush([]);
     expect(root.textContent).toContain('12 controllati · 3 trovati · 1 falliti');
     expect(root.textContent?.match(/controllati/g)).toHaveLength(1);
     expect(root.textContent).toContain("L'orario di questa automazione non è valido: non partirà.");
+  });
+
+  it('shows the trigger in words and disables run on an inactive automation with the reason', () => {
+    const inactive: Workflow = {
+      ...broken,
+      id: 'w2',
+      name: 'Benvenuto',
+      trigger: { type: 'record.created' },
+      active: false,
+      cronError: null
+    };
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.inject(I18nService).use('it');
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(WorkflowsTab);
+    fixture.detectChanges();
+    http.expectOne(`${API_BASE_URL}/api/workflows`).flush([inactive]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('Record creato');
+    expect(root.textContent).not.toContain('record.created');
+    const run = [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Esegui')!;
+    expect(run.disabled).toBe(true);
+    expect(run.getAttribute('title')).toBe('Spenta: attivala per eseguirla');
+
+    run.click();
+    fixture.detectChanges();
+    http.expectNone((r) => r.url.endsWith('/run'));
+    expect(root.textContent).not.toContain('in coda');
+
+    const open = [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('Apri editor'))!;
+    open.click();
+    http.expectOne(`${API_BASE_URL}/api/workflows/w2`).flush({ workflow: inactive, runs: [] });
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.endsWith('/api/objects')).flush([]);
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Spenta: attivala per eseguirla');
+    const editorRun = [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Esegui')!;
+    expect(editorRun.disabled).toBe(true);
   });
 });

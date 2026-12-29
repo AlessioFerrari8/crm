@@ -68,10 +68,9 @@
             <div>
               <label class="label py-1 text-xs">{{ i18n.t('wf.insp.event') }}</label>
               <select class="select select-bordered select-sm w-full"
-                      [value]="selectedData()['type'] ?? 'record.created'"
                       (change)="setTriggerType(val($event))">
                 @for (ev of triggerEvents; track ev.value) {
-                  <option [value]="ev.value">{{ i18n.t(ev.labelKey) }}</option>
+                  <option [value]="ev.value" [selected]="ev.value === (selectedData()['type'] ?? 'record.created')">{{ i18n.t(ev.labelKey) }}</option>
                 }
               </select>
             </div>
@@ -139,9 +138,15 @@
             }
             <div>
               <label class="label py-1 text-xs">{{ i18n.t('wf.insp.objectKey') }}</label>
-              <input class="input input-bordered input-sm w-full" [placeholder]="i18n.t('wfEditor.idPlaceholder')"
-                     [value]="selectedData()['objectKey'] ?? ''"
-                     (input)="patchSelected({ objectKey: val($event) })" />
+              <select class="select select-bordered select-sm w-full" (change)="setObjectKey(val($event))">
+                <option value="" [selected]="!selectedData()['objectKey']">{{ i18n.t('wf.insp.anyType') }}</option>
+                @if (unknownObjectKey(); as key) {
+                  <option [value]="key" selected>{{ i18n.t('wf.insp.unknownType') }}</option>
+                }
+                @for (t of objectTypes(); track t.key) {
+                  <option [value]="t.key" [selected]="t.key === selectedData()['objectKey']">{{ labelOf(t) }}</option>
+                }
+              </select>
             </div>
             @if (selectedData()['type'] === 'field.changed') {
               <div>
