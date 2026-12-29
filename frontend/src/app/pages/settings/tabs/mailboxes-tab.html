@@ -57,7 +57,7 @@
         <select formControlName="defaultOwnerId" class="select rounded-sm w-full">
           <!-- senza, il browser mostra il primo utente ma il valore resta "" e Salva non parte -->
           <option value="" disabled>—</option>
-          @for(u of users(); track u.id) { <option [value]="u.id">{{ u.name }} ({{ u.email }})</option> }
+          @for(u of users(); track u.id) { <option [value]="u.id">{{ u.name }}</option> }
         </select>
       </label>
 

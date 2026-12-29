@@ -1,14 +1,13 @@
-import { Component, DestroyRef, inject, signal, WritableSignal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, WritableSignal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { UiButton } from '../../../components/ui/button';
 import { DatePipe } from '@angular/common';
 import { MailboxService } from '../../../services/mailbox.service';
-import { AdminService } from '../../../services/admin.service';
 import { ToastService } from '../../../services/toast.service';
 import { Mailbox } from '../../../models/models';
-import { UserSummary } from '../../../models/admin';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { I18nService } from '../../../services/i18n';
+import { UserDirectory } from '../../../services/user-directory.service';
 
 
 // caselle IMAP da cui nascono i ticket. Le due cose che contano: "prova connessione" in vista, e lastError mostrato in chiaro
@@ -22,13 +21,13 @@ export class MailboxesTab {
   // services
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(MailboxService);
-  private readonly admin = inject(AdminService);
+  private readonly directory = inject(UserDirectory);
   private readonly toasts = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly i18n = inject(I18nService);
 
   protected readonly rows: WritableSignal<Mailbox[]> = signal([]);
-  protected readonly users: WritableSignal<UserSummary[]> = signal([]);
+  protected readonly users = computed(() => this.directory.users() ?? []);
   protected readonly editing: WritableSignal<string | null | undefined> = signal(undefined); // undefined = form chiuso, null = nuova
   protected readonly busy: WritableSignal<string | null> = signal(null);
 
@@ -47,7 +46,7 @@ export class MailboxesTab {
 
   constructor() {
     this.load();
-    this.admin.listUsers().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((u) => this.users.set(u));
+    this.directory.load();
   }
 
   protected edit(m: Mailbox | null): void {
