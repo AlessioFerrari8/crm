@@ -106,6 +106,26 @@ class ModulesTest extends AbstractAuthzTest {
         mvc.perform(get("/api/public/forms/lead").with(anonymous())).andExpect(status().isOk());
     }
 
+    // il cliente ha già il link nella posta: spegnere il modulo riguarda chi lavora qui
+    @Test
+    void aQuoteLinkAlreadySentKeepsWorkingWithQuotesOff() throws Exception {
+        Record quote = record("quote", admin, "number", "P-1", "status", "draft");
+        String link = json.readTree(send(post("/api/quotes/" + quote.getId() + "/accept-link"), admin, Map.of())
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("url").asString();
+        String signature = link.substring(link.indexOf('?'));
+        String url = "/api/public/quote/" + quote.getId();
+
+        turn("quotes", false).andExpect(status().isOk());
+
+        read("/api/records/quote/" + quote.getId()).andExpect(status().isNotFound());
+        mvc.perform(get(url + signature).with(anonymous())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.number").value("P-1")).andExpect(jsonPath("$.accepted").value(false));
+        mvc.perform(get(url + "/pdf" + signature).with(anonymous())).andExpect(status().isOk());
+        mvc.perform(post(url + "/accept" + signature).with(anonymous())).andExpect(status().isNoContent());
+        assertEquals("accepted", reload(quote).getStatus());
+        mvc.perform(get(url + signature).with(anonymous())).andExpect(jsonPath("$.accepted").value(true));
+    }
+
     @Test
     void theAssistantIsToldWhatIsOff() throws Exception {
         Record lead = record("lead", admin, "name", "Rossi");
