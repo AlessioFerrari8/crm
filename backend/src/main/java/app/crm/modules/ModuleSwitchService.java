@@ -7,6 +7,7 @@ import app.crm.security.Actor;
 import app.crm.services.AuditService;
 import app.crm.services.PermissionDefaultsService;
 import app.crm.services.PermissionDefaultsService.Profile;
+import app.crm.services.RoleGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -54,12 +56,13 @@ public class ModuleSwitchService {
     private final PermissionDefaultsService permissionDefaults;
     private final AuditService auditService;
     private final ObjectProvider<ModuleReady> ready;
+    private final RoleGuard roleGuard;
     private final JdbcTemplate jdbc;
 
     // com'erano i moduli toccati dall'ultima modifica. Solo l'ultima: annullarne una più vecchia rovinerebbe le seguenti
     private volatile Undo undo;
 
-    private record Undo(String token, Instant expiresAt, Map<String, Boolean> before) {
+    private record Undo(String token, Instant expiresAt, Map<String, Boolean> before, UUID by) {
     }
 
     public List<ModuleView> list() {
@@ -128,6 +131,9 @@ public class ModuleSwitchService {
         if (last == null || !last.token().equals(token) || Instant.now().isAfter(last.expiresAt())) {
             throw new ApiException(HttpStatus.GONE, "MODULE_UNDO_EXPIRED");
         }
+        if (!Objects.equals(last.by(), actor.id()) && !roleGuard.isOwner(actor)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "MODULE_UNDO_NOT_YOURS");
+        }
         return write(actor, last.before(), ip, false);
     }
 
@@ -182,7 +188,7 @@ public class ModuleSwitchService {
                 .forEach(type -> permissionDefaults.ensure(type, Profile.RECORDS));
         moduleService.refresh();
 
-        Undo next = undoable ? new Undo(UUID.randomUUID().toString(), Instant.now().plus(UNDO_TIME), before) : null;
+        Undo next = undoable ? new Undo(UUID.randomUUID().toString(), Instant.now().plus(UNDO_TIME), before, actor.id()) : null;
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
