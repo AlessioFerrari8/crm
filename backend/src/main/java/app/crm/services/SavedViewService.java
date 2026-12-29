@@ -37,25 +37,25 @@ public class SavedViewService {
                 .map(view -> response(view, type)).toList();
     }
 
-    // un filtro su un campo eliminato è un errore: una vista salvata prima che il campo sparisse deve però continuare ad
-    // aprirsi, senza quella condizione e dicendo quale manca
+    // un filtro su un campo eliminato, o con un valore che non va bene, è un errore: una vista già salvata deve però
+    // continuare ad aprirsi, senza quella condizione e dicendo di quale campo era
     private SavedViewResponse response(SavedView view, ObjectType type) {
         Set<String> removed = new LinkedHashSet<>();
         Map<String, Object> config = new LinkedHashMap<>(view.getConfig());
         if (type != null && config.get("filter") instanceof Map<?, ?> filter) {
-            config.put("filter", withKnownFields(filter, type, removed));
+            config.put("filter", withValidConditions(filter, type, removed));
         }
         return SavedViewResponse.of(view, config, List.copyOf(removed));
     }
 
-    private Map<?, ?> withKnownFields(Map<?, ?> group, ObjectType type, Set<String> removed) {
+    private Map<?, ?> withValidConditions(Map<?, ?> group, ObjectType type, Set<String> removed) {
         if (!(group.get("conditions") instanceof List<?> conditions)) return group;
         List<Object> known = new ArrayList<>();
         for (Object condition : conditions) {
             if (!(condition instanceof Map<?, ?> map)) continue;
             String field = String.valueOf(map.get("field"));
-            if (RecordFilterCompiler.isGroup(map)) known.add(withKnownFields(map, type, removed));
-            else if (filterCompiler.knows(type, field)) known.add(map);
+            if (RecordFilterCompiler.isGroup(map)) known.add(withValidConditions(map, type, removed));
+            else if (filterCompiler.accepts(type, map)) known.add(map);
             else removed.add(field);
         }
         Map<Object, Object> kept = new LinkedHashMap<>(group);
