@@ -15,7 +15,7 @@ describe('record page', () => {
   let http: HttpTestingController;
 
   const answer = (title: string, data: Record<string, unknown> = {}, ownerId: string | null = 'u1') => ({ record: { id: 'r1', title, data, ownerId }, outgoing: [], incoming: [], relationTitles: {} });
-  const recordCall = () => http.expectOne((r) => r.method === 'GET' && r.url.includes('/api/records/'));
+  const recordCall = () => http.expectOne((r) => r.method === 'GET' && r.url.includes('/api/records/') && r.url.endsWith('/r1'));
   const open = (key: string, data?: Record<string, unknown>, ownerId?: string | null) => {
     ctx.open(key, 'r1');
     http.expectOne((r) => r.url.endsWith(`/api/objects/${key}`)).flush({ key, fields: [] });
@@ -122,6 +122,19 @@ describe('record page', () => {
       open('quote');
       expect(blocks()).toEqual(['fields', 'links', 'lines', 'notes', 'history', 'time', 'files']);
       expect(actions()).toEqual(['duplicate', 'edit', 'delete', 'print', 'accept-link', 'revise', 'to-order']);
+    });
+
+    it('lead from a converted quote to its order, only to who can read it', () => {
+      const order = () => http.expectOne((r) => r.url.endsWith('/quote/r1/order'));
+      open('quote');
+      order().flush({ converted: true, id: 'o1' });
+      expect(actions()).not.toContain('to-order');
+      expect(actions()).toContain('open-order');
+      ctx.reload();
+      recordCall().flush(answer('Uno'));
+      order().flush({ converted: true, id: null });
+      expect(actions()).not.toContain('to-order');
+      expect(actions()).not.toContain('open-order');
     });
 
     it('do not offer the acceptance link of an accepted quote', () => {

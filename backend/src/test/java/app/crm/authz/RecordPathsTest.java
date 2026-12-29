@@ -28,6 +28,7 @@ import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -302,6 +303,18 @@ class RecordPathsTest extends AbstractAuthzTest {
         assertEquals(mineOnly.getId(), records.findById(convert(quote, mineOnly)).orElseThrow().getOwnerId());
         User everything = user(role(ro("quote", PermScope.ALL), rw("sales_order", PermScope.ALL)));
         assertEquals(colleague.getId(), records.findById(convert(other, everything)).orElseThrow().getOwnerId());
+    }
+
+    @Test
+    void aConvertedQuoteLeadsToItsOrderOnlyWhoCanReadIt() throws Exception {
+        Record quote = record("quote", user(), "number", "2026-8");
+        User sales = user(role(ro("quote", PermScope.ALL), rw("sales_order", PermScope.ALL)));
+        mvc.perform(get("/api/records/quote/{id}/order", quote.getId()).with(as(sales))).andExpect(jsonPath("$.converted").value(false));
+        UUID order = convert(quote, sales);
+
+        mvc.perform(get("/api/records/quote/{id}/order", quote.getId()).with(as(sales))).andExpect(jsonPath("$.id").value(order.toString()));
+        mvc.perform(get("/api/records/quote/{id}/order", quote.getId()).with(as(user(role(ro("quote", PermScope.ALL))))))
+                .andExpect(jsonPath("$.converted").value(true)).andExpect(jsonPath("$.id").value(nullValue()));
     }
 
     private UUID convert(Record quote, User who) throws Exception {

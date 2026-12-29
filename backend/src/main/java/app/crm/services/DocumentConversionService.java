@@ -23,6 +23,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -91,6 +92,18 @@ public class DocumentConversionService {
         documentLineService.copyLines(actor, quote.getId(), order.getId());
 
         return order;
+    }
+
+    // l'ordine nato dal preventivo. converted vale anche quando chi guarda l'ordine non lo può leggere: l'id allora manca
+    public record ConvertedOrder(boolean converted, UUID id) { }
+
+    @Transactional(readOnly = true)
+    public ConvertedOrder orderOf(Actor actor, UUID quoteId) {
+        recordAccess.assertReadable(actor, quoteId);
+        Optional<Record> order = objectTypeRepository.findByKey("sales_order")
+                .flatMap(type -> recordQueryService.findIdByFieldValue(type.getId(), "quote", quoteId.toString()))
+                .flatMap(recordRepository::findById);
+        return new ConvertedOrder(order.isPresent(), order.filter(recordAccess.readable(actor)).map(Record::getId).orElse(null));
     }
 
     private boolean exists(Object id) {

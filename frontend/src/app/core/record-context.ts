@@ -5,6 +5,7 @@ import { catchError, Observable, of, Subject, switchMap, tap } from 'rxjs';
 
 import { ObjectType } from '../models/object-type';
 import { RecordDetailResponse, RecordItem, RecordLink, UpsertRecordDto } from '../models/record';
+import { DocumentLineService, QuoteOrder } from '../services/document-line.service';
 import { ObjectTypeService } from '../services/object-type.service';
 import { RecordsService } from '../services/records.service';
 import { PermissionService } from './permissions';
@@ -16,6 +17,7 @@ export class RecordContext {
   private readonly recordsService = inject(RecordsService);
   private readonly objectTypes = inject(ObjectTypeService);
   private readonly permissions = inject(PermissionService);
+  private readonly documents = inject(DocumentLineService);
 
   private readonly target = signal({ objectKey: '', recordId: '' });
   private readonly detail: WritableSignal<RecordDetailResponse | null> = signal(null);
@@ -32,6 +34,10 @@ export class RecordContext {
   readonly outgoing = computed<RecordLink[]>(() => this.detail()?.outgoing ?? []);
   readonly incoming = computed<RecordLink[]>(() => this.detail()?.incoming ?? []);
   readonly type: Signal<ObjectType | null> = this._type.asReadonly();
+
+  // solo per i preventivi: l'ordine che ne è nato
+  private readonly _order = signal<QuoteOrder | null>(null);
+  readonly order: Signal<QuoteOrder | null> = this._order.asReadonly();
 
   // vero solo mentre si apre un record, mai durante reload(): la pagina resta al suo posto
   readonly loading: Signal<boolean> = this._loading.asReadonly();
@@ -59,6 +65,13 @@ export class RecordContext {
         this.detail.set(detail);
         this._loading.set(false);
       });
+
+    this.load$
+      .pipe(
+        switchMap(() => (this.objectKey() === 'quote' ? this.documents.quoteOrder(this.recordId()).pipe(catchError(() => of(null))) : of(null))),
+        takeUntilDestroyed()
+      )
+      .subscribe((order) => this._order.set(order));
   }
 
   open(objectKey: string, recordId: string): void {
@@ -66,6 +79,7 @@ export class RecordContext {
     this.target.set({ objectKey, recordId });
     this.editing.set(false);
     this.detail.set(null);
+    this._order.set(null);
     this._loading.set(true);
     if (!sameType) {
       this._type.set(null);

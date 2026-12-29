@@ -94,6 +94,7 @@ export const recordsEn = {
   'detail.einvoice': 'E-invoice',
   'detail.newRevision': 'New revision',
   'detail.toOrder': 'Convert to order',
+  'detail.openOrder': 'Open the order',
   'detail.relatedPh': 'related',
   'detail.visibleToCustomer': 'visible to customer',
   'detail.toast.orderFromQuote': 'Order created from the quote',

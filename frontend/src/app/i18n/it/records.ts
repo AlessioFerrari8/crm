@@ -94,6 +94,7 @@ export const recordsIt = {
   'detail.einvoice': 'Fattura elettronica',
   'detail.newRevision': 'Nuova revisione',
   'detail.toOrder': 'Converti in ordine',
+  'detail.openOrder': "Apri l'ordine",
   'detail.relatedPh': 'related',
   'detail.visibleToCustomer': 'visibile al cliente',
   'detail.toast.orderFromQuote': 'Ordine creato dal preventivo',
