@@ -146,9 +146,11 @@ public class ActivityService {
         List<ActivityView.LinkedRecord> about = access.readableRecords(actor, a.getId()).entrySet().stream()
                 .map(e -> new ActivityView.LinkedRecord(e.getKey().getId(), e.getKey().getObjectType().getKey(),
                         e.getKey().getTitle(), e.getValue())).toList();
+        // l'evento è fra i record collegati: chi non lo può aprire non ne vede nemmeno l'id
+        UUID eventId = about.stream().map(ActivityView.LinkedRecord::id).filter(id -> id.equals(a.getEventId())).findFirst().orElse(null);
         return new ActivityView(a.getId(), a.getKind(), a.getDirection(), a.getChannel(), a.getSubject(), a.getBodyText(),
                 a.getOccurredAt(), a.getDurationMin(), a.getOutcome(), a.getStatus(), a.getSource(), a.getAuthorId(),
-                a.getAuthorName(), a.getEventId(), about,
+                a.getAuthorName(), eventId, about,
                 files.findByActivityIdOrderByCreatedAt(a.getId()).stream().map(TimelineFile::of).toList(),
                 a.getCreatedAt(), a.getUpdatedAt(), access.canEdit(actor, a.getAuthorId()), nextTask);
     }

@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 // risolve gli UUID dei campi RELATION nel titolo del record puntato
 // Sta qui e non nel frontend, perché la lista non ha i link caricati: senza, la prima schermata
@@ -41,12 +42,17 @@ public class RelationTitleService {
 
     // usata dal pdf, che ha un valore solo in mano e non un oggetto intero
     public Map<String, String> titlesOf(Collection<UUID> ids) {
+        return titlesOf(ids, r -> true);
+    }
+
+    // solo quelli dei record che passano il filtro
+    public Map<String, String> titlesOf(Collection<UUID> ids, Predicate<Record> shown) {
         if (ids == null || ids.isEmpty()) return Map.of();
         Map<String, String> out = new HashMap<>();
         for (Record r : recordRepository.findAllById(ids)) {
             // un record cestinato resta collegato ma non si mostra: fuori dalla mappa, e chi legge
             // cade sull'id accorciato
-            if (!r.isDeleted()) {
+            if (!r.isDeleted() && shown.test(r)) {
                 out.put(r.getId().toString(), r.getTitle() == null ? "" : r.getTitle());
             }
         }

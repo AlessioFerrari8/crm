@@ -4,6 +4,7 @@ import app.crm.dtos.HistoryEntry;
 import app.crm.dtos.ObjectTypeView;
 import app.crm.entities.AuditLog;
 import app.crm.entities.FieldType;
+import app.crm.entities.Record;
 import app.crm.entities.UserPreference;
 import app.crm.i18n.Messages;
 import app.crm.i18n.RequestLanguage;
@@ -50,6 +51,7 @@ public class RecordHistoryService {
     private final ObjectTypeViews objectTypeViews;
     private final UserRepository userRepository;
     private final RelationTitleService relationTitleService;
+    private final RecordAccessService recordAccess;
     private final UserPreferenceService userPreferenceService;
     private final MoneyFormatter fmt;
     private final Messages messages;
@@ -73,13 +75,13 @@ public class RecordHistoryService {
         // una chiave API non ha preferenze: valgono quelle di partenza
         UserPreference pref = actor.type() == ActorType.USER ? userPreferenceService.get(actor) : new UserPreference();
 
-        // gli UUID delle relation diventano titoli, tutti in una query per pagina
+        // gli UUID delle relation diventano titoli, tutti in una query per pagina, e solo quelli dei record che chi legge può aprire
         Set<UUID> ids = new HashSet<>();
         logs.forEach(l -> diffSides(l).forEach(side -> side.forEach((k, v) -> {
             ObjectTypeView.Field f = types.get(l.getResource()).get(k);
             if (f != null && f.type() == FieldType.RELATION) relationTitleService.collectIds(v, ids);
         })));
-        Texts texts = new Texts(relationTitleService.titlesOf(ids), pref, new HashMap<>());
+        Texts texts = new Texts(relationTitleService.titlesOf(ids, recordAccess.readable(actor)), pref, new HashMap<>());
 
         return logs.stream().map(l -> new HistoryEntry(action(l.getAction()), author(l, texts.users()), l.getCreatedAt(),
                 changes(l, types.get(l.getResource()), texts))).toList();
@@ -120,7 +122,7 @@ public class RecordHistoryService {
                 continue;
             }
             // il token del link di accettazione è una chiave: chi legge la scheda non deve trovarlo qui
-            if (f.hidden()) continue;
+            if (f.hidden() || Record.PRIVATE_KEYS.contains(k)) continue;
             out.add(new HistoryEntry.Change(f.label(), format(f, before.get(k), texts), format(f, after.get(k), texts)));
         }
         return out;
@@ -150,7 +152,7 @@ public class RecordHistoryService {
                 case RELATION -> {
                     Set<UUID> ids = new LinkedHashSet<>();
                     relationTitleService.collectIds(v, ids);
-                    yield String.join(", ", ids.stream().map(id -> texts.titles().getOrDefault(id.toString(), "?")).toList());
+                    yield String.join(", ", ids.stream().map(id -> texts.titles().getOrDefault(id.toString(), text("HISTORY_NOT_VISIBLE"))).toList());
                 }
                 case USER -> userName(UUID.fromString(v.toString()), texts.users());
                 case SELECT, STATUS -> option(f, v.toString());

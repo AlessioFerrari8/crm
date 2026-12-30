@@ -236,3 +236,65 @@ class TimelineSourcesTest extends TimelineTestBase {
         assertEquals(List.of(), items(user(everything(PermScope.ALL, "quote")), company, "change"));
     }
 }
+
+    // le impostazioni lasciano mostrare qualunque campo, ma con quel codice si accetta il preventivo al posto del cliente
+    @Test
+    void theAcceptanceLinkStaysPrivateEvenIfItsFieldIsShown() throws Exception {
+        User anna = user(everything(PermScope.ALL));
+        Record company = company(anna, "Rossi");
+        Record quote = record("quote", anna, "number", "2026-16", "acceptToken", "segreto", "company", company.getId().toString());
+        change(quote, anna, NOON, "update", Map.of("acceptToken", "segreto di prima", "status", "draft"),
+                Map.of("acceptToken", "segreto", "status", "sent"));
+        String field = " where key = 'acceptToken' and object_type_id = '" + quote.getObjectType().getId() + "'";
+        int order = jdbc.queryForObject("select sort_order from field_def" + field, Integer.class);
+        jdbc.update("update field_def set is_hidden = false, show_in_list = true, sort_order = -1" + field);
+        try {
+            for (String address : List.of("/api/records/" + company.getId() + "/related", "/api/records/quote/" + quote.getId() + "/history",
+                    "/api/records/" + company.getId() + "/timeline?kinds=change")) {
+                String answer = mvc.perform(get(address).with(as(anna))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                assertTrue((answer.contains("2026-16") || answer.contains("Inviato")) && !answer.contains("segreto"), address + " " + answer);
+            }
+        } finally {
+            jdbc.update("update field_def set is_hidden = true, show_in_list = false, sort_order = " + order + field);
+        }
+    }
+
+    // il collegamento sta nel suo record e lo vede, il nome di un record altrui no
+    @Test
+    void aChangeNamesOnlyTheRecordsThatCanBeRead() throws Exception {
+        User anna = user(everything(PermScope.OWN));
+        Record contact = contact(anna, "Mario", null);
+        Record hers = company(anna, "Rossi");
+        Record others = company(user(), "Ditta riservata");
+        change(contact, anna, NOON, "update", Map.of("company", others.getId().toString()), Map.of("company", hers.getId().toString()));
+
+        assertEquals(List.of(new HistoryEntry.Change("Azienda", "non visibile", "Rossi")),
+                items(anna, contact, "change").getFirst().data().get("changes"));
+        mvc.perform(get("/api/records/contact/{id}/history", contact.getId()).with(as(anna))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].changes[0].from").value("non visibile"))
+                .andExpect(jsonPath("$.items[0].changes[0].to").value("Rossi"));
+        User boss = user(everything(PermScope.ALL));
+        assertEquals(List.of(new HistoryEntry.Change("Azienda", "Ditta riservata", "Rossi")),
+                items(boss, contact, "change").getFirst().data().get("changes"));
+    }
+
+    // l'esito si legge dal cliente anche senza poter aprire l'evento del calendario, che però resta sconosciuto
+    @Test
+    void anOutcomeLeadsToItsEventOnlyWhoCanReadIt() {
+        User anna = user(everything(PermScope.ALL));
+        Record contact = contact(anna, "Mario", null);
+        Record event = record("calendar_event", anna, "name", "Sopralluogo", "contact", contact.getId().toString(), "start", "2026-03-02T12:00:00Z");
+        ActivityView written = activityService.create(actor(anna),
+                new ActivityDto("meeting", null, null, null, null, null, null, "done", null, event.getId(), null), null);
+        assertEquals(event.getId(), written.eventId());
+
+        User reader = user(everything(PermScope.ALL, "calendar_event"));
+        assertEquals(written.id(), items(reader, contact).getFirst().id());
+        assertNull(items(reader, contact).getFirst().data().get("eventId"));
+        assertNull(activityService.view(actor(reader), written.id()).eventId());
+
+        event.setDeleted(true);
+        records.save(event);
+        assertNull(items(anna, contact).getFirst().data().get("eventId"));
+        assertNull(activityService.view(actor(anna), written.id()).eventId());
+    }

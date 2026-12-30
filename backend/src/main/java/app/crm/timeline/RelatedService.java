@@ -92,7 +92,7 @@ public class RelatedService {
 
     private RelatedPanel panel(Actor actor, ObjectTypeView type, String field, Found found) {
         List<RelatedPanel.Column> columns = type.fields().stream()
-                .filter(f -> f.showInList() && !f.hidden() && !NO_COLUMN.contains(f.type())).limit(COLUMNS)
+                .filter(f -> f.showInList() && !f.hidden() && !NO_COLUMN.contains(f.type()) && !Record.PRIVATE_KEYS.contains(f.key())).limit(COLUMNS)
                 .map(f -> new RelatedPanel.Column(f.key(), f.label(), f.type())).toList();
         Map<UUID, Record> byId = found.ids().isEmpty() ? Map.of() : records.findAllById(found.ids()).stream()
                 .collect(Collectors.toMap(Record::getId, Function.identity()));
