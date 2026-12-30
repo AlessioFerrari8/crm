@@ -1,6 +1,6 @@
 package app.crm.controllers;
 
-import app.crm.entities.AuditLog;
+import app.crm.dtos.AuditLogView;
 import app.crm.security.PermAction;
 import app.crm.security.RequirePerm;
 import app.crm.services.AuditQueryService;
@@ -22,7 +22,7 @@ public class AuditController {
 
     @GetMapping("/api/logs")
     @RequirePerm(resource = "user", action = PermAction.READ)
-    public ResponseEntity<List<AuditLog>> list(
+    public ResponseEntity<List<AuditLogView>> list(
             @RequestParam(required = false) String resource,
             @RequestParam(required = false) String resourceId
     ) {

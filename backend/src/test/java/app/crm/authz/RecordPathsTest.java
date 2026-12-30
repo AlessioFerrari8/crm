@@ -11,6 +11,7 @@ import app.crm.entities.RecordNote;
 import app.crm.entities.Tag;
 import app.crm.entities.TimeEntry;
 import app.crm.entities.User;
+import app.crm.repositories.AuditLogRepository;
 import app.crm.repositories.DocumentLineRepository;
 import app.crm.repositories.EInvoiceRepository;
 import app.crm.repositories.TagRepository;
@@ -53,6 +54,7 @@ class RecordPathsTest extends AbstractAuthzTest {
     @Autowired private EInvoiceRepository eInvoices;
     @Autowired private DocumentLineRepository lines;
     @Autowired private NotesService notesService;
+    @Autowired private AuditLogRepository audit;
 
     private static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, String body) {
         return request.contentType(MediaType.APPLICATION_JSON).content(body);
@@ -165,6 +167,21 @@ class RecordPathsTest extends AbstractAuthzTest {
         mvc.perform(json(post("/api/reports/run"), report.replace("acceptToken", "number")).with(as(reader))).andExpect(status().isOk());
         // nel database resta: il link del cliente deve funzionare
         assertEquals(token, reload(quote).getData().get("acceptToken"));
+    }
+
+    // chi gestisce gli utenti legge il registro, ma con quel codice si accetta il preventivo al posto del cliente
+    @Test
+    void theAuditLogLeavesHiddenFieldsOutOfTheAnswerOnly() throws Exception {
+        User admin = user(systemRole("admin"));
+        Record quote = record("quote", admin, "number", "2026-10", "status", "draft");
+        mvc.perform(post("/api/quotes/{id}/accept-link", quote.getId()).with(as(admin))).andExpect(status().isOk());
+        String token = (String) reload(quote).getData().get("acceptToken");
+
+        mvc.perform(get("/api/logs").param("resourceId", quote.getId().toString()).with(as(admin))).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.action == 'update')].diff.after.sentAt", hasSize(1)))
+                .andExpect(content().string(not(containsString("acceptToken")))).andExpect(content().string(not(containsString(token))));
+        assertTrue(audit.findTop100ByResourceIdOrderByCreatedAtDesc(quote.getId().toString()).stream()
+                .anyMatch(l -> String.valueOf(l.getDiff()).contains(token)), "quello salvato resta intero");
     }
 
     @Test

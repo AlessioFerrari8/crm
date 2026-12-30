@@ -115,7 +115,7 @@ export interface WebhookCreated extends Webhook {
   secret: string;
 }
 
-// entities/AuditLog.java — sola lettura (GET /api/logs). `diff` è il jsonb before/after.
+// dtos/AuditLogView.java — sola lettura (GET /api/logs). `diff` è il before/after, senza i campi nascosti del tipo.
 export interface AuditLog {
   id: string;
   actorId: string | null;
