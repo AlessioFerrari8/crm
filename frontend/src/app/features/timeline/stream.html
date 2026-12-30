@@ -30,7 +30,9 @@
       @if (filter() === 'all') {
         <div class="py-6">
           <p class="font-medium">{{ i18n.t('timeline.empty') }}</p>
-          <p class="mt-1 max-w-prose text-sm text-base-content/70">{{ i18n.t('timeline.emptyText') }}</p>
+          @if (customer()) {
+            <p class="mt-1 max-w-prose text-sm text-base-content/70">{{ i18n.t('timeline.emptyText') }}</p>
+          }
         </div>
       } @else {
         <p class="py-6 text-sm text-base-content/70">{{ i18n.t('timeline.none') }}</p>

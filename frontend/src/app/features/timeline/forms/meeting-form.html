@@ -1,6 +1,6 @@
 <form class="space-y-2" (submit)="$event.preventDefault(); save()">
-  @if (event(); as e) {
-    <p class="text-sm"><span class="font-medium">{{ e.title || i18n.t('common.untitled') }}</span>&ngsp;<span class="text-base-content/70">{{ eventWhen() }}</span></p>
+  @if (composer.event()) {
+    <p class="min-h-6 text-sm"><span class="font-medium">{{ event()?.title }}</span>&ngsp;<span class="text-base-content/70">{{ eventWhen() }}</span></p>
   } @else {
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       <!-- la data decide: domani va in calendario, ieri si racconta com'è andata -->
@@ -19,7 +19,7 @@
       }
     </div>
   }
-  <textarea class="textarea w-full rounded-sm" rows="2" maxlength="100000" [attr.data-first]="event() ? '' : null" [placeholder]="textLabel()" [attr.aria-label]="textLabel()"
+  <textarea class="textarea w-full rounded-sm" rows="2" maxlength="100000" [attr.data-first]="composer.event() ? '' : null" [placeholder]="textLabel()" [attr.aria-label]="textLabel()"
             [value]="form().text" (input)="set({ text: $any($event.target).value })"></textarea>
   @if (!planning() && canPlan()) {
     <app-next-step-field [next]="form().next" (nextChange)="set({ next: $event })" [at]="form().nextAt" (atChange)="set({ nextAt: $event })" />

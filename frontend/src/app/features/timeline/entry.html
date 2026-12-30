@@ -7,14 +7,14 @@
       <span class="font-medium">{{ h.word }}</span>
       @if (title(); as t) {
         @if (h.link; as link) {
-          <a [routerLink]="link" class="link link-primary ml-1.5">{{ t }}</a>
+          <a [routerLink]="link" class="link link-primary ml-1.5 max-lg:py-3">{{ t }}</a>
         } @else {
           <span class="ml-1.5">{{ t }}</span>
         }
       }
       @if (it.kind === 'file') {
         @for (f of it.files; track f.id) {
-          <a [href]="files.downloadUrl(f.id)" target="_blank" rel="noopener" class="link link-primary ml-1.5">{{ f.name }}</a>
+          <a [href]="files.downloadUrl(f.id)" target="_blank" rel="noopener" class="link link-primary ml-1.5 max-lg:py-3">{{ f.name }}</a>
         }
       }
       @for (d of h.details; track $index) {
@@ -55,7 +55,7 @@
   @if (it.kind !== 'file' && it.files.length > 0) {
     <ul class="mt-1 flex flex-wrap gap-x-4 text-sm">
       @for (f of it.files; track f.id) {
-        <li><a [href]="files.downloadUrl(f.id)" target="_blank" rel="noopener" class="link link-primary break-all">{{ f.name }}</a></li>
+        <li><a [href]="files.downloadUrl(f.id)" target="_blank" rel="noopener" class="link link-primary break-all max-lg:inline-block max-lg:py-2.5">{{ f.name }}</a></li>
       }
     </ul>
   }

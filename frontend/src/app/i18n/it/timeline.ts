@@ -61,7 +61,7 @@ export const timelineIt = {
   'timeline.deleteActivity': 'Eliminare questa voce dalla cronologia?',
 
   'timeline.related.all': 'Mostra tutti',
-  'timeline.related.create': 'Crea collegato',
+  'timeline.related.create': 'Crea da qui',
 
   'timeline.add': 'Aggiungi',
   'timeline.tab.task': 'Attività',

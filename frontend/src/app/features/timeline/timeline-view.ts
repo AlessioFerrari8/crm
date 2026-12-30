@@ -30,7 +30,7 @@ export function parseAt(at: string): Date {
 }
 
 // giorni di calendario da `from` a `to`
-export function daysBetween(from: Date, to: Date): number {
+function daysBetween(from: Date, to: Date): number {
   const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
   return Math.round((day(to) - day(from)) / DAY_MS);
 }

@@ -30,7 +30,7 @@ export class MeetingForm implements ComposerForm {
   protected readonly i18n = inject(I18nService);
   private readonly records = inject(RecordsService);
   private readonly activities = inject(ActivitiesService);
-  private readonly composer = inject(ComposerState);
+  protected readonly composer = inject(ComposerState);
   private readonly types = inject(ObjectTypeService).objects;
   private readonly user = inject(AuthService).user;
 

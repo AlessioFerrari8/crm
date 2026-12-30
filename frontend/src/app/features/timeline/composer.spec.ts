@@ -200,9 +200,14 @@ describe('composer', () => {
   it('writes the outcome of a calendar event, that already says when it was and how long', async () => {
     TestBed.inject(ComposerState).show('meeting', 'ev1');
     await formOf('meeting');
+    // si scrive subito, anche se l'evento non è ancora arrivato
+    const text = el().querySelector('textarea')!;
+    expect(text.hasAttribute('data-first')).toBe(true);
+    expect(el().querySelectorAll('[data-first]').length).toBe(1);
     http.expectOne((r) => r.url.endsWith('/calendar_event/ev1')).flush({ record: { id: 'ev1', title: 'Demo', data: { start: '2026-12-01T09:00:00Z', end: '2026-12-01T09:45:00Z' } } });
     await settle();
     expect(el().textContent).toContain('Demo');
+    expect(el().querySelector('textarea')).toBe(text);
     write('piace');
     await settle();
     button('Salva riunione').click();

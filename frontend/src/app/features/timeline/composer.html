@@ -16,9 +16,9 @@
 }
 
 <ng-template #body>
-  <div class="grid auto-cols-fr grid-flow-col gap-1 lg:flex" role="group" [attr.aria-label]="i18n.t('timeline.add')">
+  <div class="grid grid-cols-3 gap-1 lg:flex" role="group" [attr.aria-label]="i18n.t('timeline.add')">
     @for (t of state.tabs(); track t.id) {
-      <button type="button" class="btn btn-ghost btn-sm rounded-sm max-lg:h-14 max-lg:flex-col max-lg:gap-1 max-lg:px-0 max-lg:text-xs"
+      <button type="button" class="btn btn-ghost btn-sm rounded-sm max-lg:h-11 max-lg:gap-1.5 max-lg:px-1 max-lg:text-xs"
               [class.btn-active]="active() === t" [class.text-accent]="active() === t" [attr.aria-pressed]="active() === t" (click)="state.show(t.id)">
         <lucide-icon aria-hidden="true" [img]="iconFor(t.icon)" [size]="16" /> {{ i18n.t(t.labelKey) }}
       </button>

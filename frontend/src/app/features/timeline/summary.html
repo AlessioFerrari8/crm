@@ -6,7 +6,7 @@
       }
       @if (next(); as n) {
         <p>
-          <span class="text-base-content/70">{{ i18n.t('timeline.next') }}</span>&ngsp;<a [routerLink]="n.link" class="link link-hover">{{ n.title }}</a>@if (n.when; as when) {, <span [class.text-error]="when.late">{{ when.text }}</span>}
+          <span class="text-base-content/70">{{ i18n.t('timeline.next') }}</span>&ngsp;<a [routerLink]="n.link" class="link link-hover max-lg:py-3">{{ n.title }}</a>@if (n.when; as when) {, <span [class.text-error]="when.late">{{ when.text }}</span>}
         </p>
       } @else if (plannable()) {
         <ui-button variant="ghost" [small]="true" (click)="composer.show('task')">{{ i18n.t('timeline.plan') }}</ui-button>

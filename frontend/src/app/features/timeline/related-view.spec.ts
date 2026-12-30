@@ -24,7 +24,7 @@ describe('related records in words', () => {
     const [quotes] = panelViews([panel({ rows: [{ id: 'q1', title: 'PREV-1', status: 'sent', values: { number: 'PREV-1', total: 1200, status: 'sent', validUntil: '2027-03-31' } }] })], types);
     // il nome del tipo è quello scelto nelle impostazioni
     expect(quotes).toMatchObject({ id: 'quote.company', plural: 'Offerte', singular: 'Offerta', role: '' });
-    expect(quotes.rows).toEqual([{ id: 'q1', title: 'PREV-1', status: 'Inviata', details: '1.200,00 € · Valida fino al 31/03/2027' }]);
+    expect(quotes.rows).toEqual([{ id: 'q1', title: 'PREV-1', status: 'Inviata', details: '1.200,00\u00a0€ · Valida\u00a0fino\u00a0al\u00a031/03/2027' }]);
   });
 
   it('leaves out what is empty and says only a yes', () => {

@@ -59,6 +59,7 @@ export function panelViews(panels: RelatedPanel[], types: ObjectType[]): PanelVi
 function detail(field: FieldDef | undefined, value: unknown, title: string): string {
   if (!field || field.type === 'STATUS' || value == null || value === '' || value === false || title.includes(String(value))) return '';
   if (value === true) return labelOf(field);
-  const text = formatFieldValue(field, value);
-  return DATES.includes(field.type) ? `${labelOf(field)} ${text}` : text;
+  const text = DATES.includes(field.type) ? `${labelOf(field)} ${formatFieldValue(field, value)}` : formatFieldValue(field, value);
+  // un numero di telefono o una data non si spezzano a fine riga
+  return text.length < 32 ? text.replace(/ /g, '\u00a0') : text;
 }

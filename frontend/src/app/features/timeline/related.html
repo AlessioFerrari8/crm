@@ -13,7 +13,7 @@
       @for (r of p.rows; track r.id) {
         <li class="py-1.5">
           <div class="flex items-baseline justify-between gap-3 text-sm">
-            <a [routerLink]="['/o', p.objectKey, r.id]" class="link link-primary min-w-0 break-words">{{ r.title || i18n.t('common.untitled') }}</a>
+            <a [routerLink]="['/o', p.objectKey, r.id]" class="link link-primary min-w-0 break-words max-lg:py-2.5">{{ r.title || i18n.t('common.untitled') }}</a>
             <span class="shrink-0 text-xs text-base-content/70">{{ r.status }}</span>
           </div>
           @if (r.details) {

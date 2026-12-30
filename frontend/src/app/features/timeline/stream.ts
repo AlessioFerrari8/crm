@@ -4,6 +4,7 @@ import { catchError, map, of, Subject, switchMap, tap } from 'rxjs';
 
 import { UiMenu } from '../../components/ui/menu';
 import { RecordContext } from '../../core/record-context';
+import { CUSTOMER_KEYS } from '../../models/customer';
 import { I18nService } from '../../services/i18n';
 import { ActivitiesService } from './activities.service';
 import { TimelineEntry } from './entry';
@@ -40,6 +41,7 @@ export class TimelineStream {
   protected readonly next = signal<string | null>(null);
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
+  protected readonly customer = computed(() => CUSTOMER_KEYS.includes(this.ctx().objectKey()));
   protected readonly days = computed(() => groupByDay(this.items() ?? [], new Date()));
 
   // il cursore da cui andare avanti, o null per rileggere dall'inizio
