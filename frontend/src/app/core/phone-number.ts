@@ -1,6 +1,5 @@
-// Numeri di telefono per tel: e per wa.me. La forma interna è internazionale (+39...), con il prefisso 39 aggiunto ai
-// numeri italiani scritti senza, lo zero dei fissi al suo posto e il 00 iniziale dei numeri esteri trasformato in +.
-// Un campo con interno o due numeri vale per il primo numero intero; se non resta un numero abbastanza lungo, null.
+// Numeri per tel: e wa.me nella forma internazionale: prefisso 39 ai numeri italiani scritti senza, zero dei fissi al suo
+// posto, 00 estero in +. Con interno o due numeri vale il primo numero intero; se resta troppo corto, null.
 
 const INVISIBLE = /[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
 const WIDE_SPACE = /[\u00a0\u202f]/g;

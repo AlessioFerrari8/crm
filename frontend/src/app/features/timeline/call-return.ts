@@ -116,10 +116,6 @@ export class CallReturnService {
     this.asked.set(null);
     saveStored(null);
   }
-
-  done(): void {
-    this.ignore();
-  }
 }
 
 // La barra in fondo alla pagina, montata nel root: resta cambiando pagina e si chiude con Esc o Ignora
@@ -174,7 +170,7 @@ export class CallReturnBar {
         next: () => {
           this.saving.set(false);
           this.note.set('');
-          this.calls.done();
+          this.calls.ignore();
           this.toasts.success(this.i18n.t('phone.saved'));
         },
         // il messaggio lo dà errorToastInterceptor; la barra resta per riprovare
