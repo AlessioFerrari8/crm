@@ -12,8 +12,10 @@ import app.crm.modules.ModuleSwitchService;
 import app.crm.repositories.AuditLogRepository;
 import app.crm.repositories.EInvoiceRepository;
 import app.crm.repositories.TimeEntryRepository;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -29,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -114,6 +117,24 @@ class TimelineSourcesTest extends TimelineTestBase {
 
         activityService.delete(actor(anna), written.id());
         assertEquals("ended", items(anna, contact).stream().filter(i -> i.id().equals(past.getId())).findFirst().orElseThrow().status());
+    }
+
+    // una richiesta non è ancora un cliente, ma la riunione è la sua
+    @Test
+    void aMeetingPlannedFromARequestStaysWithIt() throws Exception {
+        User anna = user(everything(PermScope.ALL));
+        Record lead = record("lead", anna, "name", "Dal sito");
+        String event = JsonPath.read(mvc.perform(post("/api/records/calendar_event").with(as(anna)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"data\":{\"title\":\"Sopralluogo\",\"start\":\"2026-03-02T12:00:00Z\",\"about\":\"" + lead.getId() + "\"}}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.id");
+        assertEquals(List.of(event), items(anna, lead).stream().map(i -> i.id().toString()).toList());
+
+        ActivityView written = activityService.create(actor(anna),
+                new ActivityDto("meeting", null, null, null, null, null, null, "done", null, UUID.fromString(event), null), null);
+        assertEquals(List.of(written.id()), items(anna, lead).stream().map(TimelineItem::id).toList());
+        // tolto l'evento dal calendario, com'è andata resta scritto
+        jdbc.update("update record set is_deleted = true where id = ?", UUID.fromString(event));
+        assertEquals(List.of(written.id()), items(anna, lead).stream().map(TimelineItem::id).toList());
     }
 
     @Test
@@ -235,7 +256,6 @@ class TimelineSourcesTest extends TimelineTestBase {
         assertTrue(history.contains("Inviato") && !history.contains("segreto"), history);
         assertEquals(List.of(), items(user(everything(PermScope.ALL, "quote")), company, "change"));
     }
-}
 
     // le impostazioni lasciano mostrare qualunque campo, ma con quel codice si accetta il preventivo al posto del cliente
     @Test
@@ -298,3 +318,4 @@ class TimelineSourcesTest extends TimelineTestBase {
         assertNull(items(anna, contact).getFirst().data().get("eventId"));
         assertNull(activityService.view(actor(anna), written.id()).eventId());
     }
+}

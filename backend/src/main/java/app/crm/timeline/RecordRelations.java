@@ -135,7 +135,7 @@ public class RecordRelations {
         return null;
     }
 
-    private static UUID uuid(Object value) {
+    static UUID uuid(Object value) {
         try {
             return value == null ? null : UUID.fromString(value.toString());
         } catch (IllegalArgumentException e) {

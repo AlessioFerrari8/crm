@@ -92,6 +92,22 @@ class SummaryAndRelatedTest extends TimelineTestBase {
         assertEquals("Sentirlo", summary(user(everything(PermScope.ALL, "task")), contact).nextStep().title());
     }
 
+    // una richiesta non è ancora un cliente: chi richiama deve sapere di chi si parla, e la sua scheda che cosa viene dopo
+    @Test
+    void theStepPlannedWithACallBelongsToItsRecord() {
+        User anna = user(everything(PermScope.ALL));
+        Record company = company(anna, "Rossi");
+        for (Record about : List.of(record("lead", anna, "name", "Dal sito"), record("opportunity", anna, "name", "Tetto", "company", company.getId().toString()),
+                record("ticket", anna, "subject", "Non va"), record("project", anna, "name", "Capannone"), contact(anna, "Mario", null))) {
+            ActivityView call = activityService.create(actor(anna), new ActivityDto("call", null, null, null, null, null, null, "call_back",
+                    List.of(about.getId()), null, new ActivityDto.NextTask("Richiamare " + about.getTitle(), "2031-01-02T09:00:00Z")), null);
+            assertEquals(new TimelineSummary.NextStep("2031-01-02T09:00:00Z", "task", "Richiamare " + about.getTitle(), call.nextTaskId()),
+                    summary(anna, about).nextStep());
+        }
+        // la trattativa è del cliente, e il passo compare anche da lui
+        assertEquals("Richiamare Tetto", summary(anna, company).nextStep().title());
+    }
+
     @Test
     void withOwnScopeOnlyTheirOwnCounts() {
         User anna = user(everything(PermScope.OWN));

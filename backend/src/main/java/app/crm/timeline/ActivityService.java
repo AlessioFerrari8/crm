@@ -166,15 +166,15 @@ public class ActivityService {
         return event;
     }
 
-    // i record chiesti. Per un evento, se non vengono detti, il suo cliente; un evento senza cliente parla di sé
+    // i record chiesti. Per un evento, se non vengono detti, il suo cliente e la scheda da cui è nato; se non ne ha parla di sé
     private List<Record> about(Actor actor, ActivityDto dto, Record event) {
         List<UUID> ids = dto.recordIds() == null ? List.of() : dto.recordIds().stream().distinct().toList();
         if (ids.size() > MAX_RECORDS) throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_TOO_MANY_RECORDS", Map.of("limit", MAX_RECORDS));
         if (!ids.isEmpty() || event == null) return ids.stream().map(id -> recordAccess.assertReadable(actor, id)).toList();
         RecordRelations.Party party = relations.partyOf(event);
-        List<Record> customer = Stream.of(party.contact(), party.company())
+        List<Record> found = Stream.of(party.contact(), party.company(), RecordRelations.uuid(event.getData().get(AboutField.KEY)))
                 .flatMap(id -> readable(actor, id).stream()).toList();
-        return customer.isEmpty() ? List.of(event) : customer;
+        return found.isEmpty() ? List.of(event) : found;
     }
 
     private Optional<Record> readable(Actor actor, UUID id) {
@@ -191,7 +191,11 @@ public class ActivityService {
         // un cliente che chi scrive non vede non si può collegare
         readable(actor, party.company()).ifPresent(r -> data.put("company", r.getId().toString()));
         readable(actor, party.contact()).ifPresent(r -> data.put("contact", r.getId().toString()));
-        if ("project".equals(about.getObjectType().getKey())) data.put("project", about.getId().toString());
+        switch (about.getObjectType().getKey()) {
+            case "company", "contact" -> { }
+            case "project" -> data.put("project", about.getId().toString());
+            default -> data.put(AboutField.KEY, about.getId().toString());
+        }
         UpsertRecordDto dto = new UpsertRecordDto();
         dto.setData(data);
         return recordsService.create(actor, "task", dto, ip).getId();
