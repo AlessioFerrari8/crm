@@ -1,6 +1,7 @@
 // Esportazioni WhatsApp incollate: righe con data in testa, righe senza data che continuano il messaggio prima.
-// Le forme note sono quelle di Android (`30/12/26, 17:32 - Mario: testo`, con o senza AM/PM) e di iPhone
-// (`[30/12/2026, 17:32:10] Mario: testo`). Giorno e mese si leggono sull'insieme del testo: se un numero supera 12
+// Le forme note sono quelle di Android (`30/12/26, 17:32 - Mario: testo`, con o senza AM/PM), di iPhone
+// (`[30/12/2026, 17:32:10] Mario: testo`) e del testo copiato da WhatsApp Web, con l'ora prima della data
+// (`[17:32, 30/12/2026] Mario: testo`). Giorno e mese si leggono sull'insieme del testo: se un numero supera 12
 // decide lui; se nessuno lo fa vale il giorno prima del mese.
 
 export interface PastedMessage {
@@ -18,8 +19,13 @@ export interface PastedDay {
   messages: PastedMessage[];
 }
 
-const BRACKET = /^\[(\d{1,2})\/(\d{1,2})\/(\d{2,4}),?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?(?:\s*([AaPp])\.?\s*[Mm]\.?)?\s*\]\s*(.*)$/;
-const DASH = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4}),?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?(?:\s*([AaPp])\.?\s*[Mm]\.?)?\s+[-–—]\s+(.*)$/;
+const DATE = String.raw`(?<d1>\d{1,2})/(?<d2>\d{1,2})/(?<year>\d{2,4})`;
+const TIME = String.raw`(?<h>\d{1,2})[:.](?<min>\d{2})(?:[:.](?<sec>\d{2}))?(?:\s*(?<ampm>[AaPp])\.?\s*[Mm]\.?)?`;
+const HEADS = [
+  String.raw`${DATE},?\s+${TIME}\s+[-–—]\s+`,
+  String.raw`\[${DATE},?\s+${TIME}\s*\]\s*`,
+  String.raw`\[${TIME},?\s+${DATE}\s*\]\s*`
+].map((head) => new RegExp(`^${head}(?<rest>.*)$`));
 // autore e testo: i messaggi di sistema non hanno il ":" con lo spazio
 const AUTHORED = /^([^:\n]+):(?:\s|$)([\s\S]*)$/;
 
@@ -36,17 +42,18 @@ interface RawMessage {
 }
 
 function parseDateLine(line: string): Omit<RawMessage, 'author' | 'text'> & { rest: string } | null {
-  const m = BRACKET.exec(line) ?? DASH.exec(line);
+  const m = HEADS.map((head) => head.exec(line)).find(Boolean)?.groups;
   if (!m) return null;
+  const { d1, d2, year, h, min, sec, ampm, rest } = m;
   return {
-    d1: Number(m[1]),
-    d2: Number(m[2]),
-    year: Number(m[3]),
-    h: Number(m[4]),
-    min: Number(m[5]),
-    sec: m[6] ? Number(m[6]) : 0,
-    ampm: m[7]?.toLowerCase(),
-    rest: m[8]
+    d1: Number(d1),
+    d2: Number(d2),
+    year: Number(year),
+    h: Number(h),
+    min: Number(min),
+    sec: Number(sec ?? 0),
+    ampm: ampm?.toLowerCase(),
+    rest
   };
 }
 

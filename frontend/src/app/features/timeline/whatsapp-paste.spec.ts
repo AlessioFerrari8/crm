@@ -49,6 +49,26 @@ describe('parseWhatsapp', () => {
     ]);
   });
 
+  it('reads the text copied from WhatsApp Web, with the time before the date', () => {
+    const text = [
+      '[17:32, 30/12/2026] Mario Rossi: Arriva oggi?',
+      'È urgente',
+      '[17:40, 30/12/2026] +39 333 1234567: Sì',
+      '[9:05, 31/12/2026] Mario Rossi: Grazie'
+    ].join('\n');
+    expect(parseWhatsapp(text).map((d) => [d.day, d.text])).toEqual([
+      ['2026-12-30', '17:32 Mario Rossi: Arriva oggi?\nÈ urgente\n17:40 +39 333 1234567: Sì'],
+      ['2026-12-31', '09:05 Mario Rossi: Grazie']
+    ]);
+  });
+
+  it('tells day and month of WhatsApp Web like in the exports', () => {
+    const us = parseWhatsapp(['[5:32 PM, 12/5/2026] Mario: Dinner?', '[12:04\u202fAM, 12/30/2026] Anna: Good night'].join('\n'));
+    expect(us.map((d) => d.lastAt.getTime())).toEqual([local(2026, 12, 5, 17, 32), local(2026, 12, 30, 0, 4)]);
+    // le 17 non sono un giorno: nessun numero della data supera 12
+    expect(parseWhatsapp('[17:32, 05/12/2026] Mario: A dicembre').map((d) => d.day)).toEqual(['2026-12-05']);
+  });
+
   it('keeps continuation lines inside the message before', () => {
     const text = [
       '30/12/26, 10:00 - Mario: Prima riga',
