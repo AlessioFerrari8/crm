@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { TimeScale } from 'chart.js';
 import { TimeService } from '../../services/time.service';
 import { startWith, Subject, switchMap } from 'rxjs';
@@ -18,6 +18,7 @@ export class RecordTime {
   protected readonly i18n = inject(I18nService);
   readonly recordId = input.required<string>();
   readonly readonly = input(false);
+  readonly changed = output<void>();
 
   protected readonly time = inject(TimeService);
   private readonly destroyRef = inject(DestroyRef);
@@ -38,7 +39,7 @@ export class RecordTime {
 
   protected toggle(): void {
     const call = this.runningHere() ? this.time.stop() : this.time.start(this.recordId());
-    call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload$.next());
+    call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
   }
 
   // "2 ore ieri": la registrazione a mano è quella che si usa davvero il venerdì
@@ -56,12 +57,17 @@ export class RecordTime {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.description.set('');
-        this.reload$.next();
+        this.reload();
       });
   }
 
   protected remove(e: TimeEntry): void {
-    this.time.remove(e.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload$.next());
+    this.time.remove(e.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
+  }
+
+  private reload(): void {
+    this.reload$.next();
+    this.changed.emit();
   }
 
   protected hours(min: number): string {

@@ -98,13 +98,13 @@ export class RecordsService {
     return this.http.delete<void>(`${this.base}/${recordId}/links/${linkId}`);
   }
 
-  // note sulla timeline del record (NotesController). Eliminabili solo dall'autore (403 altrimenti).
-  listNotes(recordId: string): Observable<RecordNote[]> {
-    return this.http.get<RecordNote[]>(`${this.base}/${recordId}/notes`);
-  }
-
+  // note di un record (NotesController): si leggono nella cronologia. Le corregge e le elimina solo l'autore (403 altrimenti)
   addNote(recordId: string, body: string, customerVisible = false): Observable<RecordNote> {
     return this.http.post<RecordNote>(`${this.base}/${recordId}/notes`, { body, customerVisible });
+  }
+
+  updateNote(recordId: string, noteId: string, changes: { body?: string; customerVisible?: boolean }): Observable<RecordNote> {
+    return this.http.patch<RecordNote>(`${this.base}/${recordId}/notes/${noteId}`, changes);
   }
 
   removeNote(recordId: string, noteId: string): Observable<void> {

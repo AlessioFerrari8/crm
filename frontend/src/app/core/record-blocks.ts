@@ -53,20 +53,6 @@ export const RECORD_BLOCKS: RecordBlock[] = [
     load: () => import('../pages/record-detail/blocks/lines-block').then((m) => m.LinesBlock)
   },
   {
-    type: 'notes',
-    area: 'main',
-    order: 50,
-    when: () => true,
-    load: () => import('../pages/record-detail/blocks/notes-block').then((m) => m.NotesBlock)
-  },
-  {
-    type: 'history',
-    area: 'main',
-    order: 60,
-    when: () => true,
-    load: () => import('../pages/record-detail/blocks/history-block').then((m) => m.HistoryBlock)
-  },
-  {
     type: 'time',
     area: 'aside',
     order: 70,
@@ -86,6 +72,13 @@ export const RECORD_BLOCKS: RecordBlock[] = [
   // lane: oggi
 
   // lane: cronologia
+  {
+    type: 'timeline',
+    area: 'main',
+    order: 50,
+    when: () => true,
+    load: () => import('../features/timeline/timeline-block').then((m) => m.TimelineBlock)
+  },
 
   // lane: attivita
 

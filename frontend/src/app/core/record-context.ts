@@ -109,8 +109,8 @@ export class RecordContext {
     return this.permissions.can(resource, 'read');
   }
 
-  canWrite(): boolean {
-    return this.permissions.can(this.objectKey(), 'write');
+  canWrite(resource = this.objectKey()): boolean {
+    return this.permissions.can(resource, 'write');
   }
 
   // un preventivo da cui è nata una revisione resta com'era: si modifica la revisione

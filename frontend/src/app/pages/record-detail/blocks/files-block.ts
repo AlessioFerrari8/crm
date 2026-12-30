@@ -3,6 +3,7 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { catchError, of, startWith, Subject, switchMap } from 'rxjs';
 
 import { RecordContext } from '../../../core/record-context';
+import { ActivitiesService } from '../../../features/timeline/activities.service';
 import { FileObject } from '../../../models/file-object';
 import { FileService } from '../../../services/file.service';
 import { I18nService } from '../../../services/i18n';
@@ -15,6 +16,7 @@ import { I18nService } from '../../../services/i18n';
 export class FilesBlock {
   protected readonly i18n = inject(I18nService);
   private readonly fileService = inject(FileService);
+  private readonly activities = inject(ActivitiesService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly ctx = input.required<RecordContext>();
@@ -50,6 +52,7 @@ export class FilesBlock {
         next: () => {
           this.sharing.set(null);
           this.reload$.next();
+          this.activities.touch();
         },
         error: () => {
           this.sharing.set(null);
@@ -71,6 +74,7 @@ export class FilesBlock {
           this.uploading.set(false);
           field.value = ''; // permette di ricaricare lo stesso file
           this.reload$.next();
+          this.activities.touch();
         },
         error: () => {
           this.uploading.set(false);

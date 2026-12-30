@@ -1,0 +1,74 @@
+@let it = item();
+@let h = head();
+<lucide-icon aria-hidden="true" [img]="iconFor(h.icon)" [size]="16" class="mt-1 shrink-0 text-base-content/70" />
+<div class="min-w-0 flex-1">
+  <div class="flex flex-wrap items-baseline gap-x-3">
+    <p class="min-w-0 flex-1 basis-60 text-sm break-words">
+      <span class="font-medium">{{ h.word }}</span>
+      @if (title(); as t) {
+        @if (h.link; as link) {
+          <a [routerLink]="link" class="link link-primary ml-1.5">{{ t }}</a>
+        } @else {
+          <span class="ml-1.5">{{ t }}</span>
+        }
+      }
+      @if (it.kind === 'file') {
+        @for (f of it.files; track f.id) {
+          <a [href]="files.downloadUrl(f.id)" target="_blank" rel="noopener" class="link link-primary ml-1.5">{{ f.name }}</a>
+        }
+      }
+      @for (d of h.details; track $index) {
+        <span class="text-base-content/70"> · {{ d }}</span>
+      }
+      @if (changedFields(); as fields) {
+        <span class="ml-1.5 text-base-content/70">{{ fields }}</span>
+      }
+      @if (it.data.customerVisible) {
+        <span class="badge badge-sm ml-1.5 rounded-sm">{{ i18n.t('detail.fileVisible') }}</span>
+      }
+    </p>
+    <p class="text-xs text-base-content/70 tabular-nums lg:order-2">
+      {{ it.author }}@if (it.author && time()) {, }@if (time(); as t) {<time [attr.datetime]="it.at">{{ t }}</time>}@if (it.data.updatedAt) {, {{ i18n.t('timeline.edited') }}}
+    </p>
+    @if (editable() && !editing()) {
+      <!-- con il mouse compaiono passandoci sopra; con la tastiera e col dito ci sono sempre -->
+      <div class="flex gap-3 text-xs lg:order-1 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
+        <button type="button" class="link link-hover max-lg:-my-3 max-lg:min-h-11" (click)="editing.set(true)">{{ i18n.t('common.edit') }}</button>
+        <button type="button" class="link link-hover max-lg:-my-3 max-lg:min-h-11" (click)="remove()">{{ i18n.t('common.delete') }}</button>
+      </div>
+    }
+  </div>
+
+  @if (editing()) {
+    <app-entry-edit class="mt-1.5" [item]="it" [recordId]="it.data.recordId ?? ctx().recordId()" (closed)="editing.set(false)" />
+  } @else if (text(); as t) {
+    <p #paragraph class="mt-0.5 max-w-prose text-sm whitespace-pre-line break-words" [class.line-clamp-4]="!open()">{{ t }}</p>
+    @if (clipped() || it.data.truncated) {
+      <button type="button" class="link link-hover text-xs text-base-content/70 max-lg:min-h-11" [attr.aria-expanded]="open()" (click)="toggle()">{{ i18n.t(open() ? 'timeline.showLess' : 'timeline.showAll') }}</button>
+    }
+  }
+
+  @if (it.kind !== 'file' && it.files.length > 0) {
+    <ul class="mt-1 flex flex-wrap gap-x-4 text-sm">
+      @for (f of it.files; track f.id) {
+        <li><a [href]="files.downloadUrl(f.id)" target="_blank" rel="noopener" class="link link-primary break-all">{{ f.name }}</a></li>
+      }
+    </ul>
+  }
+
+  @if (changedFields()) {
+    <button type="button" class="link link-hover text-xs text-base-content/70 max-lg:min-h-11" [attr.aria-expanded]="open()" (click)="toggle()">{{ i18n.t(open() ? 'timeline.hideChanges' : 'timeline.showChanges') }}</button>
+    @if (open()) {
+      <dl class="mt-1 grid max-w-prose grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-sm">
+        @for (c of it.data.changes; track c.field) {
+          <dt class="text-base-content/70">{{ c.field }}</dt>
+          <dd class="break-words"><s class="text-base-content/70">{{ c.from }}</s> → {{ c.to }}</dd>
+        }
+      </dl>
+    }
+  }
+
+  @if (from(); as f) {
+    <p class="mt-0.5 text-xs text-base-content/70"><a [routerLink]="f.link" class="link link-hover inline-flex items-center max-lg:min-h-11">{{ i18n.t(f.key, { what: f.what }) }}</a></p>
+  }
+</div>

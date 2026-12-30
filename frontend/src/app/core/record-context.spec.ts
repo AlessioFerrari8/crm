@@ -114,13 +114,13 @@ describe('record page', () => {
 
     it('give a contact the common sections and actions', () => {
       open('contact');
-      expect(blocks()).toEqual(['fields', 'links', 'notes', 'history', 'time', 'files']);
+      expect(blocks()).toEqual(['fields', 'links', 'timeline', 'time', 'files']);
       expect(actions()).toEqual(['duplicate', 'edit', 'delete']);
     });
 
     it('give a quote its lines and the way to an order', () => {
       open('quote');
-      expect(blocks()).toEqual(['fields', 'links', 'lines', 'notes', 'history', 'time', 'files']);
+      expect(blocks()).toEqual(['fields', 'links', 'lines', 'timeline', 'time', 'files']);
       expect(actions()).toEqual(['duplicate', 'edit', 'delete', 'print', 'accept-link', 'revise', 'to-order']);
     });
 

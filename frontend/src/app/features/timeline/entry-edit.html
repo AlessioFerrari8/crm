@@ -1,0 +1,28 @@
+@if (form(); as f) {
+  <form class="space-y-2" (submit)="$event.preventDefault(); save()">
+    @if (item().kind === 'call') {
+      <div class="flex flex-wrap gap-1" role="group" [attr.aria-label]="i18n.t('timeline.outcome')">
+        @for (o of outcomes; track o) {
+          <button type="button" class="btn btn-sm rounded-sm max-lg:min-h-11" [class.btn-active]="f.outcome === o" [class.text-accent]="f.outcome === o" [attr.aria-pressed]="f.outcome === o"
+                  (click)="set({ outcome: o })">{{ i18n.enumLabel('timeline.outcome', o) }}</button>
+        }
+      </div>
+    }
+    <textarea class="textarea w-full rounded-sm" rows="3" [attr.maxlength]="item().kind === 'note' ? 4000 : 100000" [attr.aria-label]="i18n.t('timeline.text')" [value]="f.text" (input)="set({ text: $any($event.target).value })"></textarea>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      @if (item().kind === 'note') {
+        <label class="flex cursor-pointer items-center gap-2 text-sm max-lg:min-h-11">
+          <input type="checkbox" class="checkbox checkbox-sm rounded-sm" [checked]="f.forCustomer" (change)="set({ forCustomer: $any($event.target).checked })" /> {{ i18n.t('detail.fileVisible') }}
+        </label>
+      } @else {
+        <label class="flex items-center gap-2 text-sm">
+          <input type="number" min="0" max="1440" class="input input-sm w-20 rounded-sm max-lg:h-11" [value]="f.minutes" (input)="set({ minutes: $any($event.target).value })" /> {{ i18n.t('time.minutes') }}
+        </label>
+      }
+      <div class="ml-auto flex gap-1">
+        <ui-button variant="ghost" [small]="true" (click)="closed.emit()">{{ i18n.t('common.cancel') }}</ui-button>
+        <ui-button type="submit" [small]="true" [loading]="saving()" [disabled]="!canSave()">{{ i18n.t('common.save') }}</ui-button>
+      </div>
+    </div>
+  </form>
+}

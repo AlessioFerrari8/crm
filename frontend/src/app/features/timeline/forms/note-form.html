@@ -1,0 +1,11 @@
+<form class="space-y-2" (submit)="$event.preventDefault(); save()">
+  <textarea class="textarea w-full rounded-sm" rows="3" maxlength="4000" data-first [placeholder]="i18n.t('timeline.note.text')" [attr.aria-label]="i18n.t('timeline.note.text')"
+            [value]="form().text" (input)="set({ text: $any($event.target).value })"></textarea>
+  <app-composer-footer tab="note" [label]="i18n.t('timeline.note.save')" [disabled]="!form().text.trim()">
+    <!-- l'area clienti mostra solo le note segnate qui: di partenza no -->
+    <label class="flex cursor-pointer items-center gap-2 text-sm max-lg:min-h-11">
+      <input type="checkbox" class="checkbox checkbox-sm rounded-sm" [checked]="form().forCustomer" (change)="set({ forCustomer: $any($event.target).checked })" />
+      {{ i18n.t('detail.fileVisible') }}
+    </label>
+  </app-composer-footer>
+</form>
