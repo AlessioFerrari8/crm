@@ -1,17 +1,19 @@
 @if (summary()) {
-  @if (last() || next() || customer()) {
-    <div class="mt-1 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+  @if (last() || next() || customer() || plannable()) {
+    <div class="mt-1 flex min-h-8 flex-wrap items-center gap-x-6 gap-y-1 text-sm">
       @if (last() || customer()) {
         <p><span class="text-base-content/70">{{ i18n.t('timeline.last') }}</span> {{ last() ?? i18n.t('timeline.last.none') }}</p>
       }
       @if (next(); as n) {
         <p>
-          <span class="text-base-content/70">{{ i18n.t('timeline.next') }}</span> <a [routerLink]="n.link" class="link link-hover">{{ n.title }}</a>@if (n.when; as when) {, <span [class.text-error]="when.late">{{ when.text }}</span>}
+          <span class="text-base-content/70">{{ i18n.t('timeline.next') }}</span>&ngsp;<a [routerLink]="n.link" class="link link-hover">{{ n.title }}</a>@if (n.when; as when) {, <span [class.text-error]="when.late">{{ when.text }}</span>}
         </p>
+      } @else if (plannable()) {
+        <ui-button variant="ghost" [small]="true" (click)="composer.show('task')">{{ i18n.t('timeline.plan') }}</ui-button>
       }
     </div>
   }
 } @else if (customer()) {
   <!-- il posto delle due righe, perché la pagina non salti -->
-  <div class="mt-1 h-6" aria-hidden="true"></div>
+  <div class="mt-1 h-8" aria-hidden="true"></div>
 }

@@ -1,6 +1,6 @@
 @let it = item();
 @let h = head();
-<lucide-icon aria-hidden="true" [img]="iconFor(h.icon)" [size]="16" class="shrink-0 text-base-content/70" />
+<lucide-icon aria-hidden="true" [img]="iconFor(h.icon)" [size]="16" class="mt-0.5 shrink-0 text-base-content/70" />
 <div class="min-w-0 flex-1">
   <div class="flex flex-wrap items-baseline gap-x-3">
     <p class="min-w-0 flex-1 basis-60 text-sm break-words">
@@ -46,6 +46,10 @@
     @if (clipped() || it.data.truncated) {
       <button type="button" class="link link-hover text-xs text-base-content/70 max-lg:min-h-11" [attr.aria-expanded]="open()" (click)="toggle()">{{ i18n.t(open() ? 'timeline.showLess' : 'timeline.showAll') }}</button>
     }
+  }
+
+  @if (unanswered()) {
+    <button type="button" class="btn btn-sm mt-1.5 rounded-sm max-lg:min-h-11" (click)="composer.show('meeting', it.id)">{{ i18n.t('timeline.howWasIt') }}</button>
   }
 
   @if (it.kind !== 'file' && it.files.length > 0) {

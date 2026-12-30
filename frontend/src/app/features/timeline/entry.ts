@@ -11,6 +11,7 @@ import { I18nService } from '../../services/i18n';
 import { ObjectTypeService } from '../../services/object-type.service';
 import { RecordsService } from '../../services/records.service';
 import { ActivitiesService } from './activities.service';
+import { ComposerState } from './composer-state';
 import { EntryEdit } from './entry-edit';
 import { TimelineItem } from './timeline.models';
 import { entryHead, isComing, timeOf } from './timeline-view';
@@ -28,6 +29,7 @@ export class TimelineEntry {
   private readonly records = inject(RecordsService);
   private readonly activities = inject(ActivitiesService);
   private readonly confirm = inject(ConfirmService);
+  protected readonly composer = inject(ComposerState);
   private readonly types = inject(ObjectTypeService).objects;
   protected readonly iconFor = resolveObjectIcon;
 
@@ -54,6 +56,9 @@ export class TimelineEntry {
     const { kind, data, origin } = this.item();
     return kind === 'note' ? !!data.mine && this.ctx().canWrite(origin?.objectKey) : !!data.canEdit;
   });
+
+  // una riunione finita di cui nessuno ha scritto l'esito
+  protected readonly unanswered = computed(() => this.item().kind === 'event' && this.item().status === 'ended' && this.composer.offers('meeting'));
 
   protected readonly editing = signal(false);
   protected readonly open = signal(false);

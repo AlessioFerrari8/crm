@@ -8,6 +8,7 @@ import { RecordContext } from '../../core/record-context';
 import { AuthService } from '../../services/auth.service';
 import { I18nService } from '../../services/i18n';
 import { ActivitiesService } from './activities.service';
+import { ComposerState } from './composer-state';
 import { TimelineStream } from './stream';
 
 const note = (id: string, more = {}) => ({ id, kind: 'note', at: '2026-12-01T09:00:00Z', text: `testo ${id}`, author: 'Anna', files: [], origin: null, data: { mine: true, recordId: 'r1' }, ...more });
@@ -27,7 +28,7 @@ describe('timeline of a record', () => {
   beforeEach(async () => {
     TestBed.configureTestingModule({
       imports: [TimelineStream],
-      providers: [RecordContext, provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { user: signal({}) } }]
+      providers: [RecordContext, ComposerState, provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { user: signal({}) } }]
     });
     TestBed.inject(I18nService).use('it');
     http = TestBed.inject(HttpTestingController);

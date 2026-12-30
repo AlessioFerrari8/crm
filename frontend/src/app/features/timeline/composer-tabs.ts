@@ -18,14 +18,54 @@ export interface ComposerTab {
   load(): Promise<Type<ComposerForm>>;
 }
 
+// lasciare qualcosa da fare: la scheda Attività, e "E poi?" nelle altre
+export function canPlan(ctx: RecordContext): boolean {
+  return ctx.moduleOn('tasks') && ctx.canWrite('task');
+}
+
+// si parla con un cliente: l'azienda, una persona, o un record che ne ha uno
+function canTalk(ctx: RecordContext, channel: string): boolean {
+  const customer = ['company', 'contact'];
+  const has = customer.includes(ctx.objectKey()) || !!ctx.type()?.fields.some((f) => f.type === 'RELATION' && customer.includes(f.key));
+  return has && ctx.canWrite('activity') && ctx.moduleOn(channel);
+}
+
 // Che cosa si può scrivere su un record, nell'ordine in cui si vede
 export const COMPOSER_TABS: ComposerTab[] = [
   {
     id: 'note',
-    labelKey: 'timeline.tab.note',
+    labelKey: 'timeline.kind.note',
     icon: 'pencil',
     when: (ctx) => ctx.canWrite(),
     load: () => import('./forms/note-form').then((m) => m.NoteForm)
+  },
+  {
+    id: 'call',
+    labelKey: 'timeline.kind.call',
+    icon: 'phone',
+    when: (ctx) => canTalk(ctx, 'channel_phone'),
+    load: () => import('./forms/call-form').then((m) => m.CallForm)
+  },
+  {
+    id: 'meeting',
+    labelKey: 'timeline.kind.meeting',
+    icon: 'users',
+    when: (ctx) => canTalk(ctx, 'channel_meetings'),
+    load: () => import('./forms/meeting-form').then((m) => m.MeetingForm)
+  },
+  {
+    id: 'message',
+    labelKey: 'timeline.chat.other',
+    icon: 'message-circle',
+    when: (ctx) => canTalk(ctx, 'channel_whatsapp'),
+    load: () => import('./forms/message-form').then((m) => m.MessageForm)
+  },
+  {
+    id: 'task',
+    labelKey: 'timeline.tab.task',
+    icon: 'check-square',
+    when: canPlan,
+    load: () => import('./forms/task-form').then((m) => m.TaskForm)
   }
 
   // lane: email

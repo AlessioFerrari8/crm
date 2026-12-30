@@ -1,4 +1,4 @@
-import { effect, inject, Injectable, signal, WritableSignal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal, WritableSignal } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { RecordContext } from '../../core/record-context';
@@ -7,6 +7,7 @@ import { I18nService, TranslationKey } from '../../services/i18n';
 import { ToastService } from '../../services/toast.service';
 import { ActivitiesService } from './activities.service';
 import { draftKey, keepDraft, readDraft } from './composer-draft';
+import { COMPOSER_TABS } from './composer-tabs';
 
 // Il compositore della scheda aperta. Vive accanto a RecordContext: lo apre anche chi sta fuori, il riassunto e il flusso
 @Injectable()
@@ -17,6 +18,8 @@ export class ComposerState {
   private readonly toasts = inject(ToastService);
   private readonly i18n = inject(I18nService);
 
+  // le schede che ha chi guarda, su questo record
+  readonly tabs = computed(() => COMPOSER_TABS.filter((t) => t.when(this.ctx)));
   // la scheda in uso; null: chiuso
   readonly tab = signal<string | null>(null);
   // sul telefono sta in un foglio, che si apre e si chiude
@@ -44,6 +47,10 @@ export class ComposerState {
     this.event.set(event);
     this.tab.set(tab);
     this.sheet.set(true);
+  }
+
+  offers(tab: string): boolean {
+    return this.tabs().some((t) => t.id === tab);
   }
 
   // I campi di una scheda: ripartono dalla bozza e la tengono aggiornata. Da chiamare dove si può usare inject()
