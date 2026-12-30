@@ -6,6 +6,6 @@
       {{ i18n.t('timeline.due') }}
       <input type="datetime-local" class="input input-sm w-auto rounded-sm max-lg:h-11" [value]="form().due || morning" (change)="set({ due: $any($event.target).value })" />
     </label>
-    <ui-user-picker [label]="i18n.t('timeline.assignee')" [value]="form().assignee ?? me()" (valueChange)="set({ assignee: $event })" />
+    <ui-user-picker class="max-lg:[&_select]:h-11" [label]="i18n.t('timeline.assignee')" [value]="form().assignee ?? me()" (valueChange)="set({ assignee: $event })" />
   </app-composer-footer>
 </form>

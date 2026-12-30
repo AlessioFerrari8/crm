@@ -27,7 +27,7 @@
   <app-composer-footer tab="meeting" [label]="i18n.t(planning() ? 'timeline.meeting.plan' : 'timeline.meeting.save')">
     <app-minutes-field [value]="minutes()" (valueChange)="set({ minutes: $event })" />
     @if (planning()) {
-      <ui-user-picker [label]="i18n.t('timeline.assignee')" [value]="form().assignee ?? me()" (valueChange)="set({ assignee: $event })" />
+      <ui-user-picker class="max-lg:[&_select]:h-11" [label]="i18n.t('timeline.assignee')" [value]="form().assignee ?? me()" (valueChange)="set({ assignee: $event })" />
     }
   </app-composer-footer>
 </form>
