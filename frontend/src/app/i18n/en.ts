@@ -23,6 +23,7 @@ import { modulesEn } from './en/modules';
 import { setupEn } from './en/setup';
 
 // lane: cronologia
+import { timelineEn } from './en/timeline';
 
 // lane: attivita
 
@@ -88,6 +89,7 @@ export const en = {
   ...todayEn,
 
   // lane: cronologia
+  ...timelineEn,
 
   // lane: attivita
 
