@@ -1,5 +1,6 @@
 import { InputSignal, Type } from '@angular/core';
 
+import { CUSTOMER_KEYS } from '../models/customer';
 import { DOCUMENT_KEYS } from '../models/document-line';
 import { RecordContext } from './record-context';
 
@@ -33,7 +34,7 @@ export const RECORD_BLOCKS: RecordBlock[] = [
     type: 'fields',
     area: 'main',
     order: 20,
-    when: () => true,
+    when: (ctx) => !CUSTOMER_KEYS.includes(ctx.objectKey()),
     load: () => import('../pages/record-detail/blocks/fields-block').then((m) => m.FieldsBlock)
   },
   {
@@ -72,6 +73,14 @@ export const RECORD_BLOCKS: RecordBlock[] = [
   // lane: oggi
 
   // lane: cronologia
+  {
+    // al centro di questi c'è la cronologia
+    type: 'customer-fields',
+    area: 'aside',
+    order: 10,
+    when: (ctx) => CUSTOMER_KEYS.includes(ctx.objectKey()),
+    load: () => import('../pages/record-detail/blocks/fields-block').then((m) => m.FieldsBlock)
+  },
   {
     type: 'timeline',
     area: 'main',

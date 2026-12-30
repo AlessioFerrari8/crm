@@ -112,9 +112,10 @@ describe('record page', () => {
       expect(new Set(RECORD_ACTIONS.map((a) => a.id)).size).toBe(RECORD_ACTIONS.length);
     });
 
-    it('give a contact the common sections and actions', () => {
+    it('give a contact its timeline in the middle and its fields on the side', () => {
       open('contact');
-      expect(blocks()).toEqual(['fields', 'links', 'timeline', 'time', 'files']);
+      expect(blocks()).toEqual(['customer-fields', 'links', 'timeline', 'time', 'files']);
+      expect(RECORD_BLOCKS.filter((b) => b.when(ctx) && b.area === 'main').map((b) => b.type)).toEqual(['timeline']);
       expect(actions()).toEqual(['duplicate', 'edit', 'delete']);
     });
 

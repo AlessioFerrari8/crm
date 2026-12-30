@@ -53,6 +53,7 @@ export const recordsIt = {
   'detail.duplicate': 'Duplica',
   'detail.edit': 'Modifica',
   'detail.delete': 'Elimina',
+  'detail.fields': 'Dettagli',
   'detail.links': 'Collegamenti',
   'detail.linkAdd': '+ Collega record',
   'detail.linkTargetType': 'Tipo di record',
