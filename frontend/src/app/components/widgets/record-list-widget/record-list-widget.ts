@@ -18,6 +18,7 @@ import { catchError, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { formatFieldValue } from '../../../core/field-format';
 import { I18nService } from '../../../services/i18n';
+import { UserDirectory } from '../../../services/user-directory.service';
 
 // "Ultimi 5 lead", "I miei ticket aperti": una lista di record, non un'aggregazione
 // Quindi non passa da /api/reports/run, usa il motore delle liste (queryAdvanced)
@@ -34,6 +35,7 @@ export class RecordListWidget implements OnInit {
   private readonly recordsService = inject(RecordsService);
   private readonly objectTypes = inject(ObjectTypeService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly directory = inject(UserDirectory);
 
   readonly widget = input.required<DashboardWidget>();
 
@@ -53,6 +55,7 @@ export class RecordListWidget implements OnInit {
         switchMap((obj) => {
           // le colonne sono quelle marcate showInList; se cambiassero lì, cambiano anche qui
           this.columns.set((obj?.fields ?? []).filter((f) => f.showInList).slice(0, 3));
+          if (this.columns().some((f) => f.type === 'USER')) this.directory.load();
           return this.recordsService
             .queryAdvanced(this.objectKey(), {
               filter: (q['filter'] as never) ?? undefined,
@@ -70,6 +73,7 @@ export class RecordListWidget implements OnInit {
   }
 
   protected value(rec: RecordItem, f: FieldDef): string {
-    return formatFieldValue(f, f.key === 'status' ? rec.status : rec.data[f.key]);
+    const raw = f.key === 'status' ? rec.status : rec.data[f.key];
+    return (f.type === 'USER' && this.directory.nameOf(String(raw))) || formatFieldValue(f, raw);
   }
 }

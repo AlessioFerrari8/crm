@@ -10,8 +10,12 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
+import tools.jackson.databind.annotation.JsonSerialize;
+
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 // Entity generica del motore metadata-driven: i valori dei campi dinamici vivono in `data` (jsonb),
@@ -28,6 +32,10 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Record {
+
+    // il token fa accettare il preventivo a chi lo conosce, l'IP è un dato del cliente: li usa solo il programma. Non
+    // escono in nessuna risposta, e non ci si filtra né raggruppa: provando i valori si ricaverebbero lo stesso
+    public static final Set<String> PRIVATE_KEYS = Set.of("acceptToken", "acceptIp");
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -47,10 +55,22 @@ public class Record {
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb", nullable = false)
+    @JsonSerialize(using = VisibleDataSerializer.class)
     private Map<String, Object> data;
 
     @Column(nullable = false)
     private boolean isDeleted = false;
+
+    public Map<String, Object> visibleData() {
+        return visible(data);
+    }
+
+    static Map<String, Object> visible(Map<String, Object> data) {
+        if (data == null || PRIVATE_KEYS.stream().noneMatch(data::containsKey)) return data;
+        Map<String, Object> rest = new LinkedHashMap<>(data);
+        rest.keySet().removeAll(PRIVATE_KEYS);
+        return rest;
+    }
 
     @Override
     public boolean equals(Object o) {

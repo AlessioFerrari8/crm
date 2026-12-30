@@ -1,6 +1,6 @@
 import { Observable } from 'rxjs';
 
-import { convertToOrder, copyAcceptLink, duplicate, generateEInvoice, printPdf, remove, revise } from '../pages/record-detail/actions';
+import { convertToOrder, copyAcceptLink, duplicate, generateEInvoice, printPdf, openOrder, remove, revise } from '../pages/record-detail/actions';
 import { TranslationKey } from '../services/i18n';
 import { IconName } from './object-icons';
 import { RecordContext } from './record-context';
@@ -37,7 +37,8 @@ export const RECORD_ACTIONS: RecordAction[] = [
   },
   { id: 'e-invoice', labelKey: 'detail.einvoice', icon: 'file-code', kind: 'menu', when: (ctx) => ctx.objectKey() === 'invoice' && ctx.canWrite(), run: generateEInvoice },
   { id: 'revise', labelKey: 'detail.newRevision', icon: 'repeat', kind: 'menu', when: (ctx) => ctx.objectKey() === 'quote' && ctx.editable(), run: revise },
-  { id: 'to-order', labelKey: 'detail.toOrder', icon: 'package-check', kind: 'primary', when: (ctx) => ctx.objectKey() === 'quote' && ctx.editable(), run: convertToOrder },
+  { id: 'to-order', labelKey: 'detail.toOrder', icon: 'package-check', kind: 'primary', when: (ctx) => ctx.objectKey() === 'quote' && ctx.editable() && !ctx.order()?.converted, run: convertToOrder },
+  { id: 'open-order', labelKey: 'detail.openOrder', icon: 'package-check', kind: 'primary', when: (ctx) => !!ctx.order()?.id, run: openOrder },
 
   // lane: guscio
 

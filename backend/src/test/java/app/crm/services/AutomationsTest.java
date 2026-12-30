@@ -22,7 +22,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.util.AopTestUtils;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -46,6 +48,8 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 // il giro vero, dal salvataggio all'esecuzione in un altro thread
 class AutomationsTest extends AbstractAuthzTest {
@@ -421,5 +425,42 @@ class AutomationsTest extends AbstractAuthzTest {
         mvc.perform(patch("/api/workflows/{id}", wf.getId()).with(as(owner)).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"isActive\":true}")).andExpect(status().isOk());
         assertThat(workflows.findById(wf.getId()).orElseThrow().getOffCode()).isNull();
+    }
+
+    @Test
+    void anInvalidOrMissingCronIsRefusedOnSave() throws Exception {
+        String valid = "{\"name\":\"Prova orario\",\"trigger\":{\"type\":\"schedule\",\"cron\":\"0 7 * * *\"}}";
+        MockHttpServletResponse created = mvc.perform(post("/api/workflows").with(as(owner))
+                .contentType(MediaType.APPLICATION_JSON).content(valid)).andReturn().getResponse();
+        assertThat(created.getStatus()).isEqualTo(200);
+        UUID id = UUID.fromString(JsonPath.read(created.getContentAsString(), "$.id"));
+        mine.add(workflows.findById(id).orElseThrow());
+
+        for (String body : List.of(
+                "{\"name\":\"Senza orario\",\"trigger\":{\"type\":\"schedule\"}}",
+                "{\"name\":\"Orario vuoto\",\"trigger\":{\"type\":\"schedule\",\"cron\":\"  \"}}",
+                "{\"name\":\"Orario storto\",\"trigger\":{\"type\":\"schedule\",\"cron\":\"ogni mattina\"}}")) {
+            MockHttpServletResponse refused = mvc.perform(post("/api/workflows").with(as(owner))
+                    .contentType(MediaType.APPLICATION_JSON).content(body)).andReturn().getResponse();
+            assertThat(refused.getStatus()).isEqualTo(400);
+            assertThat(JsonPath.<String>read(refused.getContentAsString(), "$.code")).isEqualTo("WORKFLOW_CRON_INVALID");
+            assertThat(JsonPath.<String>read(refused.getContentAsString(), "$.message"))
+                    .isEqualTo("L'orario di questa automazione non è valido: non partirà.");
+        }
+
+        for (String trigger : List.of("{\"type\":\"schedule\"}", "{\"type\":\"schedule\",\"cron\":\"ogni mattina\"}")) {
+            MockHttpServletResponse refused = mvc.perform(patch("/api/workflows/{id}", id).with(as(owner))
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"trigger\":" + trigger + "}")).andReturn().getResponse();
+            assertThat(refused.getStatus()).isEqualTo(400);
+            assertThat(JsonPath.<String>read(refused.getContentAsString(), "$.code")).isEqualTo("WORKFLOW_CRON_INVALID");
+            assertThat(workflows.findById(id).orElseThrow().getTrigger()).containsEntry("cron", "0 7 * * *");
+        }
+
+        MockHttpServletResponse updated = mvc.perform(patch("/api/workflows/{id}", id).with(as(owner))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"trigger\":{\"type\":\"schedule\",\"cron\":\"30 8 * * 1-5\"}}"))
+                .andReturn().getResponse();
+        assertThat(updated.getStatus()).isEqualTo(200);
+        assertThat(JsonPath.<String>read(updated.getContentAsString(), "$.cronError")).isNull();
+        assertThat(JsonPath.<String>read(updated.getContentAsString(), "$.trigger.cron")).isEqualTo("30 8 * * 1-5");
     }
 }

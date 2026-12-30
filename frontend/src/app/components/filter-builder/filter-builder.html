@@ -34,16 +34,62 @@
               <option value="true">{{ i18n.t('common.yes') }}</option>
               <option value="false">{{ i18n.t('common.no') }}</option>
             </select>
+          } @else if (info.user) {
+            @if (opShape(cond.op) === 'list') {
+              <select multiple class="select select-xs rounded-sm flex-1 min-w-32" (change)="setListPick($index, $event)">
+                <option value="$me" [selected]="isPicked(cond.value, '$me')">{{ i18n.t('filter.me') }}</option>
+                @for (p of people(); track p.id) {
+                  <option [value]="p.id" [selected]="isPicked(cond.value, p.id)">{{ p.name }}</option>
+                }
+                @for (s of strayUsers(cond.value); track s) {
+                  <option [value]="s" selected>{{ s }}</option>
+                }
+              </select>
+            } @else {
+              <select class="select select-xs rounded-sm flex-1 min-w-32" [value]="scalarText(cond.value)"
+                      (change)="setPick($index, $any($event.target).value)">
+                <option value=""></option>
+                <option value="$me" [selected]="cond.value === '$me'">{{ i18n.t('filter.me') }}</option>
+                @for (p of people(); track p.id) {
+                  <option [value]="p.id" [selected]="cond.value === p.id">{{ p.name }}</option>
+                }
+                @if (strayUser(cond.value); as stray) {
+                  <option [value]="stray" selected>{{ stray }}</option>
+                }
+              </select>
+            }
+          } @else if (info.kind === 'select') {
+            @if (opShape(cond.op) === 'list') {
+              <select multiple class="select select-xs rounded-sm flex-1 min-w-32" (change)="setListPick($index, $event)">
+                @for (o of info.options ?? []; track o.value) {
+                  <option [value]="o.value" [selected]="isPicked(cond.value, o.value)">{{ labelOf(o) }}</option>
+                }
+              </select>
+            } @else {
+              <select class="select select-xs rounded-sm flex-1 min-w-24" [value]="scalarText(cond.value)"
+                      (change)="setPick($index, $any($event.target).value)">
+                <option value=""></option>
+                @for (o of info.options ?? []; track o.value) {
+                  <option [value]="o.value" [selected]="cond.value === o.value">{{ labelOf(o) }}</option>
+                }
+                @if (strayOption(info, cond.value); as stray) {
+                  <option [value]="stray" selected>{{ stray }}</option>
+                }
+              </select>
+            }
+          } @else if (info.field) {
+            <div class="flex-1 min-w-40">
+              <app-relation-input
+                [field]="relationField(info.field, cond.op)"
+                [value]="relationValue(cond.value)"
+                (valueChange)="setRelation($index, $event)" />
+            </div>
           } @else {
             <input class="input input-xs rounded-sm flex-1 min-w-24"
                    [type]="inputType(cond)"
                    [placeholder]="cond.op === 'in' || cond.op === 'nin' ? i18n.t('filter.listPlaceholder') : i18n.t('filter.valuePlaceholder')"
                    [value]="displayValue(cond.value)"
                    (input)="setValue($index, 'value', $any($event.target).value)" />
-          }
-          @if (info.me) {
-            <button type="button" class="btn btn-xs rounded-sm" [class.btn-primary]="isMe(cond.value)"
-                    (click)="setMe($index)">{{ i18n.t('filter.me') }}</button>
           }
         }
         @if (cond.op === 'between') {

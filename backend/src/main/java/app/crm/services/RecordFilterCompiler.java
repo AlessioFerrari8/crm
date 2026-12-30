@@ -5,6 +5,7 @@ import app.crm.dtos.SortSpec;
 import app.crm.entities.FieldDef;
 import app.crm.entities.FieldType;
 import app.crm.entities.ObjectType;
+import app.crm.entities.Record;
 import app.crm.exceptions.ApiException;
 import app.crm.exceptions.BadRequestException;
 import org.springframework.beans.factory.annotation.Value;
@@ -381,7 +382,7 @@ public class RecordFilterCompiler {
     }
 
     private FieldDef findField(ObjectType obj, String key) {
-        return obj.getFields().stream().filter(f -> f.getKey().equals(key)).findFirst().orElse(null);
+        return obj.getFields().stream().filter(f -> f.getKey().equals(key) && !Record.PRIVATE_KEYS.contains(key)).findFirst().orElse(null);
     }
 
     private String escapeLike(String s) {

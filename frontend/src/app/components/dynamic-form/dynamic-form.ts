@@ -5,6 +5,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } 
 import { FieldDef, FieldType, pointsToOff } from '../../models/object-type';
 import { SimilarCustomer } from '../../models/customer';
 import { CustomerService } from '../../services/customer.service';
+import { PermissionService } from '../../core/permissions';
 import { FileInput } from '../file-input/file-input';
 import { RelationInput } from '../relation-input/relation-input';
 import { UiButton } from '../ui/button';
@@ -89,6 +90,7 @@ export class DynamicForm implements OnInit {
   protected readonly labelOf = labelOf;
   private readonly fb = inject(FormBuilder);
   private readonly types = inject(ObjectTypeService).objects;
+  private readonly permissions = inject(PermissionService);
 
   readonly fields = input.required<FieldDef[]>();
   readonly initialData = input<Record<string, unknown>>({});
@@ -220,6 +222,12 @@ export class DynamicForm implements OnInit {
     }
     return order.map((name) => ({ name, fields: bySection.get(name)! }));
   });
+
+  // obbligatorio e da scegliere in un elenco che il ruolo non può leggere: senza dirlo non si capisce perché non salva
+  protected blocked(def: FieldDef): boolean {
+    const target = def.config?.['targetObject'];
+    return def.required && typeof target === 'string' && !this.permissions.can(target, 'read') && !this.form.get(def.key)?.value?.length;
+  }
 
   protected optionsOf(def: FieldDef) {
     return def.options ?? [];

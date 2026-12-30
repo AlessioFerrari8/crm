@@ -14,6 +14,7 @@ import { RecordItem } from '../../models/record';
 import { formatFieldValue } from '../../core/field-format';
 import { labelOf, pluralOf } from '../../core/label';
 import { I18nService } from '../../services/i18n';
+import { UserDirectory } from '../../services/user-directory.service';
 
 // duplicati di un modulo e fusione affiancata. Il flusso è il seguente:
 // scegli il modulo -> lista delle coppie somiglianti -> confronto campo per campo
@@ -36,6 +37,7 @@ export class Duplicates {
   private readonly objectTypeService = inject(ObjectTypeService);
   private readonly toasts = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly directory = inject(UserDirectory);
 
   protected readonly objects = toSignal(
     this.objectTypeService.load().pipe(catchError(() => of<ObjectType[]>([]))),
@@ -77,6 +79,7 @@ export class Duplicates {
   // due findOne in parallelo. La lista dei candidati ha solo gli id e i titoli, per il confronto
   // servono i dati interi
   protected compare(dc: DuplicateCandidate): void {
+    this.directory.load();
     forkJoin({
       left: this.recordsService.findOne(this.objectKey(), dc.leftId),
       right: this.recordsService.findOne(this.objectKey(), dc.rightId),
@@ -108,7 +111,7 @@ export class Duplicates {
     if (!rec) return '-';
 
     const raw = fd.key === 'status' ? rec.status : rec.data[fd.key];
-    return formatFieldValue(fd, raw);
+    return (fd.type === 'USER' && this.directory.nameOf(String(raw))) || formatFieldValue(fd, raw);
   }
 
   // differenza: si evidenziano solo i campi dove i due record non coincidono

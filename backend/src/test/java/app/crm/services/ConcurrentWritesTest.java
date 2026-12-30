@@ -98,7 +98,7 @@ class ConcurrentWritesTest extends AbstractAuthzTest {
                     f.get();
                     done++;
                 } catch (ExecutionException e) {
-                    assertThat(e.getCause()).isInstanceOfAny(BadRequestException.class, app.crm.exceptions.ApiException.class);
+                    assertThat(e.getCause()).isInstanceOfAny(BadRequestException.class, ApiException.class);
                 }
             }
         }

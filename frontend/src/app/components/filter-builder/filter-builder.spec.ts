@@ -1,4 +1,7 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 
 import { FilterBuilder } from './filter-builder';
 import {
@@ -10,6 +13,7 @@ import {
   opsForKind
 } from '../../models/filter';
 import { FIELD_TYPES, FieldDef, FieldType } from '../../models/object-type';
+import { PersonOption } from '../../models/person-option';
 import { I18nService } from '../../services/i18n';
 
 const fieldTypes = (): FieldType[] => FIELD_TYPES;
@@ -45,14 +49,20 @@ const field = (key: string, type: FieldType, extra: Partial<FieldDef> = {}): Fie
 
 describe('filter builder', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [FilterBuilder] });
+    TestBed.configureTestingModule({
+      imports: [FilterBuilder],
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    });
     TestBed.inject(I18nService).use('it');
   });
 
-  const render = (fields: FieldDef[], value: FilterGroup): ComponentFixture<FilterBuilder> => {
+  const render = (fields: FieldDef[], value: FilterGroup, people: PersonOption[] = []): ComponentFixture<FilterBuilder> => {
     const fixture = TestBed.createComponent(FilterBuilder);
     fixture.componentRef.setInput('fields', fields);
     fixture.componentRef.setInput('value', value);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.match((r) => r.url.endsWith('/api/users/options')).forEach((r) => r.flush(people));
     fixture.detectChanges();
     return fixture;
   };
@@ -63,27 +73,78 @@ describe('filter builder', () => {
     fixture.detectChanges();
   };
 
-  it('offers "io" ($me) for the owner and user fields, both single and in a list', () => {
-    const fixture = render([field('agent', 'USER')], {
-      combinator: 'and',
-      conditions: [
-        { field: 'ownerId', op: 'eq' },
-        { field: 'agent', op: 'in' }
+  it('offers people from the directory and "io" ($me) for the owner and user fields, single and in a list', () => {
+    const fixture = render(
+      [field('agent', 'USER')],
+      {
+        combinator: 'and',
+        conditions: [
+          { field: 'ownerId', op: 'eq' },
+          { field: 'agent', op: 'in' }
+        ]
+      },
+      [
+        { id: 'u1', name: 'Anna Bianchi', active: true },
+        { id: 'u2', name: 'Luca Neri', active: true }
       ]
-    });
+    );
     const root = fixture.nativeElement as HTMLElement;
-    const me = () => [...root.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'io');
-    expect(me()).toHaveLength(2);
+    const selects = [...root.querySelectorAll('select')] as HTMLSelectElement[];
+    const owner = selects[3];
+    const agent = selects[6];
+    expect(owner.multiple).toBe(false);
+    expect([...owner.options].map((o) => o.textContent?.trim())).toEqual(['', 'io', 'Anna Bianchi', 'Luca Neri']);
+    expect([...owner.options].map((o) => o.value)).toEqual(['', '$me', 'u1', 'u2']);
+    expect(agent.multiple).toBe(true);
+    expect([...agent.options].map((o) => o.value)).toEqual(['$me', 'u1', 'u2']);
 
-    me()[0].click();
+    owner.value = 'u1';
+    owner.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    me()[1].click();
-    fixture.detectChanges();
+    expect((fixture.componentInstance.value().conditions[0] as { value?: unknown }).value).toBe('u1');
 
-    const [owner, agent] = fixture.componentInstance.value().conditions;
-    expect((owner as { value?: unknown }).value).toBe('$me');
-    expect((agent as { value?: unknown }).value).toEqual(['$me']);
-    expect(me().every((b) => b.classList.contains('btn-primary'))).toBe(true);
+    owner.value = '$me';
+    owner.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect((fixture.componentInstance.value().conditions[0] as { value?: unknown }).value).toBe('$me');
+
+    agent.options[0].selected = true;
+    agent.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const agentCond = fixture.componentInstance.value().conditions[1] as { value?: unknown };
+    expect(agentCond.value).toEqual(['$me']);
+  });
+
+  it('shows status once with its labels and leaves hidden fields out', () => {
+    const fixture = render(
+      [
+        field('status', 'STATUS', {
+          label: 'Stato',
+          options: [
+            { value: 'accepted', label: 'Accettato' },
+            { value: 'sent', label: 'Inviato' }
+          ]
+        }),
+        field('acceptToken', 'TEXT', { label: 'Token del link', hidden: true }),
+        field('company', 'RELATION', { label: 'Azienda', config: { targetObject: 'company' } })
+      ],
+      { combinator: 'and', conditions: [{ field: 'status', op: 'eq' }] }
+    );
+    const root = fixture.nativeElement as HTMLElement;
+    const selects = [...root.querySelectorAll('select')] as HTMLSelectElement[];
+    const fields = [...selects[1].options].map((o) => o.textContent?.trim());
+    expect(fields.filter((f) => f === 'Stato')).toHaveLength(1);
+    expect(fields).not.toContain('Token del link');
+    expect([...selects[2].options].map((o) => o.value)).toEqual(['eq', 'ne', 'in', 'nin', 'isEmpty', 'isNotEmpty']);
+
+    const value = selects[3];
+    expect(value.tagName).toBe('SELECT');
+    expect([...value.options].map((o) => o.textContent?.trim())).toEqual(['', 'Accettato', 'Inviato']);
+    expect([...value.options].map((o) => o.value)).toEqual(['', 'accepted', 'sent']);
+    value.value = 'accepted';
+    value.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect((fixture.componentInstance.value().conditions[0] as { value?: unknown }).value).toBe('accepted');
   });
 
   it('proposes only comparisons valid for the field type and fixes the operator when the field changes', () => {
@@ -147,7 +208,7 @@ describe('filter builder', () => {
 
     change(fixture, selects()[1], 'agent');
     expect(condition().op).toBe('eq');
-    expect([...root.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'io')).toBe(true);
+    expect([...selects()[3].options].map((o) => o.value)).toContain('$me');
   });
 
   it('changes to in with an empty list so the server never receives a missing value', () => {
@@ -188,8 +249,10 @@ describe('filter builder', () => {
     expect(filterKindOf('BOOLEAN')).toBe('boolean');
     expect(filterKindOf('USER')).toBe('list');
     expect(filterKindOf('RELATION')).toBe('list');
+    expect(filterKindOf('STATUS')).toBe('select');
+    expect(filterKindOf('SELECT')).toBe('select');
 
-    const kinds: FilterKind[] = ['text', 'number', 'date', 'boolean', 'list'];
+    const kinds: FilterKind[] = ['text', 'number', 'date', 'boolean', 'list', 'select'];
     for (const kind of kinds) {
       expect(opsForKind(kind)).toContain(defaultOpForKind(kind));
     }
@@ -228,5 +291,40 @@ describe('filter builder', () => {
     });
     const input = (fixture.nativeElement as HTMLElement).querySelector('input') as HTMLInputElement;
     expect(input.type).toBe('time');
+  });
+
+  it('searches linked records instead of typing their id', async () => {
+    vi.useFakeTimers();
+    try {
+      const fixture = render(
+        [field('company', 'RELATION', { label: 'Azienda', config: { targetObject: 'company' } })],
+        { combinator: 'and', conditions: [{ field: 'company', op: 'eq' }] }
+      );
+      const root = fixture.nativeElement as HTMLElement;
+      const picker = root.querySelector('app-relation-input');
+      expect(picker).toBeTruthy();
+      const search = picker!.querySelector('input') as HTMLInputElement;
+      search.value = 'Rossi';
+      search.dispatchEvent(new Event('input'));
+      await vi.advanceTimersByTimeAsync(300);
+      fixture.detectChanges();
+
+      const http = TestBed.inject(HttpTestingController);
+      const req = http.expectOne((r) => r.url.endsWith('/api/records/company') && r.params.get('q') === 'Rossi');
+      req.flush({
+        items: [{
+          id: 'c1', title: 'Rossi Srl', status: null, ownerId: null, data: {},
+          createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z'
+        }],
+        total: 1, page: 1, pageSize: 8, object: null, relationTitles: {}
+      });
+      fixture.detectChanges();
+      const result = [...picker!.querySelectorAll('button')].find((b) => b.textContent?.includes('Rossi Srl'))!;
+      result.click();
+      fixture.detectChanges();
+      expect((fixture.componentInstance.value().conditions[0] as { value?: unknown }).value).toBe('c1');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -18,6 +18,7 @@ export interface MenuItem {
 // larghezze dell'elenco, w-56 e w-48
 const LIST_WIDTH = 224;
 const NARROW_WIDTH = 192;
+const EDGE = 8;
 
 // Pulsante che apre un elenco di azioni, come "Altro". Tastiera: frecce, Inizio, Fine, Esc
 @Component({
@@ -92,10 +93,41 @@ export class UiMenu {
   }
 
   show(): void {
-    // a filo del bordo destro del pulsante, a meno che così esca dallo schermo a sinistra
-    this.alignRight.set(this.host.getBoundingClientRect().right >= (this.narrow() ? NARROW_WIDTH : LIST_WIDTH) + 8);
+    // a filo del bordo destro del pulsante, a meno che così esca dallo spazio visibile a sinistra
+    const width = this.narrow() ? NARROW_WIDTH : LIST_WIDTH;
+    const rect = this.host.getBoundingClientRect();
+    const [left, right] = this.visibleRange(rect);
+    const rightStart = rect.right - width;
+    const leftStart = rect.left;
+    const fitsRight = rightStart >= left + EDGE && rect.right <= right - EDGE;
+    const fitsLeft = leftStart >= left + EDGE && leftStart + width <= right - EDGE;
+    const spill = (start: number) => Math.max(0, left + EDGE - start) + Math.max(0, start + width - (right - EDGE));
+    this.alignRight.set(fitsRight || (!fitsLeft && spill(rightStart) <= spill(leftStart)));
     this.open.set(true);
     setTimeout(() => this.entries()[0]?.focus());
+  }
+
+  // spazio orizzontale in cui l'elenco si vede: viewport, contenitori che tagliano e barra laterale
+  private visibleRange(host: DOMRect): [number, number] {
+    let left = 0;
+    let right = document.documentElement.clientWidth || window.innerWidth;
+    for (let el = this.host.parentElement; el && el !== document.documentElement; el = el.parentElement) {
+      const style = getComputedStyle(el);
+      const ox = style.overflowX || style.overflow;
+      const oy = style.overflowY || style.overflow;
+      const clips = (ox && ox !== 'visible') || (oy && oy !== 'visible');
+      if (!clips) continue;
+      const box = el.getBoundingClientRect();
+      left = Math.max(left, box.left + el.clientLeft);
+      right = Math.min(right, box.left + el.clientLeft + (el.clientWidth || box.width));
+    }
+    const side = document.querySelector('.drawer-side');
+    const panel = side?.querySelector('aside');
+    if (side && panel && !side.contains(this.host) && getComputedStyle(side).visibility !== 'hidden' && getComputedStyle(panel).visibility !== 'hidden') {
+      const box = panel.getBoundingClientRect();
+      if (box.width > 0 && box.right > 0 && box.right <= host.left + 1) left = Math.max(left, box.right);
+    }
+    return [left, right];
   }
 
   protected pick(item: MenuItem): void {

@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import app.crm.dtos.ReportQuery;
 import app.crm.dtos.ReportResult;
 import app.crm.entities.ObjectType;
+import app.crm.entities.Record;
 import app.crm.exceptions.BadRequestException;
 import app.crm.exceptions.NotFoundException;
 import app.crm.repositories.ObjectTypeRepository;
@@ -36,7 +37,7 @@ public class ReportEngine {
     // solo lettere, cifre e underscore: qualsiasi altra cosa è un tentativo di injection
     // o un errore, in entrambi i casi va fermata qui
     private static String safeKey(String key) {
-        if (key == null || !key.matches("^[A-Za-z0-9_]{1,64}$")) {
+        if (key == null || !key.matches("^[A-Za-z0-9_]{1,64}$") || Record.PRIVATE_KEYS.contains(key)) {
             throw new BadRequestException("Invalid field name: " + key);
         }
         return key;

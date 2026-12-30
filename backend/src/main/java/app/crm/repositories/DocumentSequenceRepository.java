@@ -23,6 +23,8 @@ public interface DocumentSequenceRepository extends JpaRepository<DocumentSequen
     // senza lock, per chi guarda soltanto
     Optional<DocumentSequence> findOneByObjectKeyAndYear(String objectKey, int year);
 
+    boolean existsByObjectKey(String objectKey);
+
     @Modifying
     @Query(value = "insert into document_sequence (id, object_key, year, counter) values (:id, :key, :year, 0) "
             + "on conflict (object_key, year) do nothing", nativeQuery = true)

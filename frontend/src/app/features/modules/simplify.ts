@@ -3,6 +3,7 @@ import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, I
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, combineLatest, EMPTY, Observable, of, startWith, Subject, switchMap } from 'rxjs';
 
+import { PermissionService } from '../../core/permissions';
 import { UiButton } from '../../components/ui/button';
 import { UiSpinner } from '../../components/ui/spinner';
 import { I18nService, TranslationKey } from '../../services/i18n';
@@ -23,6 +24,7 @@ const TITLES: TranslationKey[] = ['setup.trade', 'setup.work', 'simplify.review'
 export class Simplify {
   protected readonly i18n = inject(I18nService);
   private readonly setup = inject(SetupService);
+  private readonly permissions = inject(PermissionService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -60,6 +62,11 @@ export class Simplify {
         if (!status) return;
         this.trades.set(status.trades);
         this.trade.update((t) => t ?? status.trade);
+        // chi ha già scelto il mestiere ha già risposto: le risposte si leggono da quello che è acceso
+        if (status.trade) {
+          this.invoicing.update((v) => v ?? (this.permissions.moduleOn('invoices') ? 'yes' : 'no'));
+          this.stock.update((v) => v ?? this.permissions.moduleOn('stock'));
+        }
         this.focusQuestion();
       });
   }

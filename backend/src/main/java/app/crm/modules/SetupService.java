@@ -9,6 +9,7 @@ import app.crm.entities.Workspace;
 import app.crm.exceptions.ApiException;
 import app.crm.i18n.Messages;
 import app.crm.i18n.RequestLanguage;
+import app.crm.repositories.DocumentSequenceRepository;
 import app.crm.repositories.ObjectTypeRepository;
 import app.crm.repositories.WorkspaceRepository;
 import app.crm.security.Actor;
@@ -49,6 +50,7 @@ public class SetupService {
     private final ModuleSwitchService switches;
     private final MenuService menuService;
     private final DocumentNumberService numbers;
+    private final DocumentSequenceRepository sequences;
     private final AuditService auditService;
     private final ObjectProvider<ModuleReady> ready;
     private final ObjectTypeSeeder seeder;
@@ -198,6 +200,10 @@ public class SetupService {
             if (Boolean.TRUE.equals(answers.stock())) wanted.add("stock");
             for (ModuleView module : modules) {
                 if (module.onAtStart() || module.enabled() && module.records() > 0) wanted.add(module.key());
+                // chi ha impostato la numerazione le fatture le fa, anche se qui non ne ha ancora
+                if ("invoices".equals(module.key()) && module.enabled() && sequences.existsByObjectKey("invoice")) {
+                    wanted.add(module.key());
+                }
             }
             wanted.retainAll(shown.keySet());
         }

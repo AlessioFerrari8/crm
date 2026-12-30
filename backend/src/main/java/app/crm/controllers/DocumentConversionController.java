@@ -6,6 +6,7 @@ package app.crm.controllers;
     import app.crm.services.DocumentConversionService;
     import lombok.RequiredArgsConstructor;
     import org.springframework.http.ResponseEntity;
+    import org.springframework.web.bind.annotation.GetMapping;
     import org.springframework.web.bind.annotation.PathVariable;
     import org.springframework.web.bind.annotation.PostMapping;
     import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,6 +21,11 @@ package app.crm.controllers;
 public class DocumentConversionController {
 
     private final DocumentConversionService documentConversionService;
+
+    @GetMapping("/quote/{id}/order")
+    public DocumentConversionService.ConvertedOrder order(@CurrentActor Actor actor, @PathVariable UUID id) {
+        return documentConversionService.orderOf(actor, id);
+    }
 
     @PostMapping("/quote/{id}/convert-to-order")
     public ResponseEntity<Record> convert(@CurrentActor Actor actor, @PathVariable UUID id) {

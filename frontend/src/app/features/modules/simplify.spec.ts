@@ -64,4 +64,24 @@ describe('simplify the menu', () => {
     expect(done).toHaveBeenCalledOnce();
     expect(TestBed.inject(SetupService).undoable()?.undoToken).toBe('t');
   });
+
+  it('starts from the answers already given', async () => {
+    Element.prototype.scrollIntoView ??= () => undefined;
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { user: () => ({ disabledModules: ['stock'] }) } }]
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const page = TestBed.createComponent(Simplify);
+    const root = page.nativeElement as HTMLElement;
+    const next = async () => {
+      root.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await page.whenStable();
+    };
+    await page.whenStable();
+    http.expectOne(`${API_BASE_URL}/api/setup`).flush({ trade: 'installers', trades: [{ key: 'installers', name: 'Impianti' }] });
+    await page.whenStable();
+    await next();
+    await next();
+    expect(http.expectOne(`${API_BASE_URL}/api/setup/proposal`).request.body).toEqual({ trade: 'installers', invoicing: 'yes', stock: false });
+  });
 });

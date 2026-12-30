@@ -72,6 +72,7 @@ class SetupTest extends AbstractAuthzTest {
         names = jdbc.queryForList("SELECT key, label, plural_label, labels::text AS labels FROM object_type");
         hidden = jdbc.queryForList("UPDATE record SET is_deleted = true WHERE is_deleted = false RETURNING id", UUID.class);
         owner = user(systemRole("owner"));
+        jdbc.update("DELETE FROM document_sequence WHERE object_key = 'invoice'");
         company(true);
     }
 
@@ -269,6 +270,15 @@ class SetupTest extends AbstractAuthzTest {
         mvc.perform(get("/api/objects").with(as(owner)))
                 .andExpect(jsonPath("$[?(@.key == 'asset')].pluralLabel", contains(oldName)));
         send(post("/api/setup/undo"), Map.of("undoToken", token)).andExpect(status().isGone());
+    }
+
+    @Test
+    void simplifyKeepsInvoicesWhenTheirNumberingIsSet() throws Exception {
+        company(false);
+        jdbc.update("INSERT INTO document_sequence (id, object_key, year, counter) VALUES (gen_random_uuid(), 'invoice', ?, 41)",
+                LocalDate.now().getYear());
+        send(post("/api/setup/proposal"), Map.of("trade", "workshop", "invoicing", "no", "stock", false))
+                .andExpect(jsonPath("$.on", hasItem("invoices")));
     }
 
     @Test

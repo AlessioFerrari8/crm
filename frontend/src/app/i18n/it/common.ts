@@ -102,6 +102,7 @@ export const commonIt = {
   'form.defaultSection': 'Generale',
   'form.selectEmpty': '—',
   'form.invalidValue': 'Valore non valido',
+  'form.noAccess': '«{field}» è obbligatorio, ma non hai il permesso di vedere quello che collega: chiedilo al titolare.',
   'form.submitDefault': 'Salva',
 
   'money.invalid': 'Scrivi un importo, per esempio {example}',

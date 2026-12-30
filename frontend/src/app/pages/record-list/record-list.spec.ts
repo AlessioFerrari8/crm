@@ -136,7 +136,7 @@ describe('record list', () => {
     view.click();
     fixture.detectChanges();
 
-    expect(root.textContent).toContain('Ho tolto le condizioni sui campi che non esistono più: company.');
+    expect(root.textContent).toContain('Ho tolto le condizioni che non valgono più: company.');
   });
 
   it('shows the message of a 400 for a filter field that no longer exists', async () => {

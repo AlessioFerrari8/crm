@@ -104,6 +104,10 @@ export function revise(ctx: RecordContext): Observable<unknown> {
     .pipe(tap((revision) => router.navigate(['/o', 'quote', revision.id])));
 }
 
+export function openOrder(ctx: RecordContext): void {
+  void inject(Router).navigate(['/o', 'sales_order', ctx.order()?.id]);
+}
+
 // preventivo -> ordine, crea un ordine nuovo con le stesse righe e ci porta sopra
 // il preventivo resta modificabile
 export function convertToOrder(ctx: RecordContext): Observable<unknown> {

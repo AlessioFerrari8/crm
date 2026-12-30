@@ -8,6 +8,7 @@ import app.crm.exceptions.ApiException;
 import app.crm.exceptions.BadRequestException;
 import app.crm.exceptions.NotFoundException;
 import app.crm.exceptions.ApiException;
+import app.crm.i18n.Messages;
 import app.crm.repositories.DocumentLineRepository;
 import app.crm.repositories.ObjectTypeRepository;
 import app.crm.repositories.RecordLinkRepository;
@@ -46,6 +47,7 @@ class QuoteRevisionTest extends AbstractIntegrationTest {
     @Autowired private ObjectTypeRepository types;
     @Autowired private DocumentConversionService conversion;
     @Autowired private DocumentLineService documentLines;
+    @Autowired private Messages messages;
 
     private Actor actor(String role) {
         return new Actor(UUID.randomUUID(), ActorType.USER, role + "@example.com",
@@ -239,6 +241,18 @@ class QuoteRevisionTest extends AbstractIntegrationTest {
         Record old = stored("quote", Map.of("number", "T-14", "status", "superseded"));
         assertEquals("QUOTE_SUPERSEDED", assertThrows(BadRequestException.class, () ->
                 conversion.quoteToOrder(owner, old.getId())).getCode());
+    }
+
+    @Test
+    void convertingAnAlreadyConvertedQuoteIsRefusedWithATranslatedCode() {
+        Actor owner = actor("owner");
+        Record q = stored("quote", Map.of("number", "T-18", "status", "sent"));
+        conversion.quoteToOrder(owner, q.getId());
+
+        ApiException error = assertThrows(ApiException.class, () -> conversion.quoteToOrder(owner, q.getId()));
+        assertEquals("QUOTE_ALREADY_CONVERTED", error.getCode());
+        assertEquals("Questo preventivo è già stato convertito in un ordine.", messages.text(error.getCode(), error.getParams(), "it"));
+        assertEquals("This quote has already been converted to an order.", messages.text(error.getCode(), error.getParams(), "en"));
     }
 
     // amount è il vecchio importo a mano, nascosto ma ancora letto da report e workflow

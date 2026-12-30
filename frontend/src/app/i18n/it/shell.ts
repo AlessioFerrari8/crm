@@ -26,7 +26,7 @@ export const shellIt = {
   'palette.section.records': 'Record',
   'palette.section.goTo': 'Vai a',
   'palette.section.actions': 'Azioni',
-  'palette.action.new': 'Nuovo {label}',
+  'palette.action.new': 'Nuovo: {label}',
 
   'nav.home': 'Oggi',
   'nav.dashboards': 'Dashboard',
