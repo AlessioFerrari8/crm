@@ -12,7 +12,7 @@ import { RecordsService } from '../../services/records.service';
 import { completionChange, Completions } from './completions';
 import { todayListLink } from './today-link';
 import { TodayRows } from './today-rows';
-import { greetingKey, longDate, mainBlocks } from './today-view';
+import { belowMoney, greetingKey, longDate, mainBlocks } from './today-view';
 import { TodayItem, TodayResponse } from './today.models';
 import { TodayService } from './today.service';
 
@@ -38,6 +38,7 @@ export class Today {
   private readonly stepsHidden = signal(localStorage.getItem(HIDDEN_STEPS) === 'true');
   protected readonly money = formatCurrency;
   protected readonly listLink = todayListLink;
+  protected readonly belowMoney = belowMoney;
 
   protected readonly main = computed(() => mainBlocks(this.data()?.blocks ?? []));
   protected readonly upcoming = computed(() => this.data()?.blocks.find((b) => b.key === 'upcoming') ?? null);

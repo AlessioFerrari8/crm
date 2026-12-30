@@ -1,7 +1,8 @@
-import { TodayBlock } from './today.models';
+import { TranslationKey } from '../../services/i18n';
+import { TodayBlock, TodayItem } from './today.models';
 
 // ordine della colonna principale; 'upcoming' sta di lato
-const MAIN = ['late', 'today', 'appointments', 'waiting'];
+const MAIN = ['late', 'today', 'appointments', 'outcome', 'waiting', 'recontact'];
 
 export function mainBlocks(blocks: TodayBlock[]): TodayBlock[] {
   return blocks.filter((b) => b.key !== 'upcoming').sort((a, b) => rank(a.key) - rank(b.key));
@@ -11,6 +12,30 @@ export function mainBlocks(blocks: TodayBlock[]): TodayBlock[] {
 function rank(key: string): number {
   const i = MAIN.indexOf(key);
   return i < 0 ? MAIN.length : i;
+}
+
+// sul telefono i soldi vengono dopo il proprio lavoro e prima di chi aspetta
+export function belowMoney(key: string): boolean {
+  return rank(key) > MAIN.indexOf('outcome');
+}
+
+export interface RowAction {
+  label: TranslationKey;
+  route: string[];
+  query: Record<string, string>;
+}
+
+// il pulsante di una riga: la scheda del cliente già pronta a scrivere. Una riunione di cui non si vede il cliente si racconta
+// dalla sua scheda
+export function rowAction(item: TodayItem, blockKey: string): RowAction | null {
+  if (blockKey === 'outcome') {
+    const about = item.customer ?? item;
+    return { label: 'today.writeOutcome', route: ['/o', about.objectKey, about.id], query: { log: 'meeting', event: item.id } };
+  }
+  if (blockKey === 'recontact') {
+    return { label: 'today.logCall', route: ['/o', item.objectKey, item.id], query: { log: 'call' } };
+  }
+  return null;
 }
 
 export function greetingKey(hour: number): 'today.morning' | 'today.afternoon' | 'today.evening' {

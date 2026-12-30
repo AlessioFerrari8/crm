@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { completionChange, Completions, UNDO_MS } from './completions';
 import { TodayBlock, TodayItem } from './today.models';
-import { greetingKey, mainBlocks, rowWhen } from './today-view';
+import { belowMoney, greetingKey, mainBlocks, rowWhen } from './today-view';
 
 const item: TodayItem = {
   id: 't1', objectKey: 'task', title: 'Richiamare', subtitle: null, at: '2041-03-10', amount: null,
@@ -57,6 +57,12 @@ describe('today view', () => {
   it('keeps the next days out of the main column, so the page can be empty with them', () => {
     expect(mainBlocks([block('upcoming')])).toEqual([]);
     expect(mainBlocks([block('waiting'), block('late')]).map((b) => b.key)).toEqual(['late', 'waiting']);
+  });
+
+  it('puts what I have to tell with my day, and who to contact again last', () => {
+    expect(mainBlocks(['recontact', 'waiting', 'outcome', 'appointments', 'today'].map(block)).map((b) => b.key))
+      .toEqual(['today', 'appointments', 'outcome', 'waiting', 'recontact']);
+    expect(['late', 'outcome', 'waiting', 'recontact', 'something'].map(belowMoney)).toEqual([false, false, true, true, true]);
   });
 
   it('greets by hour and writes only the time for today', () => {

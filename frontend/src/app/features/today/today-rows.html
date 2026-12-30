@@ -1,7 +1,8 @@
 <ul class="divide-y divide-base-200">
   @for (item of items(); track item.id) {
     @let closed = done().has(item.id);
-    <li class="flex min-h-11 items-center gap-2 px-3 py-1 hover:bg-base-200/50">
+    @let action = rowAction(item);
+    <li class="flex min-h-11 flex-wrap items-center gap-2 px-3 py-1 hover:bg-base-200/50">
       @if (item.canComplete) {
         <label class="-ml-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
           <input type="checkbox" class="checkbox checkbox-sm rounded-sm" [checked]="closed" [disabled]="closed"
@@ -31,6 +32,13 @@
             <div class="text-sm">{{ money(item.amount) }}</div>
           }
           <div [class.text-error]="item.overdue" [class.text-base-content/60]="!item.overdue">{{ when(item) }}</div>
+        </div>
+      }
+      @if (action) {
+        <!-- sul telefono va sotto: accanto al titolo non ci sta -->
+        <div class="basis-full sm:basis-auto">
+          <a class="btn btn-sm min-h-11 rounded-sm sm:min-h-0" [routerLink]="action.route" [queryParams]="action.query"
+            [attr.aria-label]="i18n.t(action.label) + ': ' + item.title">{{ i18n.t(action.label) }}</a>
         </div>
       }
     </li>

@@ -15,7 +15,7 @@
       <div class="contents lg:flex lg:flex-col lg:gap-4">
         @for (block of main(); track block.key) {
           <section class="rounded-sm border border-base-300 bg-base-100 lg:order-none"
-            [class.order-2]="block.key !== 'late' && block.key !== 'today' && block.key !== 'appointments'">
+            [class.order-2]="belowMoney(block.key)">
             <h2 class="border-b border-base-300 px-3 py-2 text-sm font-semibold">
               {{ blockTitle(block.key) }} <span class="font-normal text-base-content/60">{{ block.total }}</span>
             </h2>
