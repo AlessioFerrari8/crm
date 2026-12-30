@@ -3,6 +3,7 @@ package app.crm.timeline;
 import app.crm.dtos.UpsertRecordDto;
 import app.crm.entities.Record;
 import app.crm.exceptions.ApiException;
+import app.crm.modules.ModuleService;
 import app.crm.repositories.FileObjectRepository;
 import app.crm.repositories.RecordRepository;
 import app.crm.security.Actor;
@@ -57,6 +58,7 @@ public class ActivityService {
     private final RecordRelations relations;
     private final FileObjectRepository files;
     private final AuthorNames authorNames;
+    private final ModuleService modules;
     private final ApplicationEventPublisher events;
 
     @Transactional(readOnly = true)
@@ -67,6 +69,9 @@ public class ActivityService {
     public ActivityView create(Actor actor, ActivityDto dto, String ip) {
         access.assertCanWrite(actor);
         if (dto.kind() == null || !KINDS.containsKey(dto.kind())) throw invalid("ACTIVITY_KIND_UNKNOWN");
+        // un canale spento non prende niente di nuovo; quello che c'è già si legge e si corregge
+        String module = ChannelModules.of(dto.kind(), dto.channel());
+        if (module != null) modules.assertEnabled(module);
         if (dto.eventId() != null && !MEETING.equals(dto.kind())) throw invalid("ACTIVITY_EVENT_NOT_MEETING");
         Record event = dto.eventId() == null ? null : openEvent(actor, dto.eventId());
         List<Record> about = about(actor, dto, event);

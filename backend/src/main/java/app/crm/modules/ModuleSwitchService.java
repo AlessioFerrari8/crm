@@ -46,6 +46,9 @@ public class ModuleSwitchService {
             UNION ALL SELECT 'projects', count(*) FROM time_entry
             UNION ALL SELECT 'support', count(*) FROM portal_user
             UNION ALL SELECT 'channel_email', count(*) FROM mailbox_config
+            UNION ALL SELECT 'channel_phone', count(*) FROM activity WHERE kind = 'call' AND is_deleted = false
+            UNION ALL SELECT 'channel_meetings', count(*) FROM activity WHERE kind = 'meeting' AND is_deleted = false
+            UNION ALL SELECT 'channel_whatsapp', count(*) FROM activity WHERE kind = 'chat' AND channel = 'whatsapp' AND is_deleted = false
             UNION ALL SELECT 'agents', count(*) FROM api_key WHERE revoked_at IS NULL
             """;
 
