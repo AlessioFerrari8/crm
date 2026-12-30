@@ -195,6 +195,9 @@ describe('record list', () => {
     const theirs = rows.find((li) => li.textContent?.includes('Sua'))!;
     expect(mine.textContent).toContain('Ripristina');
     expect(mine.textContent).toContain('Elimina per sempre');
+    // quando è finito nel cestino, senza i secondi
+    expect(mine.textContent).toMatch(/\d\d:\d\d/);
+    expect(mine.textContent).not.toMatch(/:\d\d:\d\d/);
     expect(theirs.textContent).not.toContain('Ripristina');
     expect(theirs.textContent).not.toContain('Elimina per sempre');
   });

@@ -27,7 +27,7 @@ import { UiSpinner } from '../../components/ui/spinner';
 import { completeFilter, FilterGroup, NATIVE_FILTER_FIELDS } from '../../models/filter';
 import { errorKey } from '../../core/error-message';
 import { pageTitle } from '../../core/brand';
-import { FieldCell, fieldCell, formatFieldValue } from '../../core/field-format';
+import { FieldCell, fieldCell, formatDate, formatFieldValue } from '../../core/field-format';
 import { FieldDef, pointsToOff } from '../../models/object-type';
 import { PermissionService } from '../../core/permissions';
 import { RecordItem, SortSpec } from '../../models/record';
@@ -58,7 +58,7 @@ import { UserDirectory } from '../../services/user-directory.service';
 import { labelOf, pluralOf } from '../../core/label';
 import { ColumnCell, LIST_COLUMNS, loadColumns } from '../../core/list-columns';
 import { decodeFilter, encodeFilter } from '../../core/list-link';
-import { currentLocale, I18nService } from '../../services/i18n';
+import { I18nService } from '../../services/i18n';
 import { ObjectTypeService } from '../../services/object-type.service';
 
 type RecordView = 'table' | 'board' | 'calendar';
@@ -521,7 +521,7 @@ export class RecordList {
   }
 
   protected trashDate(rec: RecordItem): string {
-    return new Date(rec.updatedAt).toLocaleString(currentLocale());
+    return formatDate(rec.updatedAt, true);
   }
 
   // viste salvate

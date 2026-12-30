@@ -9,6 +9,7 @@ import { FieldDef, FieldOption } from '../models/object-type';
 
 import { DEFAULT_PREFERENCE, UserPreference } from '../models/user-preference';
 import { currentLocale, tr } from '../services/i18n';
+import { toLocalInput } from './date-time';
 import { labelOf } from './label';
 import { telHref } from './phone-number';
 import { readStoredFile } from './stored-file';
@@ -143,15 +144,18 @@ function withSymbol(formatted: string, pref: UserPreference = currentPref): stri
 }
 
 // le DATE arrivano come 'YYYY-MM-DD': formattate a mano per evitare lo shift di fuso di new Date()
-function formatDate(raw: unknown, withTime: boolean): string {
-  if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-    const [y, m, d] = raw.split('-');
-    return currentPref.dateFormat
-      .replace('dd', d).replace('MM', m).replace('yyyy', y);
-  }
+export function formatDate(raw: unknown, withTime: boolean): string {
+  if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)) return preferredDay(raw);
   const dt = new Date(raw as string);
   if (Number.isNaN(dt.getTime())) return String(raw);
-  return withTime ? dt.toLocaleString(currentLocale()) : dt.toLocaleDateString(currentLocale());
+  // un istante, nell'ora di chi guarda e senza i secondi
+  const [day, time] = toLocalInput(dt.toISOString()).split('T');
+  return withTime ? `${preferredDay(day)} ${time}` : preferredDay(day);
+}
+
+function preferredDay(day: string): string {
+  const [y, m, d] = day.split('-');
+  return currentPref.dateFormat.replace('dd', d).replace('MM', m).replace('yyyy', y);
 }
 
 

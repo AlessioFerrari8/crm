@@ -57,6 +57,7 @@ describe('workflows tab', () => {
     http.expectOne((r) => r.url.endsWith('/api/objects')).flush([]);
     expect(root.textContent).toContain('12 controllati · 1 trovato · 1 fallito');
     expect(root.textContent?.match(/controllati/g)).toHaveLength(1);
+    expect(root.textContent).not.toMatch(/:\d\d:\d\d/);
     expect(root.textContent).toContain("L'orario di questa automazione non è valido: non partirà.");
   });
 

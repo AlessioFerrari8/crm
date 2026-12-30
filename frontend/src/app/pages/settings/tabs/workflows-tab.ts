@@ -4,11 +4,12 @@ import { Subject, catchError, of, startWith, switchMap, tap } from 'rxjs';
 
 import { UiSpinner } from '../../../components/ui/spinner';
 import { TRIGGER_LABEL_KEYS, WorkflowEditor } from '../../../components/workflow-editor/workflow-editor';
+import { formatDate } from '../../../core/field-format';
 import { Workflow, WorkflowRun } from '../../../models/admin';
 import { WfGraph, synthGraph } from '../../../models/workflow-graph';
 import { AdminService } from '../../../services/admin.service';
 import { ConfirmService } from '../../../services/confirm.service';
-import { currentLocale, I18nService, TranslationKey } from '../../../services/i18n';
+import { I18nService, TranslationKey } from '../../../services/i18n';
 
 @Component({
   selector: 'app-workflows-tab',
@@ -125,7 +126,7 @@ export class WorkflowsTab {
   }
 
   protected runDate(r: WorkflowRun): string {
-    return new Date(r.startedAt).toLocaleString(currentLocale());
+    return formatDate(r.startedAt, true);
   }
 
   protected cronErrorText(w: Workflow): string {
