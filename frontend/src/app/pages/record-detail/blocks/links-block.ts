@@ -13,7 +13,7 @@ import { ObjectTypeService } from '../../../services/object-type.service';
 import { RecordsService } from '../../../services/records.service';
 
 // collegamenti messi a mano con altri record: elenco, aggiunta, rimozione. Quelli dei campi si leggono fra i campi e nei
-// riquadri di features/timeline/related.ts
+// riquadri di features/timeline/related.ts; di un campo nascosto, come la richiesta da cui nasce un'attività, solo qui
 @Component({
   selector: 'app-links-block',
   imports: [RouterLink],
@@ -29,8 +29,8 @@ export class LinksBlock {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly ctx = input.required<RecordContext>();
-  protected readonly outgoing = computed(() => this.ctx().outgoing().filter((l) => !this.fromField(l)));
-  protected readonly incoming = computed(() => this.ctx().incoming().filter((l) => !this.fromField(l)));
+  protected readonly outgoing = computed(() => this.ctx().outgoing().filter((l) => !this.elsewhere(l)));
+  protected readonly incoming = computed(() => this.ctx().incoming().filter((l) => !this.elsewhere(l)));
 
   protected readonly linkFormOpen = signal(false);
   protected readonly linkTargetKey = signal('');
@@ -61,8 +61,13 @@ export class LinksBlock {
   );
 
   // il server li chiama <tipo>.<campo>
-  private fromField(link: RecordLink): boolean {
+  protected fromField(link: RecordLink): boolean {
     return link.relationKey.startsWith(`${link.source.objectType?.key ?? this.ctx().objectKey()}.`);
+  }
+
+  private elsewhere(link: RecordLink): boolean {
+    const [type, field] = link.relationKey.split('.');
+    return this.fromField(link) && !this.allObjects().find((t) => t.key === type)?.fields.some((f) => f.key === field && f.hidden);
   }
 
   protected onLinkSearch(q: string): void {

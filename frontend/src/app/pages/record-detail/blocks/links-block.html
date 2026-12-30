@@ -58,7 +58,7 @@
           } @else {
             <span>{{ link.target.title }}</span>
           }
-          @if (ctx().canWrite()) {
+          @if (ctx().canWrite() && !fromField(link)) {
             <button class="ml-auto p-1 text-base-content/60 hover:text-error" [title]="i18n.t('detail.removeLinkTitle')"
                   (click)="removeLink(link.id)">✕</button>
           }
@@ -72,7 +72,7 @@
           } @else {
             <span>{{ link.source.title }}</span>
           }
-          @if (ctx().canWrite()) {
+          @if (ctx().canWrite() && !fromField(link)) {
             <button class="ml-auto p-1 text-base-content/60 hover:text-error" [title]="i18n.t('detail.removeLinkTitle')"
                   (click)="removeLink(link.id)">✕</button>
           }

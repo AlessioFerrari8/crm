@@ -9,7 +9,7 @@ import { AuthService } from '../../../services/auth.service';
 import { LinksBlock } from './links-block';
 
 describe('links of a record', () => {
-  it('lists the ones made by hand: a field shows its own', async () => {
+  it('lists the ones made by hand and those of a hidden field: the others are read where they are', async () => {
     TestBed.configureTestingModule({
       providers: [RecordContext, provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { user: signal({}) } }]
     });
@@ -26,14 +26,18 @@ describe('links of a record', () => {
       ],
       incoming: [
         { id: '3', relationKey: 'quote.contact', source: record('q', 'PREV-1', 'quote'), target: me },
-        { id: '4', relationKey: 'quote.nota', source: record('c', 'Verdi srl', 'company'), target: me }
+        { id: '4', relationKey: 'quote.nota', source: record('c', 'Verdi srl', 'company'), target: me },
+        { id: '5', relationKey: 'task.about', source: record('t', 'Richiamare', 'task'), target: me }
       ]
     });
     const f = TestBed.createComponent(LinksBlock);
     f.componentRef.setInput('ctx', ctx);
     f.autoDetectChanges();
+    http.expectOne((r) => r.url.endsWith('/api/objects')).flush([{ key: 'task', fields: [{ key: 'about', type: 'RELATION', hidden: true }] }]);
     await f.whenStable();
-    const links = [...(f.nativeElement as HTMLElement).querySelectorAll('li a')].map((a) => a.textContent);
-    expect(links).toEqual(['Bianchi srl', 'Verdi srl']);
+    const rows = [...(f.nativeElement as HTMLElement).querySelectorAll('li')];
+    expect(rows.map((li) => li.querySelector('a')?.textContent)).toEqual(['Bianchi srl', 'Verdi srl', 'Richiamare']);
+    // quello di un campo non si toglie da qui
+    expect(rows.map((li) => !!li.querySelector('button'))).toEqual([true, true, false]);
   });
 });
