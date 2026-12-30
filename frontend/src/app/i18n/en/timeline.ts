@@ -30,6 +30,7 @@ export const timelineEn: Record<keyof typeof timelineIt, string> = {
   'timeline.chat.sms': 'Text message',
   'timeline.chat.telegram': 'Telegram message',
   'timeline.chat.other': 'Message',
+  'timeline.chat.pasted': 'WhatsApp conversation',
   'timeline.dir.call.in': 'received',
   'timeline.dir.call.out': 'made',
   'timeline.dir.email.in': 'received',
@@ -46,7 +47,7 @@ export const timelineEn: Record<keyof typeof timelineIt, string> = {
   'timeline.next': 'Next step:',
   'timeline.plan': 'Plan the next step',
   'timeline.late': '{days} late',
-  'timeline.minutes': '{n} min',
+  'timeline.minutes': '{n}\u00a0min',
   'timeline.atTime': '{day} at {time}',
 
   'timeline.from': 'from {what}',
@@ -112,6 +113,6 @@ export const timelineEn: Record<keyof typeof timelineIt, string> = {
   'timeline.then': 'What next?',
   'timeline.then.example': 'For example: send the quote',
   'timeline.due': 'By',
-  'timeline.assignee': 'Assigned to',
+  'timeline.assignee': 'Who',
   'timeline.saveKeys': 'Ctrl+Enter',
 };

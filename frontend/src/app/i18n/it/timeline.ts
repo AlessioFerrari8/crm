@@ -28,6 +28,7 @@ export const timelineIt = {
   'timeline.chat.sms': 'SMS',
   'timeline.chat.telegram': 'Messaggio Telegram',
   'timeline.chat.other': 'Messaggio',
+  'timeline.chat.pasted': 'Conversazione WhatsApp',
   'timeline.dir.call.in': 'ricevuta',
   'timeline.dir.call.out': 'fatta',
   'timeline.dir.email.in': 'ricevuta',
@@ -44,7 +45,7 @@ export const timelineIt = {
   'timeline.next': 'Prossimo passo:',
   'timeline.plan': 'Pianifica il prossimo passo',
   'timeline.late': 'in ritardo di {days}',
-  'timeline.minutes': '{n} min',
+  'timeline.minutes': '{n}\u00a0min',
   'timeline.atTime': '{day} alle {time}',
 
   'timeline.from': 'da {what}',
@@ -110,6 +111,6 @@ export const timelineIt = {
   'timeline.then': 'E poi?',
   'timeline.then.example': 'Per esempio: inviare il preventivo',
   'timeline.due': 'Entro',
-  'timeline.assignee': 'Se ne occupa',
+  'timeline.assignee': 'Chi',
   'timeline.saveKeys': 'Ctrl+Invio',
 };

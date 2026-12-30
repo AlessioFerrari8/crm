@@ -81,9 +81,10 @@ export function nextStepWhen(next: NonNullable<TimelineSummary['nextStep']>, now
   return { text: next.kind === 'event' ? tr('timeline.atTime', { day, time: timeOf(next.at) }) : day, late: false };
 }
 
+// con spazi che non vanno a capo
 export function minutesWords(minutes: number): string {
   if (minutes < 60) return tr('timeline.minutes', { n: minutes });
-  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
+  return `${Math.floor(minutes / 60)}h\u00a0${String(minutes % 60).padStart(2, '0')}m`;
 }
 
 // ── il flusso ──
@@ -164,14 +165,16 @@ function head(icon: IconName, word: string, details: string[] = []): EntryHead {
 }
 
 function talk(kind: ActivityKind, item: TimelineItem): EntryHead {
-  const word = kind === 'chat' ? chatWord(item.channel) : tr(`timeline.kind.${kind}`);
+  const word = kind === 'chat' ? chatWord(item) : tr(`timeline.kind.${kind}`);
   const direction = item.direction && kind !== 'meeting' ? tr(`timeline.dir.${kind}.${item.direction}`) : '';
   const outcome = item.outcome && item.outcome !== 'done' ? tr(`timeline.outcome.${item.outcome}`) : '';
   const status = item.status === 'failed' || item.status === 'queued' ? tr(`timeline.status.${item.status}`) : '';
   return head(KIND_ICONS[kind], word, [direction, outcome, minutesOf(item), status]);
 }
 
-function chatWord(channel: TimelineItem['channel']): string {
+// un messaggio va o viene; una conversazione incollata ha dentro tutti e due
+function chatWord({ channel, direction, kind }: TimelineItem): string {
+  if (kind === 'chat' && channel === 'whatsapp' && !direction) return tr('timeline.chat.pasted');
   return tr(channel === 'whatsapp' || channel === 'sms' || channel === 'telegram' ? `timeline.chat.${channel}` : 'timeline.chat.other');
 }
 

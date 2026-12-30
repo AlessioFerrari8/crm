@@ -41,7 +41,7 @@ describe('timeline in words', () => {
   });
 
   it('writes the minutes like the hours of a record', () => {
-    expect([minutesWords(5), minutesWords(60), minutesWords(95)]).toEqual(['5 min', '1h 00m', '1h 35m']);
+    expect([minutesWords(5), minutesWords(60), minutesWords(95)]).toEqual(['5\u00a0min', '1h\u00a000m', '1h\u00a035m']);
   });
 });
 
@@ -101,11 +101,13 @@ describe('what an entry is', () => {
 
   it('says direction, outcome and length of a conversation', () => {
     expect(read({ kind: 'call', outcome: 'no_answer', status: 'done' })).toBe('Chiamata · Non risponde');
-    expect(read({ kind: 'call', direction: 'in', outcome: 'answered', durationMin: 5 })).toBe('Chiamata · ricevuta · Risposto · 5 min');
+    expect(read({ kind: 'call', direction: 'in', outcome: 'answered', durationMin: 5 })).toBe('Chiamata · ricevuta · Risposto · 5\u00a0min');
     expect(read({ kind: 'chat', channel: 'whatsapp', direction: 'out' })).toBe('Messaggio WhatsApp · inviato');
     expect(read({ kind: 'chat', channel: 'other' })).toBe('Messaggio');
+    // incollata: ha dentro quello che si è scritto e quello che si è ricevuto
+    expect(read({ kind: 'chat', channel: 'whatsapp' })).toBe('Conversazione WhatsApp');
     // una riunione fatta non ha bisogno di dirlo
-    expect(read({ kind: 'meeting', outcome: 'done', durationMin: 60 })).toBe('Riunione · 1h 00m');
+    expect(read({ kind: 'meeting', outcome: 'done', durationMin: 60 })).toBe('Riunione · 1h\u00a000m');
     expect(read({ kind: 'email', direction: 'out', status: 'failed' })).toBe('Email · inviata · non inviata');
   });
 
@@ -124,7 +126,7 @@ describe('what an entry is', () => {
 
   it('tells a meeting still to come from one that has ended', () => {
     const when = at(4, 10);
-    expect(read({ kind: 'event', at: when, status: 'planned', durationMin: 45, data: { location: 'Trento' } })).toBe('Riunione in programma · domani alle 10:00 · 45 min · Trento');
+    expect(read({ kind: 'event', at: when, status: 'planned', durationMin: 45, data: { location: 'Trento' } })).toBe('Riunione in programma · domani alle 10:00 · 45\u00a0min · Trento');
     expect(read({ kind: 'event', at: at(5), status: 'planned', data: { allDay: true } })).toBe('Riunione in programma · venerdì 5 marzo');
     expect(read({ kind: 'event', at: at(1), status: 'ended' })).toBe('Riunione');
   });

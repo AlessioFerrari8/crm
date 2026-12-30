@@ -19,7 +19,7 @@ const WIDE: FieldType[] = ['LONGTEXT', 'RICHTEXT', 'JSON'];
   selector: 'app-fields-block',
   imports: [DynamicForm, UiFieldValue],
   templateUrl: './fields-block.html',
-  host: { class: 'block @container', '[class.mt-6]': 'aside()' }
+  host: { id: 'record-fields', tabindex: '-1', class: 'block scroll-mt-20 outline-none @container', '[class.mt-6]': 'aside()' }
 })
 export class FieldsBlock {
   protected readonly i18n = inject(I18nService);
