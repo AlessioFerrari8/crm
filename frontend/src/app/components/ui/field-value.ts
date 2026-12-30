@@ -16,6 +16,11 @@ interface RelationCell {
   links: { title: string; route: string[] | null }[];
 }
 
+interface PhoneCell {
+  kind: 'phone';
+  text: string;
+}
+
 // Il valore di un campo da leggere: nome della persona, titolo e link del record collegato, etichette colorate, importo,
 // telefono ed email da toccare. Il pulsante che compare accanto lo copia
 @Component({
@@ -38,15 +43,10 @@ export class UiFieldValue {
   // manca se la pagina non è servita in https
   private readonly clipboard = navigator.clipboard as Clipboard | undefined;
 
-  // i telefoni passano a ui-phone-link: numero da toccare più il menu Chiama, WhatsApp, Copia
-  protected readonly phone = computed(() => {
-    const value = this.value();
-    return this.field().type === 'PHONE' && value != null && value !== '' ? String(value) : null;
-  });
   protected readonly recordId = computed(() => this.recordCtx?.recordId() || null);
   protected readonly recordName = computed(() => this.recordCtx?.record()?.title ?? null);
 
-  protected readonly cell = computed<FieldCell | RelationCell>(() => {
+  protected readonly cell = computed<FieldCell | RelationCell | PhoneCell>(() => {
     const field = this.field();
     const value = this.value();
     if (value == null || value === '') return { kind: 'text', text: '—' };
@@ -58,14 +58,16 @@ export class UiFieldValue {
       }));
       return { kind: 'relations', text: links.map((l) => l.title).join(', '), links };
     }
+    // il telefono ha il suo caso: ui-phone-link con il menu Chiama, WhatsApp, Copia
+    if (field.type === 'PHONE') return { kind: 'phone', text: String(value) };
     // nei record più vecchi c'è un nome scritto a mano: resta quello
     if (field.type === 'USER') return { kind: 'text', text: this.directory.nameOf(String(value)) ?? String(value) };
     return fieldCell(field, value);
   });
 
   protected readonly copyText = computed(() => {
-    if (this.phone()) return null;
     const c = this.cell();
+    if (c.kind === 'phone') return null;
     const text = c.kind === 'chips' ? (c.chips ?? []).map((chip) => chip.label).join(', ') : c.text;
     return this.clipboard && text && text !== '—' ? text : null;
   });
