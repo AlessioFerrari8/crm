@@ -30,6 +30,8 @@ public class RecordRelations {
 
     // il tipo a cui punta il campo relazione f, vuoto se accetta tutto
     static final String TARGET = "coalesce(f.config->>'targetObject', '')";
+    private static final String REL = "rel AS MATERIALIZED (SELECT f.object_type_id AS type_id, f.key AS field, " + TARGET + " AS target "
+            + "FROM field_def f WHERE f.type = 'RELATION' AND f.object_type_id IN (:relTypes) AND " + TARGET + " IN ('', :relTargets)), ";
 
     private final NamedParameterJdbcTemplate jdbc;
     private final RecordAccessService recordAccess;
@@ -67,23 +69,57 @@ public class RecordRelations {
     // riguardano, già filtrati per permesso e "solo i propri". Si legge il jsonb e non record_link: i record importati o
     // vecchi possono non avere il collegamento. rootTypes: i tipi che root può contenere
     String aboutSql(Actor actor, Set<String> rootTypes, Map<String, Object> params) {
-        Set<String> targets = rootTypes.contains("company") ? union(rootTypes, "contact") : rootTypes;
+        Readable readable = readable(actor, rootTypes.contains("company") ? union(rootTypes, "contact") : rootTypes, params);
+        if (readable.records().isEmpty()) return "about AS (SELECT r.id AS root, r.id FROM root r)";
+
+        String members = "SELECT r.id AS root, r.id, r.key FROM root r";
+        if (rootTypes.contains("company") && readable.contacts() != null) {
+            members += " UNION ALL SELECT r.id, c.id, 'contact' FROM root r JOIN record c ON " + cites("c", "'company'", "r.id")
+                    + " JOIN object_type ct ON ct.id = c.object_type_id AND ct.key = 'contact' WHERE r.key = 'company' "
+                    + "AND c.is_deleted = false AND " + readable.contacts();
+        }
+        return REL + "member AS (" + members + "), "
+                + "about AS (SELECT root, id FROM member UNION SELECT m.root, x.id FROM member m "
+                + "JOIN (SELECT DISTINCT field, target FROM rel) f ON f.target IN ('', m.key) "
+                + "JOIN record x ON " + cites("x", "f.field", "m.id")
+                + " JOIN rel ON rel.type_id = x.object_type_id AND rel.field = f.field AND rel.target = f.target "
+                + "WHERE x.is_deleted = false AND (" + readable.records() + "))";
+    }
+
+    // Il cammino inverso, per chi guarda tutti i clienti insieme: partire dai pochi record che contano costa molto meno che cercare
+    // quelli di ognuno. Qui about(root, id) è ogni record leggibile con sé stesso, touchedSql ne sceglie alcuni, e customers(id)
+    // sono i clienti per cui aboutSql li avrebbe trovati
+    String customersSql(Actor actor, String touchedSql, Map<String, Object> params) {
+        Readable readable = readable(actor, Set.of("company", "contact"), params);
+        String companies = readable.contacts() == null ? "" : " UNION SELECT CAST(v.id AS uuid) FROM cited JOIN record c ON c.id = cited.id "
+                + "JOIN object_type ct ON ct.id = c.object_type_id AND ct.key = 'contact' " + idsIn("c.data->'company'")
+                + " AND c.is_deleted = false AND " + readable.contacts();
+        return REL + "about AS NOT MATERIALIZED (SELECT x.id AS root, x.id FROM record x WHERE x.is_deleted = false AND (" + readable.records() + ")), "
+                + "touched AS MATERIALIZED (SELECT x.id, x.object_type_id, x.data FROM record x WHERE x.id IN (" + touchedSql + ")), "
+                + "cited AS (SELECT id FROM touched UNION SELECT CAST(v.id AS uuid) FROM touched x JOIN rel ON rel.type_id = x.object_type_id "
+                + idsIn("x.data->rel.field") + "), customers AS (SELECT id FROM cited" + companies + ")";
+    }
+
+    // le condizioni su un record x, vuota se non si può leggere niente, e su un contatto c, null se non si possono leggere
+    private record Readable(String records, String contacts) {
+    }
+
+    // fra i record di questi tipi e quelli che li possono citare
+    private Readable readable(Actor actor, Set<String> targets, Map<String, Object> params) {
         params.put("relTargets", targets);
         Map<ScopeFilter, List<UUID>> readable = new LinkedHashMap<>();
         List<UUID> types = new ArrayList<>();
-        ScopeFilter[] contacts = new ScopeFilter[1];
-        jdbc.query("SELECT DISTINCT t.id, t.key FROM object_type t JOIN field_def f ON f.object_type_id = t.id "
-                + "WHERE f.type = 'RELATION' AND " + TARGET + " IN ('', :relTargets) ORDER BY t.key", params, rs -> {
+        String[] contacts = new String[1];
+        jdbc.query("SELECT DISTINCT t.id, t.key FROM object_type t LEFT JOIN field_def f ON f.object_type_id = t.id AND f.type = 'RELATION' "
+                + "AND " + TARGET + " IN ('', :relTargets) WHERE f.id IS NOT NULL OR t.key IN (:relTargets) ORDER BY t.key", params, rs -> {
             String key = rs.getString("key");
             UUID id = rs.getObject("id", UUID.class);
             recordAccess.readScope(actor, key).map(scope -> recordAccess.scopeFilter(actor, scope, key)).ifPresent(filter -> {
                 readable.computeIfAbsent(filter, f -> new ArrayList<>()).add(id);
                 types.add(id);
-                if ("contact".equals(key)) contacts[0] = filter;
+                if ("contact".equals(key)) contacts[0] = filter.toSql("c", "relMe");
             });
         });
-        if (types.isEmpty()) return "about AS (SELECT r.id AS root, r.id FROM root r)";
-
         params.put("relTypes", types);
         params.put("relMe", actor.id());
         List<String> allowed = new ArrayList<>();
@@ -92,20 +128,13 @@ public class RecordRelations {
             params.put(name, ids);
             allowed.add("(x.object_type_id IN (:" + name + ") AND " + filter.toSql("x", "relMe") + ")");
         });
-        String members = "SELECT r.id AS root, r.id, r.key FROM root r";
-        if (rootTypes.contains("company") && contacts[0] != null) {
-            members += " UNION ALL SELECT r.id, c.id, 'contact' FROM root r JOIN record c ON " + cites("c", "'company'", "r.id")
-                    + " JOIN object_type ct ON ct.id = c.object_type_id AND ct.key = 'contact' WHERE r.key = 'company' "
-                    + "AND c.is_deleted = false AND " + contacts[0].toSql("c", "relMe");
-        }
-        return "rel AS MATERIALIZED (SELECT f.object_type_id AS type_id, f.key AS field, " + TARGET + " AS target FROM field_def f "
-                + "WHERE f.type = 'RELATION' AND f.object_type_id IN (:relTypes) AND " + TARGET + " IN ('', :relTargets)), "
-                + "member AS (" + members + "), "
-                + "about AS (SELECT root, id FROM member UNION SELECT m.root, x.id FROM member m "
-                + "JOIN (SELECT DISTINCT field, target FROM rel) f ON f.target IN ('', m.key) "
-                + "JOIN record x ON " + cites("x", "f.field", "m.id")
-                + " JOIN rel ON rel.type_id = x.object_type_id AND rel.field = f.field AND rel.target = f.target "
-                + "WHERE x.is_deleted = false AND (" + String.join(" OR ", allowed) + "))";
+        return new Readable(String.join(" OR ", allowed), contacts[0]);
+    }
+
+    // gli id validi scritti in un campo relazione, uno solo o una lista
+    private static String idsIn(String value) {
+        return "CROSS JOIN LATERAL jsonb_array_elements_text(CASE jsonb_typeof(" + value + ") WHEN 'array' THEN " + value
+                + " ELSE jsonb_build_array(" + value + ") END) AS v(id) WHERE pg_input_is_valid(v.id, 'uuid')";
     }
 
     // il campo vale quell'id, o lo ha nella sua lista. Così scritto usa l'indice GIN su data

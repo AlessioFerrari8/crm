@@ -57,8 +57,12 @@ public class ActivityAccessService {
         return activity;
     }
 
+    public boolean canWrite(Actor actor) {
+        return writing(actor).allowed();
+    }
+
     public void assertCanWrite(Actor actor) {
-        if (!writing(actor).allowed()) throw new ApiException(HttpStatus.FORBIDDEN, "ACTIVITY_PERMISSION_DENIED");
+        if (!canWrite(actor)) throw new ApiException(HttpStatus.FORBIDDEN, "ACTIVITY_PERMISSION_DENIED");
     }
 
     // l'autore, o chi può scrivere quelle di tutti. Che la possa leggere lo ha già controllato chi chiama
