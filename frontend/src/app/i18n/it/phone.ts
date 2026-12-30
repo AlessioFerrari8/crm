@@ -8,7 +8,7 @@ export const phoneIt = {
   'phone.noAnswer': 'Non risponde',
   'phone.callBack': 'Richiamare',
   'phone.note': 'Nota',
-  'phone.notePlaceholder': 'Aggiungi una nota (facoltativa)',
+  'phone.notePlaceholder': 'Nota (facoltativa)',
   'phone.ignore': 'Ignora',
   'phone.saved': 'Attività registrata'
 };

@@ -2,6 +2,7 @@ import { Component, computed, inject, input } from '@angular/core';
 
 import { telHref, whatsappHref } from '../../core/phone-number';
 import { PermissionService } from '../../core/permissions';
+import { CallReturnService } from '../../features/timeline/call-return';
 import { I18nService } from '../../services/i18n';
 import { ToastService } from '../../services/toast.service';
 import { MenuItem, UiMenu } from './menu';
@@ -22,6 +23,7 @@ export class UiPhoneLink {
   protected readonly i18n = inject(I18nService);
   private readonly permissions = inject(PermissionService);
   private readonly toasts = inject(ToastService);
+  private readonly calls = inject(CallReturnService);
   private readonly clipboard = navigator.clipboard as Clipboard | undefined;
 
   protected readonly tel = computed(() => telHref(this.number()));
@@ -41,14 +43,23 @@ export class UiPhoneLink {
     return items;
   });
 
+  // il numero principale è un <a href="tel:">: si ricorda solo il tocco, il browser segue il link da sé
+  protected onCallClick(): void {
+    this.calls.arm(this.recordId(), this.name(), 'phone');
+  }
+
   protected call(): void {
     const href = this.tel();
-    if (href) this.follow({ href });
+    if (!href) return;
+    this.calls.arm(this.recordId(), this.name(), 'phone');
+    this.follow({ href });
   }
 
   protected whatsapp(): void {
     const href = this.wa();
-    if (href) this.follow({ href, target: '_blank', rel: 'noopener' });
+    if (!href) return;
+    this.calls.arm(this.recordId(), this.name(), 'whatsapp');
+    this.follow({ href, target: '_blank', rel: 'noopener' });
   }
 
   protected copy(): void {

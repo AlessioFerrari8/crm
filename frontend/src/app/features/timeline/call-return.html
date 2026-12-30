@@ -1,0 +1,15 @@
+@if (call()) {
+  <div class="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] lg:bottom-0 z-30 border-t border-base-300 bg-base-100 px-4 py-2"
+       role="region" [attr.aria-label]="question()">
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-2">
+      <p class="mr-auto text-sm font-medium">{{ question() }}</p>
+      <button type="button" class="btn btn-sm rounded-sm max-lg:min-h-11" [disabled]="saving()" (click)="save('answered')">{{ i18n.t('phone.answered') }}</button>
+      <button type="button" class="btn btn-sm rounded-sm max-lg:min-h-11" [disabled]="saving()" (click)="save('no_answer')">{{ i18n.t('phone.noAnswer') }}</button>
+      <button type="button" class="btn btn-sm rounded-sm max-lg:min-h-11" [disabled]="saving()" (click)="save('call_back')">{{ i18n.t('phone.callBack') }}</button>
+      <input type="text" class="input input-sm input-bordered rounded-sm w-full sm:w-56 max-lg:min-h-11"
+             [value]="note()" (input)="note.set($any($event.target).value)"
+             [attr.aria-label]="i18n.t('phone.note')" [placeholder]="i18n.t('phone.notePlaceholder')" />
+      <button type="button" class="btn btn-ghost btn-sm rounded-sm max-lg:min-h-11" [disabled]="saving()" (click)="ignore()">{{ i18n.t('phone.ignore') }}</button>
+    </div>
+  </div>
+}

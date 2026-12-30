@@ -1,6 +1,6 @@
 @let href = phoneOn() ? tel() : null;
 @if (href) {
-  <a [href]="href" class="link link-primary break-all">{{ number() }}</a>
+  <a [href]="href" class="link link-primary break-all" (click)="onCallClick()">{{ number() }}</a>
 } @else {
   <span class="break-all">{{ number() }}</span>
 }

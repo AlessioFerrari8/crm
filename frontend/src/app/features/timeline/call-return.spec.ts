@@ -1,0 +1,165 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { AuthService } from '../../services/auth.service';
+import { I18nService } from '../../services/i18n';
+import { CallReturnBar, CallReturnService } from './call-return';
+
+interface FakeUser {
+  disabledModules?: string[];
+  permissions?: Record<string, { read: boolean; write: boolean; execute: boolean; scope: string }>;
+}
+
+const canWrite = { activity: { read: true, write: true, execute: false, scope: 'ALL' } };
+
+describe('call-return', () => {
+  const user = signal<FakeUser | null>(null);
+  let http: HttpTestingController;
+  let service: CallReturnService;
+
+  const visibility = (state: 'visible' | 'hidden') => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: state });
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+  const leaveAndReturn = () => {
+    visibility('hidden');
+    visibility('visible');
+  };
+  const text = (f: ComponentFixture<unknown>) => (f.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ').trim();
+  const button = (f: ComponentFixture<unknown>, label: string) =>
+    [...(f.nativeElement as HTMLElement).querySelectorAll('button')].find((b) => b.textContent!.includes(label)) as HTMLButtonElement;
+
+  const render = async (): Promise<ComponentFixture<CallReturnBar>> => {
+    const fixture = TestBed.createComponent(CallReturnBar);
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    return fixture;
+  };
+
+  beforeEach(() => {
+    visibility('visible');
+    user.set({ permissions: canWrite, disabledModules: [] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { user } }]
+    });
+    http = TestBed.inject(HttpTestingController);
+    TestBed.inject(I18nService).use('it');
+    service = TestBed.inject(CallReturnService);
+  });
+
+  afterEach(() => {
+    http.verify();
+    visibility('visible');
+  });
+
+  it('asks how it went only after leaving and coming back', async () => {
+    const f = await render();
+    service.arm('r1', 'Mario', 'phone');
+    await f.whenStable();
+    expect(text(f)).toBe('');
+    leaveAndReturn();
+    await f.whenStable();
+    expect(text(f)).toContain("Com'è andata con Mario?");
+    expect(text(f)).toContain('Risposto');
+    expect(text(f)).toContain('Non risponde');
+    expect(text(f)).toContain('Richiamare');
+    expect(text(f)).toContain('Ignora');
+  });
+
+  it('saves an outgoing call with outcome and note, then closes', async () => {
+    const f = await render();
+    service.arm('r1', 'Mario', 'phone');
+    leaveAndReturn();
+    await f.whenStable();
+
+    const input = f.nativeElement.querySelector('input') as HTMLInputElement;
+    input.value = 'Richiama lunedì';
+    input.dispatchEvent(new Event('input'));
+    await f.whenStable();
+    button(f, 'Risposto').click();
+    await f.whenStable();
+
+    const req = http.expectOne((r) => r.url.endsWith('/api/activities') && r.method === 'POST');
+    const body = req.request.body;
+    expect(body).toMatchObject({
+      kind: 'call',
+      channel: 'phone',
+      direction: 'out',
+      outcome: 'answered',
+      recordIds: ['r1'],
+      body: 'Richiama lunedì'
+    });
+    expect(body.durationMin).toBeUndefined();
+    expect(Number.isNaN(Date.parse(body.occurredAt))).toBe(false);
+    req.flush({ id: 'a1' });
+    await f.whenStable();
+    expect(service.visible()).toBeNull();
+    expect(text(f)).not.toContain("Com'è andata");
+  });
+
+  it('saves WhatsApp as a chat on the whatsapp channel', async () => {
+    const f = await render();
+    service.arm('r1', null, 'whatsapp');
+    leaveAndReturn();
+    await f.whenStable();
+    expect(text(f)).toContain("Com'è andata?");
+    button(f, 'Non risponde').click();
+    const req = http.expectOne((r) => r.url.endsWith('/api/activities') && r.method === 'POST');
+    expect(req.request.body).toMatchObject({ kind: 'chat', channel: 'whatsapp', direction: 'out', outcome: 'no_answer', recordIds: ['r1'] });
+    expect(req.request.body.body).toBeUndefined();
+    req.flush({ id: 'a1' });
+    await f.whenStable();
+    expect(text(f)).toBe('');
+  });
+
+  it('stays hidden without write permission on activity', async () => {
+    user.set({ permissions: { activity: { read: true, write: false, execute: false, scope: 'ALL' } }, disabledModules: [] });
+    const f = await render();
+    service.arm('r1', 'Mario', 'phone');
+    leaveAndReturn();
+    await f.whenStable();
+    expect(service.visible()).toBeNull();
+    expect(text(f)).toBe('');
+  });
+
+  it('stays hidden when channel_phone is off', async () => {
+    user.set({ permissions: canWrite, disabledModules: ['channel_phone'] });
+    const f = await render();
+    service.arm('r1', 'Mario', 'whatsapp');
+    leaveAndReturn();
+    await f.whenStable();
+    expect(service.visible()).toBeNull();
+    expect(text(f)).toBe('');
+  });
+
+  it('shows one bar at a time, the last call', async () => {
+    service.arm('r1', 'Mario', 'phone');
+    service.arm('r2', 'Anna', 'phone');
+    leaveAndReturn();
+    const f = await render();
+    expect(f.nativeElement.querySelectorAll('[role=region]').length).toBe(1);
+    expect(text(f)).toContain("Com'è andata con Anna?");
+    expect(text(f)).not.toContain('Mario');
+  });
+
+  it('closes with Esc and with Ignora without saving anything', async () => {
+    const f = await render();
+    service.arm('r1', 'Mario', 'phone');
+    leaveAndReturn();
+    await f.whenStable();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await f.whenStable();
+    expect(service.visible()).toBeNull();
+    expect(text(f)).toBe('');
+
+    service.arm('r1', 'Mario', 'phone');
+    leaveAndReturn();
+    await f.whenStable();
+    button(f, 'Ignora').click();
+    await f.whenStable();
+    expect(service.visible()).toBeNull();
+    expect(text(f)).toBe('');
+  });
+});

@@ -10,7 +10,7 @@ export const phoneEn: Record<keyof typeof phoneIt, string> = {
   'phone.noAnswer': 'No answer',
   'phone.callBack': 'Call back',
   'phone.note': 'Note',
-  'phone.notePlaceholder': 'Add a note (optional)',
+  'phone.notePlaceholder': 'Note (optional)',
   'phone.ignore': 'Ignore',
   'phone.saved': 'Activity saved'
 };
