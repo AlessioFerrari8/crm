@@ -40,6 +40,11 @@ function firstNumber(raw: string): { plus: boolean; digits: string } | null {
     } else if (ch === '/') {
       // una barra dopo un numero completo separa due numeri; dentro un numero (02/1234567) si toglie
       if (digits >= 9) break;
+    } else if (ch === '(' && text[i + 1] === '0' && text[i + 2] === ')' && digits > 0) {
+      // lo zero fra parentesi dopo un prefisso estero è quello nazionale e si toglie; dopo +39 o 0039 resta
+      const prefix = out.replace('+', '');
+      const foreign = out.startsWith('+') ? prefix !== '39' : prefix.startsWith('00') && prefix !== '0039';
+      if (foreign) i += 2;
     } else if (/\s/.test(ch)) {
       // gli spazi separano i gruppi di cifre
     } else if (ch === '.' || ch === '(' || ch === ')') {
@@ -63,6 +68,11 @@ export function normalizePhone(raw: string): string | null {
   if (found.plus) {
     // E.164: da 8 a 15 cifre compreso il prefisso internazionale
     if (found.digits.length < 8 || found.digits.length > 15) return null;
+    return `+${found.digits}`;
+  }
+  // scritto senza + ma già con il 39 davanti: 39 seguito da almeno 11 cifre è il prefisso, non un cellulare 39x
+  if (found.digits.startsWith('39') && found.digits.length >= 11) {
+    if (found.digits.length > 15) return null;
     return `+${found.digits}`;
   }
   // numero nazionale italiano: almeno 7 cifre (prefisso urbano compreso), lo zero iniziale resta

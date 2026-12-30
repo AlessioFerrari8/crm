@@ -27,6 +27,17 @@ describe('phone-number', () => {
     ['+1 (555) 123-4567', 'tel:+15551234567', 'https://wa.me/15551234567'],
     ['001 555 123 4567', 'tel:+15551234567', 'https://wa.me/15551234567'],
     ['0039 333 1234567', 'tel:+393331234567', 'https://wa.me/393331234567'],
+    // 39 già davanti senza il +: con almeno 11 cifre è il prefisso, un 39x di 10 cifre resta un cellulare
+    ['39 333 1234567', 'tel:+393331234567', 'https://wa.me/393331234567'],
+    ['390461123456', 'tel:+390461123456', 'https://wa.me/390461123456'],
+    ['39 02 1234567', 'tel:+39021234567', 'https://wa.me/39021234567'],
+    ['392 1234567', 'tel:+393921234567', 'https://wa.me/393921234567'],
+    // zero fra parentesi dopo un prefisso estero: si toglie; dopo +39 resta
+    ['+41 (0)79 123 45 67', 'tel:+41791234567', 'https://wa.me/41791234567'],
+    ['0044 (0)20 7946 0958', 'tel:+442079460958', 'https://wa.me/442079460958'],
+    ['0041 (0)79 123 45 67', 'tel:+41791234567', 'https://wa.me/41791234567'],
+    ['+39 (0)2 1234567', 'tel:+39021234567', 'https://wa.me/39021234567'],
+    ['0039 (0)2 1234567', 'tel:+39021234567', 'https://wa.me/39021234567'],
     // interno, due numeri, etichette: vale il primo numero intero
     ['02 1234567 int. 12', 'tel:+39021234567', 'https://wa.me/39021234567'],
     ['+39 333 1234567 interno 5', 'tel:+393331234567', 'https://wa.me/393331234567'],
