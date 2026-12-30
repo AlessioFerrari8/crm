@@ -10,6 +10,7 @@ import { FieldDef, FieldOption } from '../models/object-type';
 import { DEFAULT_PREFERENCE, UserPreference } from '../models/user-preference';
 import { currentLocale, tr } from '../services/i18n';
 import { labelOf } from './label';
+import { telHref } from './phone-number';
 import { readStoredFile } from './stored-file';
 
 let currentPref: UserPreference = DEFAULT_PREFERENCE;
@@ -99,7 +100,10 @@ export function fieldCell(field: FieldDef, raw: unknown): FieldCell {
     if (file) return { kind: 'link', text: file.name, href: file.href };
     if (field.type === 'URL') return { kind: 'link', text: raw, href: raw };
     if (field.type === 'EMAIL') return { kind: 'link', text: raw, href: `mailto:${raw}` };
-    if (field.type === 'PHONE') return { kind: 'link', text: raw, href: `tel:${raw}` };
+    if (field.type === 'PHONE') {
+      const href = telHref(raw);
+      return href ? { kind: 'link', text: raw, href } : { kind: 'text', text: raw };
+    }
   }
   return { kind: 'text', text: formatFieldValue(field, raw) };
 }

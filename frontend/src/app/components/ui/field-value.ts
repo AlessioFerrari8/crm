@@ -3,10 +3,12 @@ import { RouterLink } from '@angular/router';
 import { Copy, LucideAngularModule } from 'lucide-angular';
 
 import { FieldCell, fieldCell, relationTitle } from '../../core/field-format';
+import { RecordContext } from '../../core/record-context';
 import { FieldDef } from '../../models/object-type';
 import { I18nService } from '../../services/i18n';
 import { ToastService } from '../../services/toast.service';
 import { UserDirectory } from '../../services/user-directory.service';
+import { UiPhoneLink } from './phone-link';
 
 interface RelationCell {
   kind: 'relations';
@@ -14,11 +16,16 @@ interface RelationCell {
   links: { title: string; route: string[] | null }[];
 }
 
+interface PhoneCell {
+  kind: 'phone';
+  text: string;
+}
+
 // Il valore di un campo da leggere: nome della persona, titolo e link del record collegato, etichette colorate, importo,
 // telefono ed email da toccare. Il pulsante che compare accanto lo copia
 @Component({
   selector: 'ui-field-value',
-  imports: [RouterLink, LucideAngularModule],
+  imports: [RouterLink, LucideAngularModule, UiPhoneLink],
   templateUrl: './field-value.html',
   host: { class: 'group/value' }
 })
@@ -26,6 +33,8 @@ export class UiFieldValue {
   protected readonly i18n = inject(I18nService);
   private readonly directory = inject(UserDirectory);
   private readonly toasts = inject(ToastService);
+  // c'è solo dentro la pagina di un record: fuori (elenchi) il numero resta senza ritorno da registrare
+  private readonly recordCtx = inject(RecordContext, { optional: true });
 
   readonly field = input.required<FieldDef>();
   readonly value = input<unknown>(null);
@@ -34,7 +43,10 @@ export class UiFieldValue {
   // manca se la pagina non è servita in https
   private readonly clipboard = navigator.clipboard as Clipboard | undefined;
 
-  protected readonly cell = computed<FieldCell | RelationCell>(() => {
+  protected readonly recordId = computed(() => this.recordCtx?.recordId() || null);
+  protected readonly recordName = computed(() => this.recordCtx?.record()?.title ?? null);
+
+  protected readonly cell = computed<FieldCell | RelationCell | PhoneCell>(() => {
     const field = this.field();
     const value = this.value();
     if (value == null || value === '') return { kind: 'text', text: '—' };
@@ -46,6 +58,8 @@ export class UiFieldValue {
       }));
       return { kind: 'relations', text: links.map((l) => l.title).join(', '), links };
     }
+    // il telefono ha il suo caso: ui-phone-link con il menu Chiama, WhatsApp, Copia
+    if (field.type === 'PHONE') return { kind: 'phone', text: String(value) };
     // nei record più vecchi c'è un nome scritto a mano: resta quello
     if (field.type === 'USER') return { kind: 'text', text: this.directory.nameOf(String(value)) ?? String(value) };
     return fieldCell(field, value);
@@ -53,6 +67,7 @@ export class UiFieldValue {
 
   protected readonly copyText = computed(() => {
     const c = this.cell();
+    if (c.kind === 'phone') return null;
     const text = c.kind === 'chips' ? (c.chips ?? []).map((chip) => chip.label).join(', ') : c.text;
     return this.clipboard && text && text !== '—' ? text : null;
   });

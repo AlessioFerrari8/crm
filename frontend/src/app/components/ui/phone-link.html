@@ -1,0 +1,8 @@
+@let href = phoneOn() ? tel() : null;
+@if (href) {
+  <a [href]="href" class="link link-primary break-all" (click)="onCallClick()">{{ number() }}</a>
+} @else {
+  <span class="break-all">{{ number() }}</span>
+}
+<ui-menu class="shrink-0" [label]="i18n.t('phone.actions')" [items]="items()"
+         [triggerClass]="'btn btn-ghost btn-xs rounded-sm max-lg:min-h-11'" />

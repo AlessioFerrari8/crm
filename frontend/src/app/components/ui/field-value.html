@@ -12,6 +12,9 @@
   @case ('link') {
     <a [href]="c.href" target="_blank" rel="noopener" class="link link-primary break-all">{{ c.text }}</a>
   }
+  @case ('phone') {
+    <ui-phone-link [number]="c.text" [recordId]="recordId()" [name]="recordName()" />
+  }
   @case ('relations') {
     @for (l of c.links; track $index) {
       @if (l.route) {

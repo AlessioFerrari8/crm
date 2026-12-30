@@ -86,8 +86,15 @@ describe('shared pieces', () => {
     });
 
     it('makes phone and email something to tap', async () => {
-      const f = await render(UiFieldValue, { field: def('PHONE'), value: '+39 0461 1' });
-      expect(f.nativeElement.querySelector('a').getAttribute('href')).toBe('tel:+39 0461 1');
+      const f = await render(UiFieldValue, { field: def('PHONE'), value: '+39 0461 123456' });
+      expect(f.nativeElement.querySelector('a').getAttribute('href')).toBe('tel:+390461123456');
+    });
+
+    it('treats a phone as its own cell kind, with ui-phone-link and no plain copy button', async () => {
+      const f = await render(UiFieldValue, { field: def('PHONE'), value: '+39 0461 123456' });
+      expect((f.componentInstance as unknown as { cell(): { kind: string } }).cell().kind).toBe('phone');
+      expect(f.nativeElement.querySelector('ui-phone-link a').getAttribute('href')).toBe('tel:+390461123456');
+      expect(f.nativeElement.querySelector(':scope > button')).toBeNull();
     });
 
     it('shows a dash for nothing', async () => {
