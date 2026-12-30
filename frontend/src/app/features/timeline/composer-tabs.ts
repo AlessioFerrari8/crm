@@ -23,11 +23,19 @@ export function canPlan(ctx: RecordContext): boolean {
   return ctx.moduleOn('tasks') && ctx.canWrite('task');
 }
 
-// si parla con un cliente: l'azienda, una persona, o un record che ne ha uno
+// un cliente da seguire. Un'attività o un evento sono già un passo, non ne hanno uno dopo
+export function canFollow(ctx: RecordContext): boolean {
+  return canPlan(ctx) && hasCustomer(ctx) && !['task', 'calendar_event', 'reminder'].includes(ctx.objectKey());
+}
+
 function canTalk(ctx: RecordContext, channel: string): boolean {
+  return hasCustomer(ctx) && ctx.canWrite('activity') && ctx.moduleOn(channel);
+}
+
+// l'azienda, una persona, o un record che ne ha uno
+function hasCustomer(ctx: RecordContext): boolean {
   const customer = ['company', 'contact'];
-  const has = customer.includes(ctx.objectKey()) || !!ctx.type()?.fields.some((f) => f.type === 'RELATION' && customer.includes(f.key));
-  return has && ctx.canWrite('activity') && ctx.moduleOn(channel);
+  return customer.includes(ctx.objectKey()) || !!ctx.type()?.fields.some((f) => f.type === 'RELATION' && customer.includes(f.key));
 }
 
 // Che cosa si può scrivere su un record, nell'ordine in cui si vede

@@ -9,8 +9,8 @@ import { CUSTOMER_KEYS } from '../../models/customer';
 import { I18nService } from '../../services/i18n';
 import { ObjectTypeService } from '../../services/object-type.service';
 import { ActivitiesService } from './activities.service';
-import { aboutOf, relationsOf } from './composer-dto';
 import { ComposerState } from './composer-state';
+import { canFollow } from './composer-tabs';
 import { TimelineService } from './timeline.service';
 import { lastContactWords, nextStepWhen } from './timeline-view';
 
@@ -48,9 +48,5 @@ export class RecordSummary {
     const next = this.summary()?.nextStep;
     return next ? { title: next.title || this.i18n.t('common.untitled'), link: ['/o', NEXT_STEP[next.kind], next.id], when: nextStepWhen(next, new Date()) } : null;
   });
-  // solo dove un'attività può dire di che record parla: altrove non tornerebbe qui
-  protected readonly plannable = computed(() => {
-    const task = this.types()?.find((t) => t.key === 'task');
-    return this.composer.offers('task') && Object.values(relationsOf(task, aboutOf(this.ctx()))).includes(this.ctx().recordId());
-  });
+  protected readonly plannable = computed(() => canFollow(this.ctx()));
 }

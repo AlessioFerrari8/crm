@@ -25,12 +25,13 @@ export function aboutOf(ctx: RecordContext): About {
   return { objectKey, id: ctx.recordId(), title: ctx.record()?.title ?? '', company: customer('company'), contact: customer('contact') };
 }
 
-// I campi relazione di un tipo che da qui si sanno già: il cliente, il record stesso (il progetto di un'attività) e un campo
-// che accetta qualunque tipo
+// I campi relazione di un tipo che da qui si sanno già: il cliente e il record stesso. Una richiesta o un preventivo non hanno
+// un campo loro: vanno in `about`, che è nascosto
 export function relationsOf(type: ObjectType | undefined, about: About, person = about.contact): Record<string, string> {
-  const known: Record<string, string | null> = { company: about.company, contact: person, [about.objectKey]: about.id };
-  const relations = (type?.fields ?? []).filter((f) => f.type === 'RELATION').map((f) => [f.key, f.config?.['targetObject'] ? known[f.key] : about.id]);
-  return Object.fromEntries(relations.filter(([, id]) => id));
+  const relations = (type?.fields ?? []).filter((f) => f.type === 'RELATION').map((f) => f.key);
+  const own = relations.includes(about.objectKey) ? about.objectKey : 'about';
+  const known: Record<string, string | null> = { company: about.company, contact: person, [own]: about.id };
+  return Object.fromEntries(relations.map((key) => [key, known[key]]).filter(([, id]) => id));
 }
 
 // Il primo è il principale: dà il cliente all'attività che segue, ed è l'origine che si legge sulle altre schede. Una persona

@@ -39,13 +39,17 @@ describe('what the composer sends', () => {
   });
 
   it('ties a task or an event to what the record already says', () => {
-    const relation = (key: string, target?: string) => ({ key, type: 'RELATION', config: target ? { targetObject: target } : null });
-    const task = { fields: [{ key: 'title', type: 'TEXT' }, relation('company', 'company'), relation('contact', 'contact'), relation('project', 'project')] } as unknown as ObjectType;
-    expect(relationsOf(task, quote)).toEqual({ company: 'az', contact: 'mario' });
-    expect(relationsOf(task, quote, '')).toEqual({ company: 'az' });
-    expect(relationsOf(task, { objectKey: 'project', id: 'p1', title: 'Impianto', company: null, contact: null })).toEqual({ project: 'p1' });
-    // un campo che accetta qualunque tipo dice di che record si parla
-    expect(relationsOf({ fields: [...task.fields, relation('about')] } as unknown as ObjectType, quote)).toEqual({ company: 'az', contact: 'mario', about: 'q1' });
+    const type = (...keys: string[]) => ({ fields: [{ key: 'title', type: 'TEXT' }, ...keys.map((key) => ({ key, type: 'RELATION' }))] }) as unknown as ObjectType;
+    const task = type('company', 'contact', 'project', 'about');
+    expect(relationsOf(task, quote)).toEqual({ company: 'az', contact: 'mario', about: 'q1' });
+    expect(relationsOf(task, quote, '')).toEqual({ company: 'az', about: 'q1' });
+    // chi ha già il suo campo non lo ripete in `about`
+    expect(relationsOf(task, company)).toEqual({ company: 'az' });
+    const project: About = { objectKey: 'project', id: 'p1', title: 'Impianto', company: null, contact: null };
+    expect(relationsOf(task, project)).toEqual({ project: 'p1' });
+    expect(relationsOf(type('company', 'contact', 'about'), project)).toEqual({ about: 'p1' });
+    // un campo relazione aggiunto dall'utente resta suo
+    expect(relationsOf(type('company', 'riferimento'), quote)).toEqual({ company: 'az' });
   });
 
   it('gives a task to who writes it unless told otherwise', () => {
