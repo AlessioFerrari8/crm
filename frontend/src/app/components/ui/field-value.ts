@@ -3,10 +3,12 @@ import { RouterLink } from '@angular/router';
 import { Copy, LucideAngularModule } from 'lucide-angular';
 
 import { FieldCell, fieldCell, relationTitle } from '../../core/field-format';
+import { RecordContext } from '../../core/record-context';
 import { FieldDef } from '../../models/object-type';
 import { I18nService } from '../../services/i18n';
 import { ToastService } from '../../services/toast.service';
 import { UserDirectory } from '../../services/user-directory.service';
+import { UiPhoneLink } from './phone-link';
 
 interface RelationCell {
   kind: 'relations';
@@ -18,7 +20,7 @@ interface RelationCell {
 // telefono ed email da toccare. Il pulsante che compare accanto lo copia
 @Component({
   selector: 'ui-field-value',
-  imports: [RouterLink, LucideAngularModule],
+  imports: [RouterLink, LucideAngularModule, UiPhoneLink],
   templateUrl: './field-value.html',
   host: { class: 'group/value' }
 })
@@ -26,6 +28,8 @@ export class UiFieldValue {
   protected readonly i18n = inject(I18nService);
   private readonly directory = inject(UserDirectory);
   private readonly toasts = inject(ToastService);
+  // c'è solo dentro la pagina di un record: fuori (elenchi) il numero resta senza ritorno da registrare
+  private readonly recordCtx = inject(RecordContext, { optional: true });
 
   readonly field = input.required<FieldDef>();
   readonly value = input<unknown>(null);
@@ -33,6 +37,14 @@ export class UiFieldValue {
   protected readonly CopyIcon = Copy;
   // manca se la pagina non è servita in https
   private readonly clipboard = navigator.clipboard as Clipboard | undefined;
+
+  // i telefoni passano a ui-phone-link: numero da toccare più il menu Chiama, WhatsApp, Copia
+  protected readonly phone = computed(() => {
+    const value = this.value();
+    return this.field().type === 'PHONE' && value != null && value !== '' ? String(value) : null;
+  });
+  protected readonly recordId = computed(() => this.recordCtx?.recordId() || null);
+  protected readonly recordName = computed(() => this.recordCtx?.record()?.title ?? null);
 
   protected readonly cell = computed<FieldCell | RelationCell>(() => {
     const field = this.field();
@@ -52,6 +64,7 @@ export class UiFieldValue {
   });
 
   protected readonly copyText = computed(() => {
+    if (this.phone()) return null;
     const c = this.cell();
     const text = c.kind === 'chips' ? (c.chips ?? []).map((chip) => chip.label).join(', ') : c.text;
     return this.clipboard && text && text !== '—' ? text : null;

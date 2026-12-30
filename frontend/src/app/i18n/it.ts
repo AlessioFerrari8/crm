@@ -23,6 +23,7 @@ import { modulesIt } from './it/modules';
 import { setupIt } from './it/setup';
 
 // lane: cronologia
+import { phoneIt } from './it/phone';
 
 // lane: attivita
 
@@ -90,6 +91,7 @@ export const it = {
   ...todayIt,
 
   // lane: cronologia
+  ...phoneIt,
 
   // lane: attivita
 

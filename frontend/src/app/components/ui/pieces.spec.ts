@@ -86,8 +86,8 @@ describe('shared pieces', () => {
     });
 
     it('makes phone and email something to tap', async () => {
-      const f = await render(UiFieldValue, { field: def('PHONE'), value: '+39 0461 1' });
-      expect(f.nativeElement.querySelector('a').getAttribute('href')).toBe('tel:+39 0461 1');
+      const f = await render(UiFieldValue, { field: def('PHONE'), value: '+39 0461 123456' });
+      expect(f.nativeElement.querySelector('a').getAttribute('href')).toBe('tel:+390461123456');
     });
 
     it('shows a dash for nothing', async () => {
