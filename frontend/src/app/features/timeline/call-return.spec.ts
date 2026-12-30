@@ -283,6 +283,17 @@ describe('call-return', () => {
     expect(text(f)).not.toContain('Mario');
   });
 
+  it('puts the note before the outcome buttons, which save right away', async () => {
+    const f = await render();
+    service.arm('r1', 'Mario', 'phone');
+    leaveAndReturn();
+    await f.whenStable();
+    const input = f.nativeElement.querySelector('input') as HTMLInputElement;
+    for (const label of ['Risposto', 'Non risponde', 'Richiamare', 'Ignora']) {
+      expect(input.compareDocumentPosition(button(f, label)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
   it('closes with Esc and with Ignora without saving anything', async () => {
     const f = await render();
     service.arm('r1', 'Mario', 'phone');
