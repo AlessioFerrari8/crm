@@ -13,6 +13,8 @@ export interface PendingCall {
   recordId: string;
   name: string | null;
   channel: CallChannel;
+  // quando si è toccato il numero: è l'ora dell'attività, non quella della risposta
+  at: number;
 }
 
 // Ricorda la chiamata o il messaggio appena aperti da una scheda. Quando si torna alla pagina (visibilitychange) la
@@ -50,7 +52,7 @@ export class CallReturnService {
     if (!recordId || !this.canAsk()) return;
     this.away = false;
     this.asked.set(null);
-    this.pending.set({ recordId, name: name ?? null, channel });
+    this.pending.set({ recordId, name: name ?? null, channel, at: Date.now() });
   }
 
   ignore(): void {
@@ -105,7 +107,7 @@ export class CallReturnBar {
       direction: 'out',
       outcome,
       recordIds: [call.recordId],
-      occurredAt: new Date().toISOString()
+      occurredAt: new Date(call.at).toISOString()
     };
     if (note) dto.body = note;
     this.saving.set(true);

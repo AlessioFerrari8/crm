@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 
 import { AuthService } from '../../services/auth.service';
 import { I18nService } from '../../services/i18n';
@@ -112,6 +113,26 @@ describe('call-return', () => {
     req.flush({ id: 'a1' });
     await f.whenStable();
     expect(text(f)).toBe('');
+  });
+
+  it('saves the moment the number was tapped, not the answer time', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const tapped = new Date(2026, 11, 30, 10, 0, 0).getTime();
+    vi.setSystemTime(tapped);
+    try {
+      const f = await render();
+      service.arm('r1', 'Mario', 'phone');
+      vi.setSystemTime(tapped + 2 * 60 * 60 * 1000);
+      leaveAndReturn();
+      await f.whenStable();
+      button(f, 'Risposto').click();
+      const req = http.expectOne((r) => r.url.endsWith('/api/activities') && r.method === 'POST');
+      expect(req.request.body.occurredAt).toBe(new Date(tapped).toISOString());
+      req.flush({ id: 'a1' });
+      await f.whenStable();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('stays hidden without write permission on activity', async () => {
