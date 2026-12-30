@@ -17,6 +17,38 @@ export interface PendingCall {
   at: number;
 }
 
+const STORAGE_KEY = 'callReturn.pending';
+const MAX_AGE_MS = 4 * 60 * 60 * 1000;
+
+// la pagina può ricaricarsi mentre si è nell'app delle chiamate: l'attesa sta in sessionStorage, con ogni errore
+// di spazio o di accesso ignorato (resta quella in memoria)
+function readStored(): PendingCall | null {
+  try {
+    const text = sessionStorage.getItem(STORAGE_KEY);
+    if (!text) return null;
+    const raw = JSON.parse(text) as Partial<PendingCall>;
+    if (typeof raw?.recordId !== 'string' || !raw.recordId) return null;
+    if (raw.channel !== 'phone' && raw.channel !== 'whatsapp') return null;
+    if (typeof raw.at !== 'number' || !Number.isFinite(raw.at)) return null;
+    if (Date.now() - raw.at > MAX_AGE_MS) {
+      saveStored(null);
+      return null;
+    }
+    return { recordId: raw.recordId, name: typeof raw.name === 'string' ? raw.name : null, channel: raw.channel, at: raw.at };
+  } catch {
+    return null;
+  }
+}
+
+function saveStored(call: PendingCall | null): void {
+  try {
+    if (call) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(call));
+    else sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // spazio non disponibile o sessione bloccata: resta solo in memoria
+  }
+}
+
 // Ricorda la chiamata o il messaggio appena aperti da una scheda. Quando si torna alla pagina (visibilitychange) la
 // barra chiede com'è andata: il programma non lo sa, lo dice chi ha chiamato. Una sola in attesa per volta.
 @Service()
@@ -30,6 +62,12 @@ export class CallReturnService {
   readonly visible = computed(() => (this.canAsk() ? this.asked() : null));
 
   constructor() {
+    const stored = readStored();
+    if (stored) {
+      this.pending.set(stored);
+      if (document.visibilityState === 'hidden') this.away = true;
+      else this.ask(stored);
+    }
     document.addEventListener('visibilitychange', this.onVisibility);
     inject(DestroyRef).onDestroy(() => document.removeEventListener('visibilitychange', this.onVisibility));
   }
@@ -39,9 +77,19 @@ export class CallReturnService {
       this.away = this.pending() !== null;
     } else if (this.away && this.pending()) {
       this.away = false;
-      if (this.canAsk()) this.asked.set(this.pending());
+      this.ask(this.pending()!);
     }
   };
+
+  private ask(call: PendingCall): void {
+    if (Date.now() - call.at > MAX_AGE_MS) {
+      this.pending.set(null);
+      this.asked.set(null);
+      saveStored(null);
+      return;
+    }
+    if (this.canAsk()) this.asked.set(call);
+  }
 
   canAsk(): boolean {
     return this.permissions.moduleOn('channel_phone') && this.permissions.can('activity', 'write');
@@ -52,13 +100,16 @@ export class CallReturnService {
     if (!recordId || !this.canAsk()) return;
     this.away = false;
     this.asked.set(null);
-    this.pending.set({ recordId, name: name ?? null, channel, at: Date.now() });
+    const call: PendingCall = { recordId, name: name ?? null, channel, at: Date.now() };
+    this.pending.set(call);
+    saveStored(call);
   }
 
   ignore(): void {
     this.away = false;
     this.pending.set(null);
     this.asked.set(null);
+    saveStored(null);
   }
 
   done(): void {

@@ -39,8 +39,20 @@ describe('call-return', () => {
     return fixture;
   };
 
+  // un ricaricamento della pagina: nuovo iniettore, nuovo servizio, stesso sessionStorage
+  const reload = () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { user } }]
+    });
+    http = TestBed.inject(HttpTestingController);
+    TestBed.inject(I18nService).use('it');
+    service = TestBed.inject(CallReturnService);
+  };
+
   beforeEach(() => {
     visibility('visible');
+    sessionStorage.clear();
     user.set({ permissions: canWrite, disabledModules: [] });
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { user } }]
@@ -132,6 +144,81 @@ describe('call-return', () => {
       await f.whenStable();
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it('keeps the pending call in sessionStorage across a page reload', async () => {
+    service.arm('r1', 'Mario', 'phone');
+    visibility('hidden');
+    reload();
+    expect(service.visible()).toBeNull();
+    visibility('visible');
+    const f = await render();
+    await f.whenStable();
+    expect(text(f)).toContain("Com'è andata con Mario?");
+  });
+
+  it('asks right away when the page reloads while visible', async () => {
+    service.arm('r1', 'Mario', 'phone');
+    reload();
+    expect(service.visible()).not.toBeNull();
+    expect(service.visible()?.name).toBe('Mario');
+  });
+
+  it('drops a pending call older than four hours', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const tapped = new Date(2026, 11, 30, 8, 0, 0).getTime();
+    vi.setSystemTime(tapped);
+    try {
+      const f = await render();
+      service.arm('r1', 'Mario', 'phone');
+      vi.setSystemTime(tapped + 4 * 60 * 60 * 1000 + 1);
+      leaveAndReturn();
+      await f.whenStable();
+      expect(service.visible()).toBeNull();
+      expect(text(f)).toBe('');
+      expect(sessionStorage.length).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not bring back an expired call after a reload', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const tapped = new Date(2026, 11, 30, 8, 0, 0).getTime();
+    vi.setSystemTime(tapped);
+    try {
+      service.arm('r1', 'Mario', 'phone');
+      vi.setSystemTime(tapped + 4 * 60 * 60 * 1000 + 1);
+      reload();
+      expect(service.visible()).toBeNull();
+      expect(sessionStorage.length).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never fails when sessionStorage throws', async () => {
+    const get = vi.spyOn(window.sessionStorage, 'getItem').mockImplementation(() => {
+      throw new Error('no');
+    });
+    const set = vi.spyOn(window.sessionStorage, 'setItem').mockImplementation(() => {
+      throw new Error('no');
+    });
+    const remove = vi.spyOn(window.sessionStorage, 'removeItem').mockImplementation(() => {
+      throw new Error('no');
+    });
+    try {
+      reload();
+      const f = await render();
+      expect(() => service.arm('r1', 'Mario', 'phone')).not.toThrow();
+      expect(() => leaveAndReturn()).not.toThrow();
+      await f.whenStable();
+      expect(text(f)).toContain("Com'è andata con Mario?");
+    } finally {
+      get.mockRestore();
+      set.mockRestore();
+      remove.mockRestore();
     }
   });
 
