@@ -114,14 +114,14 @@ describe('record page', () => {
 
     it('give a contact its timeline in the middle and its fields on the side', () => {
       open('contact');
-      expect(blocks()).toEqual(['customer-fields', 'links', 'timeline', 'time', 'files']);
+      expect(blocks()).toEqual(['customer-fields', 'related', 'links', 'timeline', 'time', 'files']);
       expect(RECORD_BLOCKS.filter((b) => b.when(ctx) && b.area === 'main').map((b) => b.type)).toEqual(['timeline']);
       expect(actions()).toEqual(['duplicate', 'edit', 'delete']);
     });
 
     it('give a quote its lines and the way to an order', () => {
       open('quote');
-      expect(blocks()).toEqual(['fields', 'links', 'lines', 'timeline', 'time', 'files']);
+      expect(blocks()).toEqual(['fields', 'related', 'links', 'lines', 'timeline', 'time', 'files']);
       expect(actions()).toEqual(['duplicate', 'edit', 'delete', 'print', 'accept-link', 'revise', 'to-order']);
     });
 

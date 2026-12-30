@@ -46,11 +46,11 @@
     </div>
   }
 
-  @if (ctx().outgoing().length === 0 && ctx().incoming().length === 0) {
+  @if (outgoing().length === 0 && incoming().length === 0) {
     <p class="text-sm text-base-content/70">{{ i18n.t('detail.noLinks') }}</p>
   } @else {
     <ul class="space-y-1">
-      @for (link of ctx().outgoing(); track link.id) {
+      @for (link of outgoing(); track link.id) {
         <li class="flex items-center gap-2 text-sm">
           <span class="shrink-0 text-xs text-base-content/70">{{ labelOf(link.target.objectType) || link.relationKey }}</span>
           @if (routeFor(link.target); as route) {
@@ -64,7 +64,7 @@
           }
         </li>
       }
-      @for (link of ctx().incoming(); track link.id) {
+      @for (link of incoming(); track link.id) {
         <li class="flex items-center gap-2 text-sm">
           <span class="shrink-0 text-xs text-base-content/70">{{ labelOf(link.source.objectType) || link.relationKey }}</span>
           @if (routeFor(link.source); as route) {

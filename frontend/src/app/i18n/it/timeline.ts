@@ -59,6 +59,9 @@ export const timelineIt = {
   'timeline.deleteNote': 'Eliminare questa nota?',
   'timeline.deleteActivity': 'Eliminare questa voce dalla cronologia?',
 
+  'timeline.related.all': 'Mostra tutti',
+  'timeline.related.create': 'Crea collegato',
+
   'timeline.add': 'Aggiungi',
   'timeline.tab.task': 'Attività',
   'timeline.note.text': 'Scrivi una nota',

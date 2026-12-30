@@ -1,0 +1,32 @@
+@for (p of panels(); track p.id) {
+  <section class="mt-6">
+    <div class="mb-1 flex items-center justify-between gap-2">
+      <h2 class="min-w-0 font-semibold">{{ p.plural }} <span class="font-normal text-base-content/70 tabular-nums">({{ p.count }})</span></h2>
+      @if (p.canCreate) {
+        <button type="button" class="btn btn-ghost btn-sm shrink-0 rounded-sm max-lg:min-h-11" [attr.aria-label]="i18n.t('quick.new', { label: p.singular })" (click)="create(p)">{{ i18n.t('quick.button') }}</button>
+      }
+    </div>
+    @if (p.role) {
+      <p class="-mt-1 mb-1 text-xs text-base-content/70">{{ p.role }}</p>
+    }
+    <ul class="divide-y divide-base-300 border-y border-base-300">
+      @for (r of p.rows; track r.id) {
+        <li class="py-1.5">
+          <div class="flex items-baseline justify-between gap-3 text-sm">
+            <a [routerLink]="['/o', p.objectKey, r.id]" class="link link-primary min-w-0 break-words">{{ r.title || i18n.t('common.untitled') }}</a>
+            <span class="shrink-0 text-xs text-base-content/70">{{ r.status }}</span>
+          </div>
+          @if (r.details) {
+            <p class="text-xs break-words text-base-content/70 tabular-nums">{{ r.details }}</p>
+          }
+        </li>
+      }
+    </ul>
+    @if (p.count > p.rows.length) {
+      <a [routerLink]="all(p)" class="link link-hover mt-1.5 inline-flex items-center text-sm text-base-content/70 max-lg:min-h-11">{{ i18n.t('timeline.related.all') }}</a>
+    }
+  </section>
+}
+@if (others().length > 0) {
+  <ui-menu class="mt-4" [label]="i18n.t('timeline.related.create')" [items]="others()" triggerClass="btn btn-ghost btn-sm -ml-3 rounded-sm max-lg:min-h-11" />
+}

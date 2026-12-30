@@ -54,7 +54,7 @@ export const recordsEn = {
   'detail.edit': 'Edit',
   'detail.delete': 'Delete',
   'detail.fields': 'Details',
-  'detail.links': 'Links',
+  'detail.links': 'Other links',
   'detail.linkAdd': '+ Link a record',
   'detail.linkTargetType': 'Record type',
   'detail.linkRelationType': 'Relation type',

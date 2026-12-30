@@ -82,6 +82,13 @@ export const RECORD_BLOCKS: RecordBlock[] = [
     load: () => import('../pages/record-detail/blocks/fields-block').then((m) => m.FieldsBlock)
   },
   {
+    type: 'related',
+    area: 'aside',
+    order: 25,
+    when: () => true,
+    load: () => import('../features/timeline/related').then((m) => m.RelatedPanels)
+  },
+  {
     type: 'timeline',
     area: 'main',
     order: 50,

@@ -1,7 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, of, switchMap } from 'rxjs';
+import { catchError, EMPTY, switchMap } from 'rxjs';
 
 import { UiButton } from '../../components/ui/button';
 import { RecordContext } from '../../core/record-context';
@@ -31,10 +31,10 @@ export class RecordSummary {
 
   readonly ctx = input.required<RecordContext>();
 
-  // si rilegge quando cambia il record o si scrive qualcosa. null finché non arriva, o se non si può leggere
+  // si rilegge quando cambia il record o si scrive qualcosa. Se non riesce resta quello che c'è
   private readonly asked = computed(() => ({ id: this.ctx().recordId(), at: this.ctx().record()?.updatedAt, writes: this.activities.changed() }));
   protected readonly summary = toSignal(
-    toObservable(this.asked).pipe(switchMap(({ id }) => this.timeline.summary(id).pipe(catchError(() => of(null))))),
+    toObservable(this.asked).pipe(switchMap(({ id }) => this.timeline.summary(id).pipe(catchError(() => EMPTY)))),
     { initialValue: null }
   );
 

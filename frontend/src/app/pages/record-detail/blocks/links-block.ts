@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, map, of, Subject, switchMap } from 'rxjs';
@@ -6,13 +6,14 @@ import { catchError, debounceTime, distinctUntilChanged, map, of, Subject, switc
 import { labelOf, pluralOf } from '../../../core/label';
 import { RecordContext } from '../../../core/record-context';
 import { ObjectType } from '../../../models/object-type';
-import { RecordItem } from '../../../models/record';
+import { RecordItem, RecordLink } from '../../../models/record';
 import { ConfirmService } from '../../../services/confirm.service';
 import { I18nService } from '../../../services/i18n';
 import { ObjectTypeService } from '../../../services/object-type.service';
 import { RecordsService } from '../../../services/records.service';
 
-// collegamenti con altri record: elenco, aggiunta, rimozione
+// collegamenti messi a mano con altri record: elenco, aggiunta, rimozione. Quelli dei campi si leggono fra i campi e nei
+// riquadri di features/timeline/related.ts
 @Component({
   selector: 'app-links-block',
   imports: [RouterLink],
@@ -28,6 +29,8 @@ export class LinksBlock {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly ctx = input.required<RecordContext>();
+  protected readonly outgoing = computed(() => this.ctx().outgoing().filter((l) => !this.fromField(l)));
+  protected readonly incoming = computed(() => this.ctx().incoming().filter((l) => !this.fromField(l)));
 
   protected readonly linkFormOpen = signal(false);
   protected readonly linkTargetKey = signal('');
@@ -56,6 +59,11 @@ export class LinksBlock {
     ),
     { initialValue: [] as RecordItem[] }
   );
+
+  // il server li chiama <tipo>.<campo>
+  private fromField(link: RecordLink): boolean {
+    return link.relationKey.startsWith(`${link.source.objectType?.key ?? this.ctx().objectKey()}.`);
+  }
 
   protected onLinkSearch(q: string): void {
     this.linkQuery$.next(q);

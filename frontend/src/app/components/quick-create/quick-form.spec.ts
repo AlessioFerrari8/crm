@@ -109,6 +109,15 @@ describe('quick form', () => {
     expect(http.expectOne((r) => r.url.endsWith('/api/records/task')).request.body.data).toEqual({ title: 'Sopralluogo', status: 'todo', company: 'a1' });
   });
 
+  it('starts from what the opener already knows, but the customer is the one chosen in the window', async () => {
+    quick.customer.set({ id: 'p1', objectKey: 'contact', title: 'Mario' });
+    quick.open({ form: 'task', data: { company: 'a1', project: 'pr1' } });
+    await settle();
+    write('title', 'Sopralluogo');
+    button('Salva').click();
+    expect(http.expectOne((r) => r.url.endsWith('/api/records/task')).request.body.data).toEqual({ title: 'Sopralluogo', status: 'todo', project: 'pr1', contact: 'p1' });
+  });
+
   it('says who is already there on leaving the field, not while typing', async () => {
     quick.openForm('company');
     await settle();

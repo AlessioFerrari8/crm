@@ -61,6 +61,9 @@ export const timelineEn: Record<keyof typeof timelineIt, string> = {
   'timeline.deleteNote': 'Delete this note?',
   'timeline.deleteActivity': 'Delete this entry from the timeline?',
 
+  'timeline.related.all': 'Show all',
+  'timeline.related.create': 'Create linked',
+
   'timeline.add': 'Add',
   'timeline.tab.task': 'Task',
   'timeline.note.text': 'Write a note',

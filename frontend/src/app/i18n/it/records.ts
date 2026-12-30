@@ -54,7 +54,7 @@ export const recordsIt = {
   'detail.edit': 'Modifica',
   'detail.delete': 'Elimina',
   'detail.fields': 'Dettagli',
-  'detail.links': 'Collegamenti',
+  'detail.links': 'Altri collegamenti',
   'detail.linkAdd': '+ Collega record',
   'detail.linkTargetType': 'Tipo di record',
   'detail.linkRelationType': 'Tipo di relazione',

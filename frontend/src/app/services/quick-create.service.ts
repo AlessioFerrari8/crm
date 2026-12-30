@@ -16,6 +16,8 @@ export interface QuickRequest {
   form: string;
   // testo già scritto da chi cercava: diventa il nome
   text?: string;
+  // valori che chi ha aperto la finestra sa già, come il record da cui si parte
+  data?: Record<string, unknown>;
   // chi ha aperto la finestra vuole indietro il record, invece di andarci
   done?: (record: RecordRef) => void;
 }
