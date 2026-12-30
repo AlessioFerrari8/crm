@@ -58,8 +58,11 @@ export class CallReturnService {
   private readonly asked = signal<PendingCall | null>(null);
   private away = false;
 
-  // senza modulo telefono o senza permesso di scrivere attività la domanda non c'è
-  readonly visible = computed(() => (this.canAsk() ? this.asked() : null));
+  // la domanda segue il canale usato e senza permesso di scrivere attività non c'è
+  readonly visible = computed(() => {
+    const call = this.asked();
+    return call && this.canAsk(call.channel) ? call : null;
+  });
 
   constructor() {
     const stored = readStored();
@@ -88,16 +91,18 @@ export class CallReturnService {
       saveStored(null);
       return;
     }
-    if (this.canAsk()) this.asked.set(call);
+    if (this.canAsk(call.channel)) this.asked.set(call);
+    else this.asked.set(null);
   }
 
-  canAsk(): boolean {
-    return this.permissions.moduleOn('channel_phone') && this.permissions.can('activity', 'write');
+  canAsk(channel: CallChannel): boolean {
+    const module = channel === 'whatsapp' ? 'channel_whatsapp' : 'channel_phone';
+    return this.permissions.moduleOn(module) && this.permissions.can('activity', 'write');
   }
 
   // su una scheda (recordId presente) e solo se poi si potrà registrare l'esito
   arm(recordId: string | null | undefined, name: string | null | undefined, channel: CallChannel): void {
-    if (!recordId || !this.canAsk()) return;
+    if (!recordId || !this.canAsk(channel)) return;
     this.away = false;
     this.asked.set(null);
     const call: PendingCall = { recordId, name: name ?? null, channel, at: Date.now() };

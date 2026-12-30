@@ -232,11 +232,42 @@ describe('call-return', () => {
     expect(text(f)).toBe('');
   });
 
-  it('stays hidden when channel_phone is off', async () => {
+  it('asks after WhatsApp even when channel_phone is off', async () => {
     user.set({ permissions: canWrite, disabledModules: ['channel_phone'] });
     const f = await render();
     service.arm('r1', 'Mario', 'whatsapp');
     leaveAndReturn();
+    await f.whenStable();
+    expect(text(f)).toContain("Com'è andata con Mario?");
+  });
+
+  it('stays hidden for a call when channel_phone is off', async () => {
+    user.set({ permissions: canWrite, disabledModules: ['channel_phone'] });
+    const f = await render();
+    service.arm('r1', 'Mario', 'phone');
+    leaveAndReturn();
+    await f.whenStable();
+    expect(service.visible()).toBeNull();
+    expect(text(f)).toBe('');
+  });
+
+  it('stays hidden for WhatsApp when channel_whatsapp is off', async () => {
+    user.set({ permissions: canWrite, disabledModules: ['channel_whatsapp'] });
+    const f = await render();
+    service.arm('r1', 'Mario', 'whatsapp');
+    leaveAndReturn();
+    await f.whenStable();
+    expect(service.visible()).toBeNull();
+    expect(text(f)).toBe('');
+  });
+
+  it('hides the bar if the module of the channel is turned off while it is open', async () => {
+    const f = await render();
+    service.arm('r1', 'Mario', 'whatsapp');
+    leaveAndReturn();
+    await f.whenStable();
+    expect(text(f)).toContain("Com'è andata con Mario?");
+    user.update((u) => ({ ...u!, disabledModules: ['channel_whatsapp'] }));
     await f.whenStable();
     expect(service.visible()).toBeNull();
     expect(text(f)).toBe('');
