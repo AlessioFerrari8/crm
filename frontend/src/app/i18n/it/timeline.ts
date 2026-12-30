@@ -39,6 +39,11 @@ export const timelineIt = {
   'timeline.outcome.call_back': 'Richiamare',
   'timeline.status.queued': 'in coda',
   'timeline.status.failed': 'non inviata',
+  'timeline.last': 'Ultimo contatto:',
+  'timeline.last.none': 'nessuno',
+  'timeline.next': 'Prossimo passo:',
+  'timeline.plan': 'Pianifica il prossimo passo',
+  'timeline.late': 'in ritardo di {days}',
   'timeline.minutes': '{n} min',
   'timeline.atTime': '{day} alle {time}',
 

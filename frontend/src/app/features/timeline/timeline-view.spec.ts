@@ -1,7 +1,7 @@
 import { ObjectType } from '../../models/object-type';
 import { I18nService } from '../../services/i18n';
 import { TimelineItem } from './timeline.models';
-import { agoWords, dayWords, entryHead, groupByDay, minutesWords, parseAt, TIMELINE_FILTERS } from './timeline-view';
+import { agoWords, dayWords, entryHead, groupByDay, lastContactWords, minutesWords, nextStepWhen, parseAt, TIMELINE_FILTERS } from './timeline-view';
 
 const item = (more: Partial<TimelineItem>): TimelineItem => ({
   id: 'i1', kind: 'note', at: '2027-03-03T09:00:00Z', direction: null, channel: null, title: null, text: null, author: 'Anna', outcome: null, durationMin: null, status: null, origin: null, files: [], data: {}, ...more
@@ -42,6 +42,34 @@ describe('timeline in words', () => {
 
   it('writes the minutes like the hours of a record', () => {
     expect([minutesWords(5), minutesWords(60), minutesWords(95)]).toEqual(['5 min', '1h 00m', '1h 35m']);
+  });
+});
+
+describe('the two lines under the title', () => {
+  const next = (when: string | null, kind: 'task' | 'event' = 'task') => nextStepWhen({ at: when, kind, title: 'x', id: 'x' }, now);
+  beforeEach(() => i18n.use('it'));
+
+  it('say when, how and who was the last contact', () => {
+    expect(lastContactWords({ at: new Date(2027, 1, 19).toISOString(), kind: 'call', direction: 'out', author: 'Anna' }, null, now)).toBe('12 giorni fa, chiamata, Anna');
+    // un messaggio del cliente non ha un autore fra noi
+    expect(lastContactWords({ at: at(2), kind: 'chat', direction: 'in', author: null }, null, now)).toBe('ieri, messaggio');
+    const types = [{ key: 'ticket', label: 'Richiesta' }] as unknown as ObjectType[];
+    expect(lastContactWords({ at: at(3), kind: 'ticket', direction: 'in', author: null }, types, now)).toBe('oggi, richiesta');
+  });
+
+  it('say by when the next step is due, or how late it is', () => {
+    expect(next(at(3, 18))).toEqual({ text: 'oggi', late: false });
+    expect(next(at(4))).toEqual({ text: 'domani', late: false });
+    expect(next(at(5))).toEqual({ text: 'venerdì', late: false });
+    // fra una settimana il solo nome del giorno sarebbe un altro giorno
+    expect(next(at(10))).toEqual({ text: 'mercoledì 10 marzo', late: false });
+    expect(next('2027-03-05')).toEqual({ text: 'venerdì', late: false });
+    expect(next(at(4, 10), 'event')).toEqual({ text: 'domani alle 10:00', late: false });
+    expect(next(at(2))).toEqual({ text: 'in ritardo di 1 giorno', late: true });
+    expect(next(at(1))).toEqual({ text: 'in ritardo di 2 giorni', late: true });
+    expect(next(null)).toBeNull();
+    i18n.use('en');
+    expect(next(at(1))?.text).toBe('2 days late');
   });
 });
 

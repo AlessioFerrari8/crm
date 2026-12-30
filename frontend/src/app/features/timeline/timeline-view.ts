@@ -3,7 +3,7 @@ import { labelOf } from '../../core/label';
 import { IconName } from '../../core/object-icons';
 import { ObjectType } from '../../models/object-type';
 import { currentLocale, tr, TranslationKey } from '../../services/i18n';
-import { ActivityKind, TimelineItem, TimelineKind } from './timeline.models';
+import { ActivityKind, TimelineItem, TimelineKind, TimelineSummary } from './timeline.models';
 
 export type TimelineFilter = 'all' | 'talks' | 'notes' | 'documents' | 'changes';
 
@@ -57,6 +57,28 @@ export function agoWords(date: Date, now: Date): string {
 
 function relative(n: number, unit: 'day' | 'month' | 'year'): string {
   return new Intl.RelativeTimeFormat(currentLocale(), { numeric: 'auto' }).format(n, unit);
+}
+
+// "12 giorni fa, chiamata, Anna"
+export function lastContactWords(last: NonNullable<TimelineSummary['lastContact']>, types: ObjectType[] | null, now: Date): string {
+  const kind =
+    last.kind === 'ticket' || last.kind === 'communication'
+      ? labelOf(types?.find((t) => t.key === last.kind)) || last.kind
+      : tr(last.kind === 'chat' ? 'timeline.chat.other' : `timeline.kind.${last.kind}`);
+  return [agoWords(parseAt(last.at), now), kind.toLocaleLowerCase(currentLocale()), last.author].filter(Boolean).join(', ');
+}
+
+// entro quando il prossimo passo: "venerdì", "domani alle 10:00", "in ritardo di 3 giorni"
+export function nextStepWhen(next: NonNullable<TimelineSummary['nextStep']>, now: Date): { text: string; late: boolean } | null {
+  if (!next.at) return null;
+  const at = parseAt(next.at);
+  const days = daysBetween(now, at);
+  if (days < 0) {
+    const howMany = new Intl.NumberFormat(currentLocale(), { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(-days);
+    return { text: tr('timeline.late', { days: howMany }), late: true };
+  }
+  const day = days > 1 && days < 7 ? at.toLocaleDateString(currentLocale(), { weekday: 'long' }) : dayWords(at, now);
+  return { text: next.kind === 'event' ? tr('timeline.atTime', { day, time: timeOf(next.at) }) : day, late: false };
 }
 
 export function minutesWords(minutes: number): string {

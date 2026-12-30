@@ -41,6 +41,11 @@ export const timelineEn: Record<keyof typeof timelineIt, string> = {
   'timeline.outcome.call_back': 'Call back',
   'timeline.status.queued': 'waiting to be sent',
   'timeline.status.failed': 'not sent',
+  'timeline.last': 'Last contact:',
+  'timeline.last.none': 'none',
+  'timeline.next': 'Next step:',
+  'timeline.plan': 'Plan the next step',
+  'timeline.late': '{days} late',
   'timeline.minutes': '{n} min',
   'timeline.atTime': '{day} at {time}',
 
