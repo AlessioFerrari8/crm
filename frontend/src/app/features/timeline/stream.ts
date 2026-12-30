@@ -42,7 +42,10 @@ export class TimelineStream {
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
   protected readonly customer = computed(() => CUSTOMER_KEYS.includes(this.ctx().objectKey()));
-  protected readonly days = computed(() => groupByDay(this.items() ?? [], new Date()));
+  // un aggiornamento senza campi da mostrare, come uno tornato com'era, non va a schermo. In items resta: conta le pagine già viste
+  protected readonly days = computed(() =>
+    groupByDay((this.items() ?? []).filter(({ data }) => data.action !== 'update' || data.changes?.length), new Date())
+  );
 
   // il cursore da cui andare avanti, o null per rileggere dall'inizio
   protected readonly load$ = new Subject<string | null>();

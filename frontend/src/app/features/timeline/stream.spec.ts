@@ -73,7 +73,7 @@ describe('timeline of a record', () => {
     await f.whenStable();
     const changes = page();
     expect(changes.request.params.get('kinds')).toBe('change');
-    changes.flush({ items: [note('m1', { kind: 'change', title: 'Modificato', text: null, data: { changes: [{ field: 'Stato', from: 'Bozza', to: 'Inviato' }] } })], nextCursor: null });
+    changes.flush({ items: [note('m1', { kind: 'change', title: 'Modificato', text: null, data: { action: 'update', changes: [{ field: 'Stato', from: 'Bozza', to: 'Inviato' }] } })], nextCursor: null });
     await f.whenStable();
     // ripiegate: i valori si vedono chiedendoli
     expect(el().textContent).toContain('Stato');
@@ -81,6 +81,24 @@ describe('timeline of a record', () => {
     button('Mostra i valori').click();
     await f.whenStable();
     expect(el().textContent).toContain('Bozza');
+  });
+
+  it('leaves out the updates put back as they were, and still reaches the pages after them', async () => {
+    const changes = (n: number, action: string, title: string) => Array.from({ length: n }, (_, i) => note(`${action}${i}`, { kind: 'change', title, text: null, data: { action, changes: [] } }));
+    await flush([]);
+    button('Modifiche').click();
+    await f.whenStable();
+    await flush(changes(30, 'update', 'Modificato'), 'c1');
+    expect(el().querySelectorAll('app-timeline-entry').length).toBe(0);
+    // ce ne sono altre: non è vero che non c'è niente
+    expect(el().textContent).not.toContain('Niente con questo filtro');
+    button('Carica altri').click();
+    await flush(changes(1, 'create', 'Creato'));
+    expect([...el().querySelectorAll('app-timeline-entry')].map((e) => e.textContent!.includes('Creato'))).toEqual([true]);
+    // rileggendo contano anche quelle che non si vedono, o la pagina già aperta si chiuderebbe
+    TestBed.inject(ActivitiesService).touch();
+    await f.whenStable();
+    expect(page().request.params.get('limit')).toBe('31');
   });
 
   it('keeps what it has when reading again fails, and offers to try again', async () => {

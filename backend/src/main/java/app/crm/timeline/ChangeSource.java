@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 // Il registro delle modifiche, raccolto: quelle della stessa persona allo stesso record nella stessa ora sono una voce sola,
@@ -65,16 +66,19 @@ class ChangeSource implements TimelineSource {
         List<HistoryEntry> described = history.describe(q.actor(), logs);
         Map<UUID, HistoryEntry> byId = new HashMap<>();
         for (int i = 0; i < logs.size(); i++) byId.put(logs.get(i).getId(), described.get(i));
-        Map<UUID, UUID> records = logs.stream().collect(Collectors.toMap(AuditLog::getId, l -> UUID.fromString(l.getResourceId())));
+        Map<UUID, AuditLog> written = logs.stream().collect(Collectors.toMap(AuditLog::getId, Function.identity()));
 
         List<TimelineItem> items = new ArrayList<>();
         groups.forEach((id, rows) -> {
             HistoryEntry entry = byId.get(id);
+            AuditLog log = written.get(id);
             Map<String, Object> data = new HashMap<>();
+            // senza changes una creazione e un aggiornamento tornato com'era sarebbero uguali
+            data.put("action", log.getAction());
             data.put("changes", fold(rows.stream().map(byId::get).toList()));
             data.put("count", rows.size());
             items.add(new TimelineItem(id, TimelineService.CHANGE, entry.at(), null, null, entry.action(), null, entry.author(), null,
-                    null, null, q.origin(records.get(id)), List.of(), data));
+                    null, null, q.origin(UUID.fromString(log.getResourceId())), List.of(), data));
         });
         return items;
     }

@@ -34,7 +34,7 @@
             <p class="mt-1 max-w-prose text-sm text-base-content/70">{{ i18n.t('timeline.emptyText') }}</p>
           }
         </div>
-      } @else {
+      } @else if (!next()) {
         <p class="py-6 text-sm text-base-content/70">{{ i18n.t('timeline.none') }}</p>
       }
     }

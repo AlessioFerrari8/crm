@@ -84,7 +84,8 @@ export interface TimelineItem {
     updatedAt?: string | null;
     // note e file
     customerVisible?: boolean;
-    // modifiche
+    // modifiche: action è quella del registro, create o update; il titolo è la stessa a parole
+    action?: string;
     changes?: { field: string; from: string; to: string }[];
     // documenti
     number?: string | null;

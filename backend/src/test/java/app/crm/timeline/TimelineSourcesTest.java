@@ -236,6 +236,20 @@ class TimelineSourcesTest extends TimelineTestBase {
         assertEquals(List.of(), items(anna, company));
     }
 
+    // nessuna delle due ha campi da mostrare: le distingue l'azione
+    @Test
+    void anUpdatePutBackAsItWasIsToldFromACreation() {
+        User anna = user(everything(PermScope.ALL));
+        Record company = company(anna, "Rossi");
+        change(company, anna, NOON, "create", null, null);
+        change(company, anna, NOON.plusSeconds(60), "update", Map.of("city", "Ala"), Map.of("city", "Arco"));
+        change(company, anna, NOON.plusSeconds(120), "update", Map.of("city", "Arco"), Map.of("city", "Ala"));
+
+        List<TimelineItem> items = items(anna, company, "change");
+        assertEquals(List.of("update", "create"), items.stream().map(i -> i.data().get("action")).toList());
+        items.forEach(i -> assertEquals(List.of(), i.data().get("changes")));
+    }
+
     @Test
     void changesOfRelatedRecordsNeverShowTheAcceptanceLink() throws Exception {
         User anna = user(everything(PermScope.ALL));
