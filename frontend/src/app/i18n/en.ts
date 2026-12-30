@@ -24,6 +24,7 @@ import { setupEn } from './en/setup';
 
 // lane: cronologia
 import { phoneEn } from './en/phone';
+import { timelineEn } from './en/timeline';
 
 // lane: attivita
 
@@ -90,6 +91,7 @@ export const en = {
 
   // lane: cronologia
   ...phoneEn,
+  ...timelineEn,
 
   // lane: attivita
 

@@ -1,0 +1,32 @@
+@if (state.tabs().length > 0) {
+  @if (small()) {
+    <button type="button" class="btn min-h-11 w-full rounded-sm" (click)="state.sheet.set(true)">
+      <lucide-icon aria-hidden="true" [img]="iconFor('plus')" [size]="18" /> {{ i18n.t('timeline.add') }}
+    </button>
+    @if (state.sheet()) {
+      <ui-modal [title]="i18n.t('timeline.add')" (close)="state.sheet.set(false)">
+        <ng-container [ngTemplateOutlet]="body" />
+      </ui-modal>
+    }
+  } @else {
+    <section class="rounded-sm border border-base-300 p-1.5" [attr.aria-label]="i18n.t('timeline.add')">
+      <ng-container [ngTemplateOutlet]="body" />
+    </section>
+  }
+}
+
+<ng-template #body>
+  <div class="grid grid-cols-3 gap-1 lg:flex" role="group" [attr.aria-label]="i18n.t('timeline.add')">
+    @for (t of state.tabs(); track t.id) {
+      <button type="button" class="btn btn-ghost btn-sm rounded-sm max-lg:h-11 max-lg:gap-1.5 max-lg:px-1 max-lg:text-xs"
+              [class.btn-active]="active() === t" [class.text-accent]="active() === t" [attr.aria-pressed]="active() === t" (click)="state.show(t.id)">
+        <lucide-icon aria-hidden="true" [img]="iconFor(t.icon)" [size]="16" /> {{ i18n.t(t.labelKey) }}
+      </button>
+    }
+  </div>
+  @if (form(); as component) {
+    <div class="px-1.5 pt-3 pb-1.5 max-lg:px-0">
+      <ng-container *ngComponentOutlet="component; inputs: inputs()" />
+    </div>
+  }
+</ng-template>

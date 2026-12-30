@@ -3,34 +3,47 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { ActivitiesService } from './activities.service';
+import { TimelineService } from './timeline.service';
 
-describe('ActivitiesService', () => {
+describe('timeline services', () => {
   let http: HttpTestingController;
-  let service: ActivitiesService;
+  let activities: ActivitiesService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
-    service = TestBed.inject(ActivitiesService);
+    activities = TestBed.inject(ActivitiesService);
   });
-
   afterEach(() => http.verify());
 
-  it('reads, creates, updates and deletes on /api/activities, growing changed on every write', () => {
-    service.get('a1').subscribe();
-    http.expectOne((r) => r.url.endsWith('/api/activities/a1') && r.method === 'GET').flush({ id: 'a1' });
-    expect(service.changed()).toBe(0);
+  const call = (method: string, end: string) => http.expectOne((r) => r.method === method && r.url.endsWith(end));
 
-    service.create({ kind: 'call', channel: 'phone' }).subscribe();
-    http.expectOne((r) => r.url.endsWith('/api/activities') && r.method === 'POST').flush({ id: 'a1' });
-    expect(service.changed()).toBe(1);
+  it('counts the writes that succeed, not the reads and the refusals', () => {
+    activities.get('a1').subscribe();
+    call('GET', '/api/activities/a1').flush({ id: 'a1' });
+    activities.create({ kind: 'call' }).subscribe({ error: () => undefined });
+    call('POST', '/api/activities').flush({}, { status: 400, statusText: 'x' });
+    expect(activities.changed()).toBe(0);
 
-    service.update('a1', { outcome: 'answered' }).subscribe();
-    http.expectOne((r) => r.url.endsWith('/api/activities/a1') && r.method === 'PATCH').flush({ id: 'a1' });
-    expect(service.changed()).toBe(2);
+    activities.create({ kind: 'call', outcome: 'answered', recordIds: ['r1'] }).subscribe();
+    const post = call('POST', '/api/activities');
+    expect(post.request.body).toEqual({ kind: 'call', outcome: 'answered', recordIds: ['r1'] });
+    post.flush({ id: 'a1' });
+    activities.update('a1', { body: 'due righe' }).subscribe();
+    call('PATCH', '/api/activities/a1').flush({ id: 'a1' });
+    activities.remove('a1').subscribe();
+    call('DELETE', '/api/activities/a1').flush(null);
+    activities.touch();
+    expect(activities.changed()).toBe(4);
+  });
 
-    service.remove('a1').subscribe();
-    http.expectOne((r) => r.url.endsWith('/api/activities/a1') && r.method === 'DELETE').flush(null);
-    expect(service.changed()).toBe(3);
+  it('asks for a page with its kinds, and for all of them without the parameter', () => {
+    const timeline = TestBed.inject(TimelineService);
+    timeline.page('r1', [], 30).subscribe();
+    const all = call('GET', '/api/records/r1/timeline').request;
+    expect(all.params.toString()).toBe('limit=30');
+    timeline.page('r1', ['note', 'file'], 30, 'abc').subscribe();
+    const some = call('GET', '/api/records/r1/timeline').request;
+    expect(some.params.toString()).toBe('limit=30&kinds=note,file&cursor=abc');
   });
 });

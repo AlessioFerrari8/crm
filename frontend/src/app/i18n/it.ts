@@ -24,6 +24,7 @@ import { setupIt } from './it/setup';
 
 // lane: cronologia
 import { phoneIt } from './it/phone';
+import { timelineIt } from './it/timeline';
 
 // lane: attivita
 
@@ -92,6 +93,7 @@ export const it = {
 
   // lane: cronologia
   ...phoneIt,
+  ...timelineIt,
 
   // lane: attivita
 

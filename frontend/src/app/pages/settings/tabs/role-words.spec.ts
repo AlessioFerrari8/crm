@@ -26,6 +26,7 @@ describe('aree del programma', () => {
     expect(area('price_book').resources).toEqual(['price_book', 'price_book_item']);
     expect(area('lists').resources).toEqual(['vat_rate']);
     expect(area('campaign').scoped).toEqual([]);
+    expect(area('activity').scoped).toEqual(['activity']);
   });
 });
 

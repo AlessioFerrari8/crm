@@ -18,6 +18,8 @@ import { RECORD_ACTIONS, RecordAction } from '../../core/record-actions';
 import { RECORD_BLOCKS } from '../../core/record-blocks';
 import { RecordContext } from '../../core/record-context';
 import { Shortcuts } from '../../core/shortcuts';
+import { ComposerState } from '../../features/timeline/composer-state';
+import { RecordSummary } from '../../features/timeline/summary';
 import { RecordRef } from '../../models/customer';
 import { I18nService } from '../../services/i18n';
 import { QuickCreateService } from '../../services/quick-create.service';
@@ -29,8 +31,8 @@ import { RecordBlockOutlet } from './record-block-outlet';
 @Component({
   selector: 'app-record-detail',
   standalone: true,
-  imports: [RouterLink, Drawer, DynamicForm, UiButton, UiEmpty, UiMenu, UiUserPicker, TagPicker, RecordBlockOutlet],
-  providers: [RecordContext],
+  imports: [RouterLink, Drawer, DynamicForm, UiButton, UiEmpty, UiMenu, UiUserPicker, TagPicker, RecordBlockOutlet, RecordSummary],
+  providers: [RecordContext, ComposerState],
   templateUrl: './record-detail.html'
 })
 export class RecordDetail {

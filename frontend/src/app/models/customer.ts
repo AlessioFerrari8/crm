@@ -1,3 +1,6 @@
+// clienti e trattative: sulla loro scheda conta quello che ci si è detti, e la cronologia sta al centro
+export const CUSTOMER_KEYS = ['company', 'contact', 'lead', 'opportunity'];
+
 // GET /api/customers: aziende e privati insieme
 export interface Customer {
   id: string;

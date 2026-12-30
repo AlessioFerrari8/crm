@@ -5,6 +5,7 @@ import { DynamicForm } from '../../../components/dynamic-form/dynamic-form';
 import { UiFieldValue } from '../../../components/ui/field-value';
 import { labelOf } from '../../../core/label';
 import { RecordContext } from '../../../core/record-context';
+import { CUSTOMER_KEYS } from '../../../models/customer';
 import { FieldDef, FieldType, pointsToOff } from '../../../models/object-type';
 import { I18nService } from '../../../services/i18n';
 import { ObjectTypeService } from '../../../services/object-type.service';
@@ -18,7 +19,7 @@ const WIDE: FieldType[] = ['LONGTEXT', 'RICHTEXT', 'JSON'];
   selector: 'app-fields-block',
   imports: [DynamicForm, UiFieldValue],
   templateUrl: './fields-block.html',
-  host: { class: 'block' }
+  host: { id: 'record-fields', tabindex: '-1', class: 'block scroll-mt-20 outline-none @container', '[class.mt-6]': 'aside()' }
 })
 export class FieldsBlock {
   protected readonly i18n = inject(I18nService);
@@ -26,9 +27,10 @@ export class FieldsBlock {
   private readonly destroyRef = inject(DestroyRef);
   private readonly types = inject(ObjectTypeService).objects;
   readonly ctx = input.required<RecordContext>();
+  protected readonly aside = computed(() => CUSTOMER_KEYS.includes(this.ctx().objectKey()));
 
   protected readonly editClass =
-    'ml-auto shrink-0 text-xs underline cursor-pointer text-base-content/70 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-lg:min-h-8';
+    'absolute top-1.5 right-0 text-xs underline cursor-pointer text-base-content/70 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-lg:min-h-8';
 
   protected readonly showEmpty = signal(false);
   protected readonly editing = signal<string | null>(null);
@@ -45,7 +47,9 @@ export class FieldsBlock {
     // un record con niente di scritto non è una pagina bianca
     const shown = all.filter((f) => this.showEmpty() || !this.isEmpty(f) || f.key === this.editing());
     const names = [...new Set(shown.map((f) => f.section ?? ''))];
-    return names.map((name) => ({ name: names.length > 1 ? name : '', fields: shown.filter((f) => (f.section ?? '') === name) }));
+    // di lato sta fra altri riquadri, ognuno col suo titolo
+    const only = this.aside() ? this.i18n.t('detail.fields') : '';
+    return names.map((name) => ({ name: names.length > 1 ? name : only, fields: shown.filter((f) => (f.section ?? '') === name) }));
   });
 
   protected valueOf(field: FieldDef): unknown {

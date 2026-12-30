@@ -1,0 +1,11 @@
+<form class="space-y-2" (submit)="$event.preventDefault(); save()">
+  <input class="input w-full rounded-sm max-lg:h-11" maxlength="255" data-first [placeholder]="i18n.t('timeline.task.title')" [attr.aria-label]="i18n.t('timeline.task.title')"
+         [value]="form().title" (input)="set({ title: $any($event.target).value })" />
+  <app-composer-footer tab="task" [label]="i18n.t('timeline.task.save')" [disabled]="!form().title.trim()">
+    <label class="flex items-center gap-2 text-sm">
+      {{ i18n.t('timeline.due') }}
+      <input type="datetime-local" class="input input-sm w-auto rounded-sm max-lg:h-11" [value]="form().due || morning" (change)="set({ due: $any($event.target).value })" />
+    </label>
+    <ui-user-picker class="max-lg:[&_select]:h-11" [label]="i18n.t('timeline.assignee')" [value]="form().assignee ?? me()" (valueChange)="set({ assignee: $event })" />
+  </app-composer-footer>
+</form>

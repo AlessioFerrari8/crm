@@ -1,0 +1,49 @@
+<form class="space-y-2" (submit)="$event.preventDefault(); save()">
+  @if (days(); as list) {
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <p class="text-sm font-medium">{{ i18n.t('timeline.paste.choose') }}</p>
+      <app-person-field [people]="people.list()" [value]="person()" (valueChange)="set({ who: $event })" />
+    </div>
+    <ul class="max-h-80 divide-y divide-base-300 overflow-y-auto border-y border-base-300">
+      @for (d of list; track d.day) {
+        <li>
+          <label class="flex cursor-pointer items-start gap-2.5 py-2 text-sm">
+            <input type="checkbox" class="checkbox checkbox-sm rounded-sm" [checked]="!skipped().includes(d.day)" (change)="skip(d.day, !$any($event.target).checked)" />
+            <span class="min-w-0 flex-1">
+              <span class="block first-letter:uppercase"><span class="font-medium">{{ dayOf(d) }}</span>&ngsp;<span class="text-base-content/70">· {{ i18n.t(d.messages.length === 1 ? 'timeline.paste.message' : 'timeline.paste.messages', { n: d.messages.length }) }}</span></span>
+              <span class="line-clamp-3 break-words whitespace-pre-line text-base-content/70">{{ d.text }}</span>
+            </span>
+          </label>
+        </li>
+      }
+    </ul>
+    <app-composer-footer tab="message" [label]="i18n.t('timeline.paste.save')" [disabled]="chosen().length === 0">
+      <button type="button" class="link link-hover text-sm max-lg:min-h-11" (click)="days.set(null)">{{ i18n.t('timeline.paste.back') }}</button>
+    </app-composer-footer>
+  } @else {
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div class="join" role="group" [attr.aria-label]="i18n.t('timeline.channel')">
+        @for (c of channels; track c) {
+          <button type="button" class="join-item btn btn-sm max-lg:h-11" [class.btn-active]="form().channel === c" [class.text-accent]="form().channel === c" [attr.aria-pressed]="form().channel === c"
+                  (click)="set({ channel: c })">{{ i18n.enumLabel('timeline.channel', c) }}</button>
+        }
+      </div>
+      <div class="join" role="group" [attr.aria-label]="i18n.t('timeline.direction')">
+        @for (d of directions; track d) {
+          <button type="button" class="join-item btn btn-sm max-lg:h-11" [class.btn-active]="form().direction === d" [class.text-accent]="form().direction === d" [attr.aria-pressed]="form().direction === d"
+                  (click)="set({ direction: d })">{{ i18n.enumLabel('timeline.direction', d) }}</button>
+        }
+      </div>
+      <app-person-field [people]="people.list()" [value]="person()" (valueChange)="set({ who: $event })" />
+    </div>
+    <textarea class="textarea w-full rounded-sm" rows="3" maxlength="100000" data-first [placeholder]="i18n.t('timeline.message.text')" [attr.aria-label]="i18n.t('timeline.message.text')"
+              [value]="form().text" (input)="set({ text: $any($event.target).value })" (paste)="onPaste($event)"></textarea>
+    @if (byHand()) {
+      <p class="text-sm" role="status">{{ i18n.t('timeline.paste.byHand') }}</p>
+    }
+    <app-composer-footer tab="message" [label]="i18n.t('timeline.message.save')" [disabled]="!form().text.trim()">
+      <app-when-field [value]="form().when" (valueChange)="set({ when: $event })" />
+      <button type="button" class="link link-hover text-sm max-lg:min-h-11" (click)="paste()">{{ i18n.t('timeline.paste') }}</button>
+    </app-composer-footer>
+  }
+</form>

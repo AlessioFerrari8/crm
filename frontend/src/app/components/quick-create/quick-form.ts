@@ -84,7 +84,7 @@ export class QuickForm implements OnInit {
 
   ngOnInit(): void {
     this.customer.set(this.quick.customer());
-    this.restart(this.titleData());
+    this.restart({ ...this.given(), ...this.titleData() });
   }
 
   protected choose(kind: Kind): void {
@@ -96,7 +96,7 @@ export class QuickForm implements OnInit {
   protected showAll(): void {
     const typed = this.form()?.value() ?? {};
     this.full.set(true);
-    this.restart({ ...this.spec()?.preset, ...this.customerData(), ...typed });
+    this.restart({ ...this.spec()?.preset, ...this.given(), ...this.customerData(), ...typed });
   }
 
   protected close(): void {
@@ -114,7 +114,7 @@ export class QuickForm implements OnInit {
     const status = type.fields.find((f) => f.type === 'STATUS');
     const start = status ? { [status.key]: status.defaultValue ?? status.options?.[0]?.value } : {};
     const data = Object.fromEntries(
-      Object.entries({ ...start, ...(this.full() ? {} : { ...this.today(), ...this.spec()?.preset, ...this.customerData() }), ...values }).filter(([, v]) => v !== '' && v != null)
+      Object.entries({ ...start, ...(this.full() ? {} : { ...this.today(), ...this.spec()?.preset, ...this.given(), ...this.customerData() }), ...values }).filter(([, v]) => v !== '' && v != null)
     );
     this.records
       .create(type.key, { data })
@@ -155,6 +155,12 @@ export class QuickForm implements OnInit {
     const c = this.customer();
     if (!c || !this.spec()?.customer) return {};
     return { [c.objectKey]: c.id };
+  }
+
+  // dove il cliente si sceglie nella finestra decide la scelta
+  private given(): Record<string, unknown> {
+    const { company, contact, ...others } = this.request().data ?? {};
+    return this.spec()?.customer ? others : { ...this.request().data };
   }
 
   // il testo cercato da chi ha aperto la finestra, e l'azienda della scheda aperta per un suo contatto

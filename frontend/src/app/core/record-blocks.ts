@@ -1,5 +1,6 @@
 import { InputSignal, Type } from '@angular/core';
 
+import { CUSTOMER_KEYS } from '../models/customer';
 import { DOCUMENT_KEYS } from '../models/document-line';
 import { RecordContext } from './record-context';
 
@@ -33,7 +34,7 @@ export const RECORD_BLOCKS: RecordBlock[] = [
     type: 'fields',
     area: 'main',
     order: 20,
-    when: () => true,
+    when: (ctx) => !CUSTOMER_KEYS.includes(ctx.objectKey()),
     load: () => import('../pages/record-detail/blocks/fields-block').then((m) => m.FieldsBlock)
   },
   {
@@ -51,20 +52,6 @@ export const RECORD_BLOCKS: RecordBlock[] = [
     order: 40,
     when: (ctx) => DOCUMENT_KEYS.includes(ctx.objectKey()),
     load: () => import('../pages/record-detail/blocks/lines-block').then((m) => m.LinesBlock)
-  },
-  {
-    type: 'notes',
-    area: 'main',
-    order: 50,
-    when: () => true,
-    load: () => import('../pages/record-detail/blocks/notes-block').then((m) => m.NotesBlock)
-  },
-  {
-    type: 'history',
-    area: 'main',
-    order: 60,
-    when: () => true,
-    load: () => import('../pages/record-detail/blocks/history-block').then((m) => m.HistoryBlock)
   },
   {
     type: 'time',
@@ -86,6 +73,28 @@ export const RECORD_BLOCKS: RecordBlock[] = [
   // lane: oggi
 
   // lane: cronologia
+  {
+    // al centro di questi c'è la cronologia
+    type: 'customer-fields',
+    area: 'aside',
+    order: 10,
+    when: (ctx) => CUSTOMER_KEYS.includes(ctx.objectKey()),
+    load: () => import('../pages/record-detail/blocks/fields-block').then((m) => m.FieldsBlock)
+  },
+  {
+    type: 'related',
+    area: 'aside',
+    order: 25,
+    when: () => true,
+    load: () => import('../features/timeline/related').then((m) => m.RelatedPanels)
+  },
+  {
+    type: 'timeline',
+    area: 'main',
+    order: 50,
+    when: () => true,
+    load: () => import('../features/timeline/timeline-block').then((m) => m.TimelineBlock)
+  },
 
   // lane: attivita
 

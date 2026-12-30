@@ -1,0 +1,20 @@
+<form class="space-y-2" (submit)="$event.preventDefault(); save()">
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div class="join" role="group" [attr.aria-label]="i18n.t('timeline.outcome')">
+      @for (o of outcomes; track o) {
+        <button type="button" class="join-item btn btn-sm max-lg:h-11" [class.btn-active]="form().outcome === o" [class.text-accent]="form().outcome === o" [attr.aria-pressed]="form().outcome === o"
+                (click)="pick(o)">{{ i18n.enumLabel('timeline.outcome', o) }}</button>
+      }
+    </div>
+    <app-person-field [people]="people.list()" [value]="person()" (valueChange)="set({ who: $event })" />
+  </div>
+  <textarea class="textarea w-full rounded-sm" rows="2" maxlength="100000" data-first [placeholder]="i18n.t('timeline.call.text')" [attr.aria-label]="i18n.t('timeline.call.text')"
+            [value]="form().text" (input)="set({ text: $any($event.target).value })"></textarea>
+  @if (canPlan()) {
+    <app-next-step-field [next]="form().next" (nextChange)="set({ next: $event })" [at]="form().nextAt" (atChange)="set({ nextAt: $event })" />
+  }
+  <app-composer-footer tab="call" [label]="i18n.t('timeline.call.save')">
+    <app-minutes-field [value]="form().minutes" (valueChange)="set({ minutes: $event })" />
+    <app-when-field [value]="form().when" (valueChange)="set({ when: $event })" />
+  </app-composer-footer>
+</form>

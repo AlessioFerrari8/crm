@@ -17,8 +17,10 @@ export interface Area {
   runnable: boolean;
 }
 
-export const SYSTEM_RESOURCES = ['chart', 'campaign', 'time', 'page', 'workflow', 'user', 'apikey', 'module', 'numbering'] as const;
+export const SYSTEM_RESOURCES = ['activity', 'chart', 'campaign', 'time', 'page', 'workflow', 'user', 'apikey', 'module', 'numbering'] as const;
 const RUNNABLE = new Set(['campaign', 'workflow', 'apikey']);
+// "solo i propri": delle ore si vedono solo le proprie, delle attività si correggono solo quelle registrate da sé
+const SCOPED = new Set(['activity', 'time']);
 // tipi fuori dal menu che seguono l'area di cui fanno parte; gli altri finiscono negli elenchi di servizio
 const PART_OF: Record<string, string> = {
   company: 'customers',
@@ -61,7 +63,7 @@ export function buildAreas(types: ObjectType[], names: AreaNames): Area[] {
       name: names.system(r),
       group: 'program',
       resources: [r],
-      scoped: r === 'time' ? [r] : [],
+      scoped: SCOPED.has(r) ? [r] : [],
       runnable: RUNNABLE.has(r)
     }))
   ];

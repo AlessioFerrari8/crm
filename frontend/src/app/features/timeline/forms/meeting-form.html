@@ -1,0 +1,33 @@
+<form class="space-y-2" (submit)="$event.preventDefault(); save()">
+  @if (composer.event()) {
+    <p class="min-h-6 text-sm"><span class="font-medium">{{ event()?.title }}</span>&ngsp;<span class="text-base-content/70">{{ eventWhen() }}</span></p>
+  } @else {
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <!-- la data decide: domani va in calendario, ieri si racconta com'è andata -->
+      <label class="flex items-center gap-2 text-sm">
+        {{ i18n.t('timeline.when') }}
+        <input type="datetime-local" class="input input-sm w-auto rounded-sm max-lg:h-11" data-first [max]="latest()" [value]="when()" (change)="set({ when: $any($event.target).value })" />
+      </label>
+      <app-person-field [people]="people.list()" [value]="person()" (valueChange)="set({ who: $event })" />
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <input class="input input-sm min-w-0 flex-1 basis-48 rounded-sm max-lg:h-11" maxlength="255" [placeholder]="proposedTitle()" [attr.aria-label]="i18n.t('timeline.meeting.title')"
+             [value]="form().subject" (input)="set({ subject: $any($event.target).value })" />
+      @if (planning()) {
+        <input class="input input-sm min-w-0 flex-1 basis-48 rounded-sm max-lg:h-11" maxlength="255" [placeholder]="i18n.t('timeline.meeting.place')" [attr.aria-label]="i18n.t('timeline.meeting.place')"
+               [value]="form().place" (input)="set({ place: $any($event.target).value })" />
+      }
+    </div>
+  }
+  <textarea class="textarea w-full rounded-sm" rows="2" maxlength="100000" [attr.data-first]="composer.event() ? '' : null" [placeholder]="textLabel()" [attr.aria-label]="textLabel()"
+            [value]="form().text" (input)="set({ text: $any($event.target).value })"></textarea>
+  @if (!planning() && canPlan()) {
+    <app-next-step-field [next]="form().next" (nextChange)="set({ next: $event })" [at]="form().nextAt" (atChange)="set({ nextAt: $event })" />
+  }
+  <app-composer-footer tab="meeting" [label]="i18n.t(planning() ? 'timeline.meeting.plan' : 'timeline.meeting.save')">
+    <app-minutes-field [value]="minutes()" (valueChange)="set({ minutes: $event })" />
+    @if (planning()) {
+      <ui-user-picker class="max-lg:[&_select]:h-11" [label]="i18n.t('timeline.assignee')" [value]="form().assignee ?? me()" (valueChange)="set({ assignee: $event })" />
+    }
+  </app-composer-footer>
+</form>
